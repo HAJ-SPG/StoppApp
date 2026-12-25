@@ -52,6 +52,17 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 - [x] Na4 niedrig: Klicks innerhalb von 300 ms nach einem Seitenwechsel gehen verloren (`KlickPause`). Bleibt so, Preis für 4d6.
 - [x] Na5 niedrig: Anfangs leere Kette wächst nach einer Nachtragung weiter (Rest von 4a2, `messungNachtragen`).
 
+### Design und Barrierefreiheit (N-c)
+- [ ] Nc1 mittel: Fehler in den Namensformularen werden nicht angesagt, der Fokus bleibt auf „Speichern“.
+- [ ] Nc2 mittel: Hinweise mit „Rückgängig“ werden im Browser nicht vorgelesen (`hinweisZeigen`).
+- [ ] Nc3 mittel: Kettentitel für Screenreader nur Überschrift, kein Knopf (`kette_detail_screen.dart`).
+- [ ] Nc4 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ weiter angeschnitten (4e6 wirkte nicht).
+- [ ] Nc5 niedrig: Kalender: Fokusring läuft durch die Zahl (Folge von 4e2).
+- [ ] Nc6 niedrig: Textfeld verliert im Fehlerzustand seine Form.
+- [ ] Nc7 niedrig: Einschieben: Tab-Reihenfolge springt über das Suchfeld.
+- [ ] Nc8 niedrig: „Mein Tag“ liest jede Zeile doppelt.
+- [ ] Nc9 niedrig: Kettenliste bei 200 %: Vorschau der Schritte mitten im Wort gekappt.
+
 ### README, Repo, native Teile (N-d)
 - [x] Nd1 mittel: CI rot. Ursache: Meldet der Browser eine ungültige Sprache (`en-US@posix`, Linux ohne Spracheinstellung), startete die App nie (`web/flutter_bootstrap.js`).
 - [x] Nd2 niedrig: Zwischen 840 und 900 px Fensterbreite wieder einspaltig (`heute_screen.dart`, `kalender_screen.dart`: Grenze 760 ohne die seitliche Navigation gerechnet).
