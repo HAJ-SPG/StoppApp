@@ -100,10 +100,11 @@ class HeuteZustand {
     if (modus == HeuteModus.laeuft) return naechstesEreignisId;
     final n = naechster;
     if (n == null) return null;
-    final offen = schritte.where((s) => s.status == SchrittStatus.offen && s.position != n).toList();
-    if (offen.isEmpty) return null;
-    final spaeter = offen.where((s) => s.position > n);
-    return (spaeter.isNotEmpty ? spaeter.first : offen.first).ereignisId;
+    // Eine Wahl gilt nur für einen Start, danach kommt der erste offene Schritt.
+    return schritte
+        .where((s) => s.status == SchrittStatus.offen && s.position != n)
+        .firstOrNull
+        ?.ereignisId;
   }
 
   /// Offene und übersprungene Schritte für „Nächstes wählen“.

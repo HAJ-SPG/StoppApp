@@ -204,7 +204,8 @@ class UhrzeitAuswertung {
 /// am Tag der Zeitumstellung 07:00.
 int _minutenSeitTageswechsel(Messung m, int tageswechsel) {
   final l = m.start.toLocal();
-  return Tag.ausDatum(l).tageSeit(m.tag) * 1440 + l.hour * 60 + l.minute - tageswechsel;
+  // Ohne [Messung.tag]: Der kann von einem früheren Tageswechsel stammen.
+  return (l.hour * 60 + l.minute - tageswechsel) % 1440;
 }
 
 UhrzeitAuswertung uhrzeiten(List<Messung> messungen, int tageswechsel) {

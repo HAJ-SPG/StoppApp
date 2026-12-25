@@ -44,15 +44,24 @@ Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den 
 ## Befunde Runde 2
 
 ### Runde 2, Fachlogik (2a)
-- [ ] 2a1 mittel: „Danach: …“ nennt nach „Nächstes wählen“ den falschen Schritt (`tageslauf_logik.dart`).
-- [ ] 2a2 mittel: Tageswechsel verstellen und zurückstellen hinterlässt einen Tageslauf für morgen, Änderungen für morgen wirken dann nicht (`stopp_dienst.dart`).
-- [ ] 2a3 mittel: Ø-Start springt nach geändertem Tageswechsel über Mitternacht (`statistik.dart`, `uhrzeiten`).
-- [ ] 2a4 niedrig: Uhr zurückgestellt: Stopp läuft in eine spätere Messung hinein.
-- [ ] 2a5 niedrig: anfangs leere Kette wächst nach „Nächstes wählen“ nicht mehr mit.
-- [ ] 2a6 niedrig: „Wochenregel verwenden“ setzt heute zurück, obwohl heute keine Ausnahme hat.
-- [ ] 2a7 niedrig: Duplizieren überschreitet 100 Zeichen.
-- [ ] 2a8 niedrig: Widget-Start kann vor einer fertigen Messung beginnen (`domain/aussen.dart`).
-- [ ] 2a9 niedrig: Zeitumstellung mit Tageswechsel 02:15 bis 02:45: Minuten am falschen Tag; `messungBearbeiten` prüft das Ereignis nicht.
+- [x] 2a1 mittel: „Danach: …“ nennt nach „Nächstes wählen“ den falschen Schritt (`tageslauf_logik.dart`).
+- [x] 2a2 mittel: Tageswechsel verstellen und zurückstellen hinterlässt einen Tageslauf für morgen, Änderungen für morgen wirken dann nicht (`stopp_dienst.dart`).
+- [x] 2a3 mittel: Ø-Start springt nach geändertem Tageswechsel über Mitternacht (`statistik.dart`, `uhrzeiten`).
+- [x] 2a4 niedrig: Uhr zurückgestellt: Stopp läuft in eine spätere Messung hinein.
+- [x] 2a5 niedrig: anfangs leere Kette wächst nach „Nächstes wählen“ nicht mehr mit.
+- [x] 2a6 niedrig: „Wochenregel verwenden“ setzt heute zurück, obwohl heute keine Ausnahme hat.
+- [x] 2a7 niedrig: Duplizieren überschreitet 100 Zeichen.
+- [x] 2a8 niedrig: Widget-Start kann vor einer fertigen Messung beginnen (`domain/aussen.dart`).
+- [x] 2a9 niedrig: Zeitumstellung mit Tageswechsel 02:15 bis 02:45: Uhrzeiten zwischen 03:00 und 03:45 gibt es dann an zwei Kalendertagen, bleibt so (ein Tag im Jahr, nicht Standard); `messungBearbeiten` prüft jetzt das Ereignis.
+
+### Runde 2, Android und iOS (2f)
+Kein Rückschritt durch den Web-Umbau, alle Befunde gab es schon in `build/v1`.
+- [ ] 2f1 mittel: App kurz nach einem Widget-Tipp öffnen: „database is locked“ oder veralteter Stand überschreibt die getippte Messung (`main.dart`, `aussen_nativ.dart`: erst Port anmelden, dann laden; `busy_timeout`).
+- [ ] 2f2 mittel: Oberfläche beendet, Prozess lebt: Widget-Tipp dauert 10 s (toter Port).
+- [ ] 2f3 mittel: Widget bleibt nach dem Tageswechsel auf „Start“ stehen, Tipps ohne Wirkung.
+- [ ] 2f4 mittel: Widget von gestern startet ein anderes Ereignis als angezeigt (`tag` fehlt im Eintrag).
+- [ ] 2f5 niedrig: Tipp kann beim Leeren der Warteschlange verloren gehen (Fenster von wenigen ms).
+- [ ] 2f6 niedrig: iOS-Backup-Ausschluss greift erst ab dem zweiten Start; App-Group-Daten nicht ausgenommen.
 
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
@@ -158,6 +167,7 @@ Doppelte IDs siehe a1 und a2. Diff-Schreiben, Tabwechsel und Schema sind in Ordn
 - [x] b5 niedrig: Übergabe an einen anderen Tab bei offenem Schreibfehler versucht nicht noch einmal zu speichern.
 
 ## Annahmen
+- Wählt man bei einer anfangs leeren Kette schon einen nächsten Schritt, zählen weitere Schritte erst ab morgen (SPEC Abschnitt 9 ergänzt).
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
 

@@ -112,6 +112,8 @@ extension FernAusfuehren on StoppDienst {
         final z = this.heuteZustand;
         if (z.naechster == null || z.naechster != a.schrittPosition) return false;
         if (tagFuer(a.zeitpunkt, daten.tageswechsel) != z.tag) return false;
+        // Danach wurde schon etwas anderes gemessen.
+        if (daten.messungen.values.any((m) => !m.start.isBefore(a.zeitpunkt))) return false;
         // Nicht vor dem Stopp einer früheren Messung beginnen.
         var start = a.zeitpunkt;
         final letzterStopp = spaetesterStoppVor(daten, a.zeitpunkt);
