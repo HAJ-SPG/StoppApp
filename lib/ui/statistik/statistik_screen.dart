@@ -65,7 +65,7 @@ class _Ereignisse extends ConsumerWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(z.name, style: ueberschrift(21, breite: 88)),
+                  WortText(z.name, stil: ueberschrift(21, breite: 88)),
                   const SizedBox(height: 3),
                   Text('${z.kennzahlen.anzahl}× · ${formatDauer(z.kennzahlen.summe)}',
                       style: zahl(13, farbe: f.muted)),
@@ -137,7 +137,7 @@ class _MeinTag extends ConsumerWidget {
             message: '${z.name}: Ø ${formatDauer(z.proTag)} pro Tag',
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                Expanded(child: WortText(z.name, stil: const TextStyle(fontFamily: schriftText, fontSize: 16, fontWeight: FontWeight.w700))),
                 Text(formatDauer(z.proTag), style: zahl(15, gewicht: FontWeight.w600)),
               ]),
               const SizedBox(height: 5),

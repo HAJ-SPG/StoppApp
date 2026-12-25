@@ -68,7 +68,7 @@ class _Kopf extends ConsumerWidget {
     final lauf = z.tageslauf;
     final farbe = lauf?.ketteId == null ? null : daten.ketten[lauf!.ketteId]?.farbe;
     final fokus = ansicht == HeuteAnsicht.fokus;
-    final gross = context.grosseSchrift;
+    final gross = context.grosseSchrift && !context.flach;
     final chip = KettenChip(
       name: z.ketteName,
       farbe: farbe,
@@ -463,8 +463,10 @@ class _Zeitleiste extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text('Zeitleiste', style: ueberschrift(34, breite: 78))),
-        const SizedBox(height: 12),
+        if (!context.flach) ...[
+          Semantics(header: true, child: Text('Zeitleiste', style: ueberschrift(34, breite: 78))),
+          const SizedBox(height: 12),
+        ],
         Expanded(
           child: zeilen.isEmpty
               ? SingleChildScrollView(

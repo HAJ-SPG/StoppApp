@@ -124,6 +124,9 @@ extension StoppKontext on BuildContext {
   StoppFarben get farben => Theme.of(this).extension<StoppFarben>()!;
   /// Stark vergrößerte Schrift: Dann stehen Dinge untereinander statt nebeneinander.
   bool get grosseSchrift => MediaQuery.textScalerOf(this).scale(16) > 22;
+
+  /// Handy im Querformat oder ein flaches Fenster.
+  bool get flach => MediaQuery.sizeOf(this).height < 480;
   bool get ruhig => MediaQuery.disableAnimationsOf(this);
 }
 

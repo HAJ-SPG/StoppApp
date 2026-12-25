@@ -78,6 +78,22 @@ try {
     await p.getByText('als neues Ereignis anlegen').click();
     await da(knopf(p, /Stopp/));
   });
+  await schritt('Hinweis fängt Tipps ab und verschwindet nach etwa 5 s', async () => {
+    await knopf(p, 'Zeitleiste').click();
+    await knopf(p, 'Zeit korrigieren').click();
+    await p.getByRole('button', { name: '5 Min', exact: true }).last().click();
+    const hinweis = p.getByText('Start korrigiert');
+    await da(hinweis);
+    const seit = Date.now();
+    await p.waitForTimeout(600);
+    const box = await hinweis.first().boundingBox();
+    await p.mouse.click(box.x + box.width / 4, box.y + box.height / 2);
+    await p.waitForTimeout(300);
+    await da(knopf(p, /stoppen/));
+    await hinweis.first().waitFor({ state: 'detached', timeout: 9000 });
+    assert.ok(Date.now() - seit < 8000, 'Hinweis bleibt zu lange');
+    await knopf(p, 'Fokus').click();
+  });
   await schritt('neu laden: läuft noch', async () => {
     await p.reload();
     await da(knopf(p, /Stopp/));

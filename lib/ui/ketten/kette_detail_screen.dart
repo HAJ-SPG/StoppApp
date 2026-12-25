@@ -219,7 +219,7 @@ class _Schritt extends StatelessWidget {
     final f = context.farben;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: ConstrainedBox(
+      child: LayoutBuilder(builder: (context, c) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 58),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -257,7 +257,10 @@ class _Schritt extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: ueberschrift(21, breite: 88)),
+                  Text(name,
+                      style: ueberschrift(
+                          wortGroesse(context, name, 21, c.maxWidth - 64 - 14 - 48, (g) => ueberschrift(g, breite: 88)),
+                          breite: 88)),
                   if (haeufigkeit > 1)
                     Text('$haeufigkeit× in der Kette', style: TextStyle(color: f.muted, fontSize: 14)),
                 ],
@@ -272,7 +275,7 @@ class _Schritt extends StatelessWidget {
             ),
           ]),
         ),
-      ),
+      )),
     );
   }
 }

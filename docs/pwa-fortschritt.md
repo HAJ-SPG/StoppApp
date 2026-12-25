@@ -70,25 +70,25 @@ Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Gehe
 - [x] 2c3 niedrig: Ein älterer Pages-Lauf kann nach einem neueren veröffentlichen (`pages.yml`).
 
 ### Runde 2, Design und Barrierefreiheit (2e)
-- [ ] 2e1 mittel: Seitliche Navigation läuft unter 384 px Höhe über, „Ketten“ nicht erreichbar (`band.dart`).
-- [ ] 2e2 mittel: Sehr hohe Sheets liegen unter der Statusleiste und lassen sich auf dem iPhone nicht abbrechen (`useSafeArea`, Schließen-Knopf).
-- [ ] 2e3 mittel: Tastaturfokus auf umrandeten Flächen nicht zu sehen (Zeitleisten-Knopf, gewählter Kalendertag, Kettenfarbe).
-- [ ] 2e4 mittel: Große Schrift: Namen brechen in Zeitleiste, Protokoll und Kettenseite mitten im Wort um, Ketten-Chip unlesbar.
-- [ ] 2e5 niedrig: Roter Text auf fokussierten Listenzeilen nur 1,9:1 (`theme.dart`).
-- [ ] 2e6 niedrig: Querformat: Start/Stopp-Knopf fast ganz unter dem Rand (`heute_screen.dart`).
-- [ ] 2e7 niedrig: Verdeckter Tab „Heute“ zeichnet weiter (`TickerMode`).
-- [ ] 2e8 niedrig: Doppelter oberer Rand unter dem Hinweisstreifen.
-- [ ] 2e9 niedrig: Start und Stopp werden Screenreadern nicht angesagt.
-- [ ] 2e10 niedrig: Ungenaue Namen für Screenreader (zweimal „Zurück“, „Schritt entfernen“, Kettenfilter, Ketten-Chip, Überschrift der Kette).
+- [x] 2e1 mittel: Seitliche Navigation läuft unter 384 px Höhe über, „Ketten“ nicht erreichbar (`band.dart`).
+- [x] 2e2 mittel: Sehr hohe Sheets liegen unter der Statusleiste und lassen sich auf dem iPhone nicht abbrechen (`useSafeArea`, Schließen-Knopf).
+- [x] 2e3 mittel: Tastaturfokus auf umrandeten Flächen nicht zu sehen (Zeitleisten-Knopf, gewählter Kalendertag, Kettenfarbe).
+- [x] 2e4 mittel: Große Schrift: Namen brechen in Zeitleiste, Protokoll und Kettenseite mitten im Wort um, Ketten-Chip unlesbar.
+- [x] 2e5 niedrig: Roter Text auf fokussierten Listenzeilen nur 1,9:1 (`theme.dart`).
+- [x] 2e6 niedrig: Querformat: Start/Stopp-Knopf fast ganz unter dem Rand (`heute_screen.dart`).
+- [x] 2e7 niedrig: Verdeckter Tab „Heute“ zeichnet weiter (`TickerMode`).
+- [x] 2e8 niedrig: Doppelter oberer Rand unter dem Hinweisstreifen.
+- [x] 2e9 niedrig: Start und Stopp werden Screenreadern nicht angesagt.
+- [x] 2e10 niedrig: Ungenaue Namen für Screenreader (zweimal „Zurück“, „Schritt entfernen“, Kettenfilter, Ketten-Chip, Überschrift der Kette).
 
 ### Runde 2, Oberfläche und README (2d)
-- [ ] 2d1 hoch: Kettenwechsel am selben Tag: nie gemessene Schritte gelten als erledigt (`tageslauf_logik.dart`, `_tageslaufErneuern`).
-- [ ] 2d2 mittel: Hinweis mit „Rückgängig“ steht im Browser 20 s statt 5 s.
-- [ ] 2d3 mittel: Hinweis verdeckt Aktionsleiste (Kalender) und Startknopf (Zeitleiste); Tipps auf den Hinweistext lösen den verdeckten Knopf aus.
-- [ ] 2d4 mittel: Datumsachse im Statistik-Detail bei „Woche“ unlesbar.
-- [ ] 2d5 niedrig: Minutenachsen mit doppelten Zahlen bei kurzen Ereignissen, Klassen der Verteilung anders gerundet als der Tooltip.
-- [ ] 2d6 niedrig: README nennt „Einschieben“, bevor es das gibt.
-- [ ] 2d7 niedrig: Doppelklick auf „Löschen“ überspringt am Rechner die Rückfrage (`messung_sheet.dart`).
+- [x] 2d1 hoch: Kettenwechsel am selben Tag: nie gemessene Schritte gelten als erledigt (`tageslauf_logik.dart`, `_tageslaufErneuern`).
+- [x] 2d2 mittel: Hinweis mit „Rückgängig“ steht im Browser 20 s statt 5 s.
+- [x] 2d3 mittel: Hinweis verdeckt Aktionsleiste (Kalender) und Startknopf (Zeitleiste); Tipps auf den Hinweistext lösen den verdeckten Knopf aus.
+- [x] 2d4 mittel: Datumsachse im Statistik-Detail bei „Woche“ unlesbar.
+- [x] 2d5 niedrig: Minutenachsen mit doppelten Zahlen bei kurzen Ereignissen, Klassen der Verteilung anders gerundet als der Tooltip.
+- [x] 2d6 niedrig: README nennt „Einschieben“, bevor es das gibt.
+- [x] 2d7 niedrig: Doppelklick auf „Löschen“ überspringt am Rechner die Rückfrage (`messung_sheet.dart`).
 
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
@@ -196,6 +196,7 @@ Doppelte IDs siehe a1 und a2. Diff-Schreiben, Tabwechsel und Schema sind in Ordn
 ## Annahmen
 - Wählt man bei einer anfangs leeren Kette schon einen nächsten Schritt, zählen weitere Schritte erst ab morgen (SPEC Abschnitt 9 ergänzt).
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
+- Kettenwechsel am selben Tag: Schon Gemessenes (auch Eingeschobenes) wird nach dem Ereignis den Schritten der neuen Kette zugeordnet (SPEC Abschnitt 9 ergänzt).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
 
 - Erster Start ohne Daten: Der große Knopf führt als „Erste Messung“ direkt zum Einschieben (SPEC Abschnitt 3 ergänzt).
