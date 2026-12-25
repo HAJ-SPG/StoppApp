@@ -52,16 +52,23 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 - [x] Na4 niedrig: Klicks innerhalb von 300 ms nach einem Seitenwechsel gehen verloren (`KlickPause`). Bleibt so, Preis für 4d6.
 - [x] Na5 niedrig: Anfangs leere Kette wächst nach einer Nachtragung weiter (Rest von 4a2, `messungNachtragen`).
 
+### Datenspeicherung und PWA (N-b)
+Mit gemeinsamem Worker in Ordnung.
+- [ ] Nb1 hoch: Browser ohne SharedWorker (Chrome auf Android): Hängt der Worker genau beim Schreiben und wird danach neu geöffnet („Erneut speichern“ oder anderer Tab), schreiben zwei Worker auf dieselbe Datei, Gespeichertes fehlt ohne Hinweis (`umgebung_web.dart`, `drift_speicher.dart`).
+- [ ] Nb2 mittel: Einmal in der CI blieb die App nach der stillen Übernahme einer Fassung beim Symbol stehen (Lauf 51859671508). Ursache unbekannt. Zeitwächter mit Meldung.
+- [ ] Nb3 niedrig: Fehlt `flutter_bootstrap.js` oder ist `main.dart.js` im Cache beschädigt, keine Meldung, und „Neu laden“ heilt beschädigte Dateien nicht.
+- [ ] Nb4 niedrig: „Daten nicht erreichbar“ nennt nur vollen Speicher als Ursache.
+
 ### Design und Barrierefreiheit (N-c)
-- [ ] Nc1 mittel: Fehler in den Namensformularen werden nicht angesagt, der Fokus bleibt auf „Speichern“.
-- [ ] Nc2 mittel: Hinweise mit „Rückgängig“ werden im Browser nicht vorgelesen (`hinweisZeigen`).
-- [ ] Nc3 mittel: Kettentitel für Screenreader nur Überschrift, kein Knopf (`kette_detail_screen.dart`).
-- [ ] Nc4 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ weiter angeschnitten (4e6 wirkte nicht).
-- [ ] Nc5 niedrig: Kalender: Fokusring läuft durch die Zahl (Folge von 4e2).
-- [ ] Nc6 niedrig: Textfeld verliert im Fehlerzustand seine Form.
-- [ ] Nc7 niedrig: Einschieben: Tab-Reihenfolge springt über das Suchfeld.
-- [ ] Nc8 niedrig: „Mein Tag“ liest jede Zeile doppelt.
-- [ ] Nc9 niedrig: Kettenliste bei 200 %: Vorschau der Schritte mitten im Wort gekappt.
+- [x] Nc1 mittel: Fehler in den Namensformularen werden nicht angesagt, der Fokus bleibt auf „Speichern“.
+- [x] Nc2 mittel: Hinweise mit „Rückgängig“ werden im Browser nicht vorgelesen (`hinweisZeigen`).
+- [x] Nc3 mittel: Kettentitel für Screenreader nur Überschrift, kein Knopf (`kette_detail_screen.dart`).
+- [x] Nc4 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ weiter angeschnitten (4e6 wirkte nicht).
+- [x] Nc5 niedrig: Kalender: Fokusring läuft durch die Zahl (Folge von 4e2).
+- [x] Nc6 niedrig: Textfeld verliert im Fehlerzustand seine Form.
+- [x] Nc7 niedrig: Einschieben: Tab-Reihenfolge springt über das Suchfeld.
+- [x] Nc8 niedrig: „Mein Tag“ liest jede Zeile doppelt.
+- [x] Nc9 niedrig: Kettenliste bei 200 %: Vorschau der Schritte mitten im Wort gekappt.
 
 ### README, Repo, native Teile (N-d)
 - [x] Nd1 mittel: CI rot. Ursache: Meldet der Browser eine ungültige Sprache (`en-US@posix`, Linux ohne Spracheinstellung), startete die App nie (`web/flutter_bootstrap.js`).

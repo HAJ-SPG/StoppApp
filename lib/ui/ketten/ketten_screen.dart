@@ -59,6 +59,7 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
     required Aenderung Function(String name, int farbe) speichern}) {
   final ctrl = TextEditingController(text: name);
   var gewaehlt = farbe;
+  final fokus = FocusNode();
   String? fehler;
   return sheetZeigen<Aenderung>(
     context,
@@ -70,6 +71,8 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
             Navigator.pop(c, speichern(ctrl.text, gewaehlt));
           } on FachFehler catch (e) {
             setState(() => fehler = e.meldung);
+            ansagen(c, e.meldung);
+            fokus.requestFocus();
           }
         }
 
@@ -82,6 +85,7 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
                   controller: ctrl,
+                  focusNode: fokus,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(labelText: 'Name', errorText: fehler, errorMaxLines: 4),
@@ -165,8 +169,8 @@ class _KettenTab extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 k.schritte.isEmpty ? 'Noch keine Schritte' : k.schritte.map(daten.ereignisName).join(' – '),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: context.grosseSchrift ? null : 2,
+                overflow: context.grosseSchrift ? null : TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 15),
               ),
             ]),

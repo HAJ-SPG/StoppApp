@@ -51,6 +51,8 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
   final f = context.farben;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
+  // Android und iOS lesen den Hinweis von selbst vor, der Browser nicht.
+  if (kIsWeb) ansagen(context, text);
   // Im Browser ist der Semantik-Baum immer an, auch ohne Screenreader.
   final vorgelesen = !kIsWeb && MediaQuery.accessibleNavigationOf(context);
   messenger.showSnackBar(SnackBar(
@@ -81,6 +83,7 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
 }
 
 void fehlerZeigen(BuildContext context, String meldung) {
+  if (kIsWeb) ansagen(context, meldung);
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(SnackBar(
@@ -125,6 +128,7 @@ Future<Aenderung?> textEingeben(BuildContext context,
     String knopf = 'Speichern',
     required Aenderung Function(String) speichern}) {
   final ctrl = TextEditingController(text: anfang);
+  final fokus = FocusNode();
   String? fehler;
   return showDialog<Aenderung>(
     context: context,
@@ -134,6 +138,8 @@ Future<Aenderung?> textEingeben(BuildContext context,
           Navigator.pop(c, speichern(ctrl.text));
         } on FachFehler catch (e) {
           setState(() => fehler = e.meldung);
+          ansagen(c, e.meldung);
+          fokus.requestFocus();
         }
       }
 
@@ -142,6 +148,7 @@ Future<Aenderung?> textEingeben(BuildContext context,
         scrollable: true,
         content: TextField(
           controller: ctrl,
+          focusNode: fokus,
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(hintText: 'Name', errorText: fehler, errorMaxLines: 4),
@@ -719,8 +726,9 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                 ),
               ),
               const SizedBox(height: 8),
+              // Eigene Gruppe: Weggerollte Zeilen kämen sonst vor das Suchfeld.
               Expanded(
-                child: ListView(
+                child: FocusTraversalGroup(child: ListView(
                   children: [
                     if (widget.wiederherstellenAnbieten && suche.archiviertExakt != null)
                       ListTile(
@@ -754,7 +762,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                         child: Text(leer ? 'Gib einen Namen für das ein, was du messen willst.' : 'Keine Ereignisse gefunden.', style: TextStyle(color: f.muted)),
                       ),
                   ],
-                ),
+                )),
               ),
             ],
           ),

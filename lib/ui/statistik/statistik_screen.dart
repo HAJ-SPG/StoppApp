@@ -134,6 +134,8 @@ class _MeinTag extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 16),
           child: Tooltip(
             triggerMode: TooltipTriggerMode.tap,
+            // Name und Wert stehen schon in der Zeile.
+            excludeFromSemantics: true,
             message: '${z.name}: Ø ${formatDauer(z.proTag)} pro Tag',
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [

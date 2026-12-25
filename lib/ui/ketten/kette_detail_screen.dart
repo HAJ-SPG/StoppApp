@@ -113,22 +113,37 @@ class KetteDetailScreen extends ConsumerWidget {
         top: false,
         child: SeitenListe(
           inhalt: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Druckflaeche(
-              radius: gehaeuse(16),
-              onTap: () => _nameFarbe(context, ref, k),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(children: [
-                  KettenPunkt(k.farbe, groesse: 34),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Semantics(header: true, child: WortText(k.name, stil: ueberschrift(40, breite: 76))),
+            // Überschrift und Knopf getrennt: Zusammen wären sie für Screenreader kein Knopf.
+            Row(children: [
+              Expanded(
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () => _nameFarbe(context, ref, k),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(children: [
+                        KettenPunkt(k.farbe, groesse: 34),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Semantics(
+                              container: true,
+                              header: true,
+                              child: WortText(k.name, stil: ueberschrift(40, breite: 76))),
+                        ),
+                      ]),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.edit_outlined, color: f.ink, semanticLabel: 'Name und Farbe ändern'),
-                ]),
+                ),
               ),
-            ),
+              IconButton(
+                tooltip: 'Name und Farbe ändern',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _nameFarbe(context, ref, k),
+              ),
+            ]),
             Text('Gilt: ${kettenVerwendung(daten, k.id)}', style: TextStyle(color: f.muted, fontSize: 15)),
             const SizedBox(height: 12),
             const Skala(),

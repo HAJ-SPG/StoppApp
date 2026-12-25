@@ -348,7 +348,8 @@ class _Zelle extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 5, 6, 10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
+                  // Rückt die Zahl aus der runden Ecke, sonst läuft der Fokusring durch.
+                  Padding(padding: const EdgeInsets.only(left: 3, top: 2, right: 2), child: Row(children: [
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -368,7 +369,7 @@ class _Zelle extends StatelessWidget {
                     if (ausnahme)
                       Container(
                           width: 7, height: 7, decoration: BoxDecoration(color: schrift, shape: BoxShape.circle)),
-                  ]),
+                  ])),
                   // Bei großer Schrift wäre die Dauer hier winzig; sie steht im Protokoll.
                   if (s != null && !context.grosseSchrift)
                     Expanded(

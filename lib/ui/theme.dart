@@ -304,6 +304,9 @@ ThemeData stoppTheme(Brightness helligkeit) {
       floatingLabelStyle: TextStyle(color: f.ink),
       enabledBorder: OutlineInputBorder(borderRadius: gehaeuse(20), borderSide: BorderSide(color: f.muted, width: 1.5)),
       focusedBorder: OutlineInputBorder(borderRadius: gehaeuse(20), borderSide: BorderSide(color: f.ink, width: 3)),
+      errorStyle: TextStyle(color: f.stop),
+      errorBorder: OutlineInputBorder(borderRadius: gehaeuse(20), borderSide: BorderSide(color: f.stop, width: 1.5)),
+      focusedErrorBorder: OutlineInputBorder(borderRadius: gehaeuse(20), borderSide: BorderSide(color: f.stop, width: 3)),
     ),
     listTileTheme: ListTileThemeData(
       iconColor: f.ink,

@@ -270,6 +270,8 @@ void main() {
     await tippe(t, find.text('Speichern'));
     expect(find.textContaining('gibt es schon'), findsOneWidget);
     expect(find.widgetWithText(TextField, name), findsOneWidget);
+    expect(t.takeAnnouncements().map((a) => a.message), contains(contains('gibt es schon')));
+    expect(FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<TextField>(), isNotNull);
     await t.enterText(find.byType(TextField), 'Ganz neu');
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
@@ -334,5 +336,15 @@ void main() {
     tipps.success('stoppapp://einschieben');
     await t.pumpAndSettle();
     expect(find.byType(TextField, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('Kettentitel: Überschrift und Knopf sind für Screenreader getrennt', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.text('Ketten').last);
+    final name = d.daten.kettenSortiert.first.name;
+    await tippe(t, find.text(name).first);
+    expect(t.getSemantics(find.text(name)), isSemantics(label: name, isHeader: true, isButton: false));
+    await tippe(t, find.byTooltip('Name und Farbe ändern'));
+    expect(find.widgetWithText(TextField, name), findsOneWidget);
   });
 }
