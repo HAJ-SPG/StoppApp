@@ -116,6 +116,40 @@ try {
   await da(p.getByRole('button', { name: /Stopp/ }));
   assert.equal(await p.getByText('Schon woanders offen').count(), 0);
   ok('„Neu laden“ behält die App im selben Tab, der wartende lädt danach neu');
+  await q.close();
+
+  server.ordner = fassung('1.0.6');
+  await nachsehen(p);
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  server.ordner = fassung('1.0.7');
+  server.verzoegern = { 'version.json': 4000 };
+  p.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).update(); });
+  await p.waitForTimeout(1000);
+  await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  server.verzoegern = {};
+  await (await c.newCDPSession(p)).send('Network.clearBrowserCache');
+  await c.setOffline(true);
+  for (let i = 0; i < 2; i++) {
+    await p.reload();
+    await da(p.getByRole('button', { name: /Stopp/ }));
+  }
+  assert.equal(await version(p), '1.0.7');
+  await c.setOffline(false);
+  ok('„Neu laden“, während schon die übernächste Fassung lädt: beide bleiben vollständig, auch offline');
+
+  const cdp = await c.newCDPSession(p);
+  await Promise.all([p.waitForEvent('load'), cdp.send('Page.reload', { ignoreCache: true })]);
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await p.evaluate(() => navigator.serviceWorker.controller), null);
+  server.ordner = fassung('1.0.8');
+  await nachsehen(p);
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.8');
+  ok('nach hartem Neuladen wirkt „Neu laden“ auch');
 } catch (e) {
   code = 1;
   console.error('FEHLGESCHLAGEN:', e.message);

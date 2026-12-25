@@ -60,12 +60,18 @@ async function einrichten() {
   await Promise.all(Object.entries(DATEIEN.kern).map(([p, s]) => uebernehmen(cache, p, s, alte)));
   await Promise.allSettled(Object.entries(DATEIEN.zusatz).map(([p, s]) => uebernehmen(cache, p, s, alte)));
   await cache.put(LISTE, new Response(JSON.stringify({ ...DATEIEN.kern, ...DATEIEN.zusatz })));
+  // Hat inzwischen jemand den Cache gelöscht, wäre die Fassung unvollständig.
+  if (!(await (await caches.open(CACHE)).match(LISTE))) throw new Error('Cache unvollständig');
 }
 
 self.addEventListener('install', (e) => e.waitUntil(einrichten()));
 
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const name of await alteCaches()) await caches.delete(name);
+  // Lädt oder wartet schon die nächste Fassung, bleibt ihr Cache stehen. Sie
+  // räumt selbst auf, wenn sie an der Reihe ist.
+  if (!self.registration.installing && !self.registration.waiting) {
+    for (const name of await alteCaches()) await caches.delete(name);
+  }
   await self.clients.claim();
 })()));
 

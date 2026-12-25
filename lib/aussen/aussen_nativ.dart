@@ -47,6 +47,8 @@ class Aussen {
   /// ein schon laufender Hintergrund darf fertig schreiben.
   static Future<void> anmelden() async {
     if (!_plattform) return;
+    // Anfragen warten, bis der neue Dienst steht, auch nach einem Fehlversuch.
+    _dienst = Completer();
     _anmelden();
     await (await Absprache.fragen(Absprache.hintergrund))?.call();
   }
@@ -72,8 +74,7 @@ class Aussen {
   /// Anzeigen bei jeder Änderung aktualisieren.
   static Future<void> starten(StoppDienst dienst) async {
     if (!_plattform) return;
-    if (_dienst.isCompleted) _dienst = Completer();
-    _dienst.complete(dienst);
+    if (!_dienst.isCompleted) _dienst.complete(dienst);
     try {
       await vorbereiten();
       await HomeWidget.registerInteractivityCallback(aussenHintergrund);
@@ -99,7 +100,7 @@ class Aussen {
   /// die Anzeigen neu setzen (z. B. eine weggewischte Notification).
   static Future<void> fortsetzen(StoppDienst dienst) async {
     if (!_plattform) return;
-    if (_absprache == null) await anmelden();
+    if (_absprache == null) _anmelden();
     await abarbeiten(dienst);
     await anzeigen(dienst, erzwingen: true);
   }

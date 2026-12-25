@@ -56,18 +56,18 @@ Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den 
 
 ### Runde 2, Android und iOS (2f)
 Kein Rückschritt durch den Web-Umbau, alle Befunde gab es schon in `build/v1`.
-- [ ] 2f1 mittel: App kurz nach einem Widget-Tipp öffnen: „database is locked“ oder veralteter Stand überschreibt die getippte Messung (`main.dart`, `aussen_nativ.dart`: erst Port anmelden, dann laden; `busy_timeout`).
-- [ ] 2f2 mittel: Oberfläche beendet, Prozess lebt: Widget-Tipp dauert 10 s (toter Port).
-- [ ] 2f3 mittel: Widget bleibt nach dem Tageswechsel auf „Start“ stehen, Tipps ohne Wirkung.
-- [ ] 2f4 mittel: Widget von gestern startet ein anderes Ereignis als angezeigt (`tag` fehlt im Eintrag).
-- [ ] 2f5 niedrig: Tipp kann beim Leeren der Warteschlange verloren gehen (Fenster von wenigen ms).
-- [ ] 2f6 niedrig: iOS-Backup-Ausschluss greift erst ab dem zweiten Start; App-Group-Daten nicht ausgenommen.
+- [x] 2f1 mittel: App kurz nach einem Widget-Tipp öffnen: „database is locked“ oder veralteter Stand überschreibt die getippte Messung (`main.dart`, `aussen_nativ.dart`: erst Port anmelden, dann laden; `busy_timeout`).
+- [x] 2f2 mittel: Oberfläche beendet, Prozess lebt: Widget-Tipp dauert 10 s (toter Port).
+- [x] 2f3 mittel: Widget bleibt nach dem Tageswechsel auf „Start“ stehen, Tipps ohne Wirkung.
+- [x] 2f4 mittel: Widget von gestern startet ein anderes Ereignis als angezeigt (`tag` fehlt im Eintrag).
+- [x] 2f5 niedrig: Tipp kann beim Leeren der Warteschlange verloren gehen (Fenster von wenigen ms).
+- [x] 2f6 niedrig: iOS-Backup-Ausschluss greift erst ab dem zweiten Start; App-Group-Daten nicht ausgenommen. Datei jetzt ab dem ersten Wechsel in den Hintergrund ausgenommen; die App-Group-Daten (nur der aktuelle Schritt) lassen sich nicht ausnehmen, bleibt so.
 
 ### Runde 2, PWA und Lieferkette (2c)
 Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Geheimnisse in Ordnung.
-- [ ] 2c1 mittel: „Neu laden“, während schon die übernächste Fassung lädt, löscht deren Cache: danach startet die App ohne Netz nicht (`web/sw.js`).
-- [ ] 2c2 niedrig: Nach hartem Neuladen (Strg+Umschalt+R) tut „Neu laden“ nichts (`web/pwa.js`).
-- [ ] 2c3 niedrig: Ein älterer Pages-Lauf kann nach einem neueren veröffentlichen (`pages.yml`).
+- [x] 2c1 mittel: „Neu laden“, während schon die übernächste Fassung lädt, löscht deren Cache: danach startet die App ohne Netz nicht (`web/sw.js`).
+- [x] 2c2 niedrig: Nach hartem Neuladen (Strg+Umschalt+R) tut „Neu laden“ nichts (`web/pwa.js`).
+- [x] 2c3 niedrig: Ein älterer Pages-Lauf kann nach einem neueren veröffentlichen (`pages.yml`).
 
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).

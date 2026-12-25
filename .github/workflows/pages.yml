@@ -76,6 +76,8 @@ jobs:
         run: |
           dart run tool/pwa_bauen.dart --base-href /StoppApp/
           echo "version=$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" build/web/sw.js)" >> "$GITHUB_OUTPUT"
+      # Damit ein langsamer älterer Lauf keinen neueren überschreibt (Job „veroeffentlichen“).
+      - run: echo "$GITHUB_RUN_NUMBER" > build/web/lauf.txt
       # Vor den Browsertests hochladen: Was npm nachlädt, soll die Seite nicht
       # verändern können. Veröffentlicht wird erst, wenn auch die Tests grün sind.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -106,13 +108,26 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      neu: ${{ steps.stand.outputs.neu }}
     steps:
+      - name: Ist schon ein neuerer Lauf online?
+        id: stand
+        run: |
+          online="$(curl -fsS --max-time 20 "https://haj-spg.github.io/StoppApp/lauf.txt?$GITHUB_RUN_ID" || true)"
+          if [[ "$online" =~ ^[0-9]+$ ]] && (( online > GITHUB_RUN_NUMBER )); then
+            echo "Lauf $online ist neuer, nichts zu tun."
+          else
+            echo "neu=ja" >> "$GITHUB_OUTPUT"
+          fi
       - id: pages
+        if: steps.stand.outputs.neu == 'ja'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # Prüft die veröffentlichte Adresse mit einem frischen Browser.
   live:
     needs: [bauen, veroeffentlichen]
+    if: needs.veroeffentlichen.outputs.neu == 'ja'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

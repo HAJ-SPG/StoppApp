@@ -11,14 +11,17 @@ const arten = {
 };
 
 export function serverStarten({ ordner, basis, port = 0 }) {
-  const zustand = { ordner, anfragen: [] };
-  const server = http.createServer((q, a) => {
+  // verzoegern: Dateiname → Millisekunden, für langsame Downloads.
+  const zustand = { ordner, anfragen: [], verzoegern: {} };
+  const server = http.createServer(async (q, a) => {
     const pfad = decodeURIComponent(new URL(q.url, 'http://x').pathname);
     zustand.anfragen.push(pfad);
     if (!pfad.startsWith(basis)) { a.writeHead(404).end(); return; }
     let datei = path.join(zustand.ordner, pfad.slice(basis.length));
     if (!datei.startsWith(path.resolve(zustand.ordner))) { a.writeHead(403).end(); return; }
     if (fs.existsSync(datei) && fs.statSync(datei).isDirectory()) datei = path.join(datei, 'index.html');
+    const warten = zustand.verzoegern[path.basename(datei)];
+    if (warten) await new Promise((f) => setTimeout(f, warten));
     if (!fs.existsSync(datei)) { a.writeHead(404).end('nicht gefunden'); return; }
     a.writeHead(200, {
       'content-type': arten[path.extname(datei)] ?? 'application/octet-stream',

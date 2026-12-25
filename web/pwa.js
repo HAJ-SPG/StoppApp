@@ -46,7 +46,7 @@
   let gesteuert = sw.controller !== null;
   sw.addEventListener('controllerchange', () => {
     // Der allererste Service Worker ersetzt nichts.
-    if (!gesteuert) { gesteuert = true; return; }
+    if (!gesteuert && !ladeNeu) { gesteuert = true; return; }
     if (ladeNeu) {
       ladeNeu = false;
       // Kurz warten, damit sich kein anderer Tab die Daten holt (siehe unten).
@@ -80,6 +80,8 @@
   // nichts offen, was gestört werden könnte.
   window.stoppappBereit = (async () => {
     const r = await sw.getRegistration();
+    // Nach hartem Neuladen steuert kein Service Worker die Seite, es gibt ihn aber.
+    if (r && r.active) gesteuert = true;
     if (!r || !r.waiting || !r.active) return;
     // Anderen Tabs nicht die Dateien unter den Füßen wegziehen.
     if (!(await alleine(r.active))) return;
