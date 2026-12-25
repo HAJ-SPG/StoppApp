@@ -101,4 +101,75 @@ void main() {
     expect(d.daten.ereignisse.length, 4);
     expect(d.daten.messungen, isEmpty);
   });
+
+  testWidgets('Von–bis: „Leeren“ vergisst auch den ersten Tag', (t) async {
+    await starteApp(t);
+    await tippe(t, find.text('Kalender'));
+    await tippe(t, find.text('Von–bis'));
+    await tippe(t, find.text('10').first);
+    await tippe(t, find.text('Leeren'));
+    expect(find.text('Tippe den ersten Tag an.'), findsOneWidget);
+    await tippe(t, find.text('20').first);
+    expect(find.text('1 Tag'), findsOneWidget);
+  });
+
+  testWidgets('Hochwischen führt auch auf kleinen Handys zur Zeitleiste', (t) async {
+    await starteApp(t);
+    for (final g in const [Size(360, 560), Size(412, 900)]) {
+      t.view.physicalSize = g * 3;
+      await t.pumpAndSettle();
+      await t.fling(find.text('Aufstehen'), const Offset(0, -350), 1500);
+      await t.pumpAndSettle();
+      expect(find.text('Zeitleiste'), findsOneWidget, reason: '$g');
+      await tippe(t, find.byTooltip('Fokus'));
+    }
+  });
+
+  testWidgets('Schritte lassen sich ohne Ziehen verschieben', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.text('Ketten').last);
+    await tippe(t, find.text('Arbeitstag'));
+    await tippe(t, find.bySemanticsLabel('Schritt 2 verschieben'));
+    await tippe(t, find.text('Nach oben'));
+    expect(d.daten.ketten[1]!.schritte, [2, 1, 3]);
+  });
+
+  testWidgets('Eingabetaste legt den neuen Namen an, bei mehreren Treffern nicht', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.text('Einschieben'));
+    await t.enterText(find.byType(TextField), 'a');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(d.daten.laufendeMessung, isNull);
+    await t.enterText(find.byType(TextField), 'Yoga');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(d.daten.ereignisName(d.daten.laufendeMessung!.ereignisId), 'Yoga');
+  });
+
+  testWidgets('Sheets und große Namen passen bei 200 % Schrift', (t) async {
+    await starteApp(t);
+    t.view.physicalSize = const Size(360, 740) * 3;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpAndSettle();
+    await tippe(t, find.text('Kalender'));
+    await tippe(t, find.text('Wochenregel').first);
+    expect(t.takeException(), isNull);
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    await tippe(t, find.text('Ketten').last);
+    await tippe(t, find.text('Ereignisse'));
+    await tippe(t, find.text('Aufstehen'));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Diagramme nennen Screenreadern ihre Werte', (t) async {
+    final m = Messung(id: 1, ereignisId: 1, start: um(6, 0), stopp: um(6, 20), tag: freitag);
+    await starteApp(t, daten: beispielDaten().kopie(messungen: {1: m}));
+    await tippe(t, find.text('Statistik').last);
+    await tippe(t, find.text('Aufstehen'));
+    expect(find.bySemanticsLabel(RegExp('Fr Ø 20 Min')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('frühestens 06:00')), findsOneWidget);
+  });
 }

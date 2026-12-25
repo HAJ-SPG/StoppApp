@@ -102,20 +102,30 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [ ] g9 niedrig: Statistik-Bild zeigt „Mein Tag“ statt „Ereignisse“, Kalenderbild ohne Protokoll. Mit den nächsten Bildern ersetzen.
 
 ### Runde 1, Design und Barrierefreiheit (e)
-- [ ] e1 mittel: Sheet „Wochenregel“ läuft ab 150 % Schrift über (`isExpanded`).
-- [ ] e2 mittel: Sheet zu einem Ereignis läuft bei 200 % und im Querformat über.
-- [ ] e3 mittel: Großer Name bricht ab 130 % Schrift mitten im Wort um.
-- [ ] e4 mittel: Bei 200 % kaum lesbar: Kalenderzelle, Leiste der Mehrfachauswahl, Statistikliste, Diagrammachsen.
-- [ ] e5 mittel: Diagramme ohne Werte für Screenreader.
-- [ ] e6 mittel: Schritte lassen sich nicht mit der Tastatur umsortieren.
-- [ ] e7 mittel: Zeitraum „Frei“ im Dunkelmodus: Tage unlesbar (hell auf Gelb).
-- [ ] e8 niedrig: Rot auf hellem Grund 4,43:1. Nachbarmonate zu blass. „Heute“ im Kalender schlecht erkennbar.
-- [ ] e9 niedrig: Wochentag-Filter: Name und Zustand auf zwei Semantik-Knoten.
-- [ ] e10 niedrig: Tippflächen im Kalender und Wochentag-Filter unter 48 px breit.
-- [ ] e11 niedrig: Tastaturfokus in Listen und bei „Rückgängig“ schwach; „Rückgängig“ für Screenreader zu kurz.
-- [ ] e12 niedrig: Rasterlinien „Uhrzeit“ passen nicht zu den Beschriftungen; Uhrzeit-Auswahl nicht im Design.
-- [ ] e13 niedrig: PlusKnopf eingerückt, doppeltes Plus, „1 Messungen“, `ansagen()` ungenutzt, `bilder.mjs` Szene Zeitleiste ab 820 px, Unterseiten ohne Skala nicht dokumentiert.
-- [ ] e14 Erster Start: Suchfeld erklärt nicht, dass man einen Namen eintippt, Enter tut nichts; nach dem ersten Stopp fehlen Ergebnis und nächster Schritt.
+- [x] e1 mittel: Sheet „Wochenregel“ läuft ab 150 % Schrift über (`isExpanded`).
+- [x] e2 mittel: Sheet zu einem Ereignis läuft bei 200 % und im Querformat über.
+- [x] e3 mittel: Großer Name bricht ab 130 % Schrift mitten im Wort um.
+- [x] e4 mittel: Bei 200 % kaum lesbar: Kalenderzelle, Leiste der Mehrfachauswahl, Statistikliste, Diagrammachsen.
+- [x] e5 mittel: Diagramme ohne Werte für Screenreader.
+- [x] e6 mittel: Schritte lassen sich nicht mit der Tastatur umsortieren.
+- [x] e7 mittel: Zeitraum „Frei“ im Dunkelmodus: Tage unlesbar (hell auf Gelb).
+- [x] e8 niedrig: Rot auf hellem Grund 4,43:1. Nachbarmonate zu blass. „Heute“ im Kalender schlecht erkennbar.
+- [x] e9 niedrig: Wochentag-Filter: Name und Zustand auf zwei Semantik-Knoten.
+- [x] e10 niedrig: Tippflächen im Kalender und Wochentag-Filter unter 48 px breit.
+- [x] e11 niedrig: Tastaturfokus in Listen und bei „Rückgängig“ schwach; „Rückgängig“ für Screenreader zu kurz.
+- [x] e12 niedrig: Rasterlinien „Uhrzeit“ passen nicht zu den Beschriftungen; Uhrzeit-Auswahl nicht im Design.
+- [x] e13 niedrig: PlusKnopf eingerückt, doppeltes Plus, „1 Messungen“, `ansagen()` ungenutzt, `bilder.mjs` Szene Zeitleiste ab 820 px, Unterseiten ohne Skala nicht dokumentiert.
+- [x] e14 Erster Start: Suchfeld erklärt nicht, dass man einen Namen eintippt, Enter tut nichts; nach dem ersten Stopp fehlen Ergebnis und nächster Schritt.
+
+### Runde 1, Oberfläche (d)
+Schon oben erfasst: gelöschtes Ereignis (a1), „Frei“ (a3), archivierter Name (a13), totes „Rückgängig“ (a8), Kalender nach Tageswechsel (a9), Kettenfilter (a12), Wochenregel-Sheet (e1), Rasterlinien (e12).
+- [x] d1 mittel: Emojis und Symbole kamen von fonts.gstatic.com statt aus `schriften/` (`flutter_bootstrap.js`, Konfiguration fehlte bei `initializeEngine`), offline Kästchen.
+- [x] d2 mittel: Hochwischen zur Zeitleiste geht auf kleinen Handys nicht.
+- [x] d3 mittel: Von–bis: „Leeren“ vergisst den ersten Tag nicht.
+- [x] d4 niedrig: „Ø-Start“ verdeckt Punkte im Diagramm.
+- [x] d5 niedrig: Doppeltippen auf Start legt eine Messung mit 0:00 an.
+- [x] d6 niedrig: Eingabetaste in „Neue Kette“ ohne Wirkung; Legende läuft bei langen Namen über; „1 Tage“.
+- [ ] d7 niedrig: Bei 360×640 verdeckt der Hinweis mit „Rückgängig“ 5 s lang die Aktionen unter dem Knopf.
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).

@@ -107,13 +107,12 @@ class StatistikFilterKopf extends ConsumerWidget {
         ),
       ]),
       const SizedBox(height: 4),
-      Row(children: [
+      LayoutBuilder(
+        builder: (context, c) => Row(children: [
         for (var w = 1; w <= 7; w++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: w < 7 ? 4 : 0),
-              child: Semantics(
-                toggled: a.wochentage.contains(w),
+              padding: EdgeInsets.only(right: w < 7 ? wochenAbstand(c.maxWidth) : 0),
                 child: DecoratedBox(
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
@@ -125,6 +124,7 @@ class StatistikFilterKopf extends ConsumerWidget {
                     farbe: a.wochentage.contains(w) ? f.band : Colors.transparent,
                     radius: gehaeuse(16),
                     semantik: _tagNamen[w - 1],
+                    an: a.wochentage.contains(w),
                     onTap: () => notifier.wochentagUmschalten(w),
                     child: SizedBox(
                       height: 48,
@@ -140,10 +140,10 @@ class StatistikFilterKopf extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ),
             ),
           ),
-      ]),
+        ]),
+      ),
       const SizedBox(height: 6),
       Row(children: [
         Expanded(

@@ -65,23 +65,29 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
         _vonBisStart = null;
       });
 
+  void _leeren() => setState(() {
+        _mehrere.clear();
+        _vonBisStart = null;
+      });
+
   Future<void> _mehrereZuweisen() async {
     final dienst = ref.read(dienstProvider);
     final tage = _mehrere.toList()..sort();
     final mitAusnahme = tage.any((t) => dienst.daten.tagesausnahmen.containsKey(t));
+    final anzahl = '${tage.length} ${tage.length == 1 ? 'Tag' : 'Tage'}';
     final wahl = await kettenSheet(context, dienst.daten,
-        titel: '${tage.length} ${tage.length == 1 ? 'Tag' : 'Tage'} · Kette', wochenregelAnbieten: mitAusnahme);
+        titel: '$anzahl · Kette', wochenregelAnbieten: mitAusnahme);
     if (wahl == null || !mounted) return;
     final ok = switch (wahl) {
       KetteGewaehlt(:final ketteId) => aktion(context, dienst, () => dienst.ketteFuerTageSetzen(tage, ketteId),
-          meldung: '${tage.length} Tage: ${dienst.daten.ketten[ketteId]?.name}'),
+          meldung: '$anzahl: ${dienst.daten.ketten[ketteId]?.name}'),
       KeineKetteGewaehlt() => aktion(context, dienst, () => dienst.ketteFuerTageSetzen(tage, null),
-          meldung: '${tage.length} Tage: Keine Kette'),
+          meldung: '$anzahl: Keine Kette'),
       NeueKetteGewaehlt() => false,
       WochenregelGewaehlt() => aktion(context, dienst, () => dienst.wochenregelVerwenden(tage),
-          meldung: '${tage.length} Tage: Wochenregel'),
+          meldung: '$anzahl: Wochenregel'),
     };
-    if (ok) setState(_mehrere.clear);
+    if (ok) _leeren();
   }
 
   @override
@@ -149,7 +155,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                               child: Align(alignment: Alignment.topLeft, child: unten))),
                     ])
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: EdgeInsets.fromLTRB(schmalerRand(c.maxWidth), 8, schmalerRand(c.maxWidth), 24),
                       children: [...raster, const SizedBox(height: 28), unten],
                     ),
             ),
@@ -158,15 +164,21 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               decoration: BoxDecoration(color: f.surface, border: Border(top: BorderSide(color: f.ink, width: 2))),
-              child: Row(children: [
-                Expanded(
-                  child: Text('${_mehrere.length} ${_mehrere.length == 1 ? 'Tag' : 'Tage'}',
-                      style: ueberschrift(24)),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 4,
+                  children: [
+                    Text('${_mehrere.length} ${_mehrere.length == 1 ? 'Tag' : 'Tage'}', style: ueberschrift(24)),
+                    Wrap(spacing: 8, runSpacing: 4, children: [
+                      TextButton(onPressed: _leeren, child: const Text('Leeren')),
+                      FilledButton(onPressed: _mehrereZuweisen, child: const Text('Kette …')),
+                    ]),
+                  ],
                 ),
-                TextButton(onPressed: () => setState(_mehrere.clear), child: const Text('Leeren')),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _mehrereZuweisen, child: const Text('Kette …')),
-              ]),
+              ),
             ),
         ],
       ),
@@ -207,7 +219,8 @@ class _Monatsraster extends StatelessWidget {
       for (final e in summen.entries)
         if (!e.key.istVor(start) && e.key.istVor(start.plusTage(wochen * 7))) e.value.inSeconds,
     ].fold(0, math.max);
-    return Column(children: [
+    return LayoutBuilder(
+      builder: (context, c) => Column(children: [
       Row(children: [
         IconButton(tooltip: 'Voriger Monat', icon: const Icon(Icons.chevron_left), onPressed: () => onMonat(-1)),
         Expanded(
@@ -236,11 +249,13 @@ class _Monatsraster extends StatelessWidget {
                 summe: summen[start.plusTage(w * 7 + i)],
                 laengste: laengste,
                 gewaehlt: gewaehlt.contains(start.plusTage(w * 7 + i)),
+                rand: math.min(1.5, wochenAbstand(c.maxWidth) / 2),
                 onTap: onTap,
               ),
             ),
         ]),
-    ]);
+      ]),
+    );
   }
 }
 
@@ -253,6 +268,7 @@ class _Zelle extends StatelessWidget {
     required this.summe,
     required this.laengste,
     required this.gewaehlt,
+    required this.rand,
     required this.onTap,
   });
   final Tag tag;
@@ -262,6 +278,7 @@ class _Zelle extends StatelessWidget {
   final Duration? summe;
   final int laengste;
   final bool gewaehlt;
+  final double rand;
   final void Function(Tag) onTap;
 
   @override
@@ -270,8 +287,12 @@ class _Zelle extends StatelessWidget {
     final info = kalenderKette(daten, tag, heute);
     final k = info.kette;
     final ausnahme = info.hatAusnahme && k != null;
-    final Color hintergrund = k == null ? Colors.transparent : (ausnahme ? f.kette(k.farbe) : f.ketteHell(k.farbe));
-    final Color schrift = ausnahme ? f.aufKette : f.ink;
+    // Tage der Nachbarmonate treten zurück, bleiben aber lesbar.
+    final kraeftig = ausnahme && imMonat;
+    final Color hintergrund = k == null
+        ? Colors.transparent
+        : (kraeftig ? f.kette(k.farbe) : f.ketteHell(k.farbe).withValues(alpha: imMonat ? 1 : 0.4));
+    final Color schrift = kraeftig ? f.aufKette : (imMonat ? f.ink : f.muted);
     final istHeute = tag == heute;
     final vergangen = tag.istVor(heute) || istHeute;
     final s = vergangen && summe != null && summe! > Duration.zero ? summe : null;
@@ -283,17 +304,15 @@ class _Zelle extends StatelessWidget {
       if (info.hatAusnahme) 'Tagesausnahme',
       if (s != null) '${formatDauer(s)} gemessen',
     ].join(', ');
-    return Opacity(
-      opacity: imMonat ? 1 : 0.45,
-      child: Padding(
-        padding: const EdgeInsets.all(1.5),
+    return Padding(
+        padding: EdgeInsets.all(rand),
         child: Container(
-          height: 58,
+          height: context.grosseSchrift ? 72 : 58,
           foregroundDecoration: BoxDecoration(
             borderRadius: form,
             border: gewaehlt
                 ? Border.all(color: f.ink, width: 3)
-                : (istHeute ? Border.all(color: f.stop, width: 2.5) : (k == null ? Border.all(color: f.line) : null)),
+                : (k == null ? Border.all(color: f.line) : null),
           ),
           child: Druckflaeche(
             farbe: hintergrund,
@@ -323,16 +342,24 @@ class _Zelle extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text('${tag.tagImMonat}',
-                            style: ueberschrift(17,
-                                gewicht: istHeute ? FontWeight.w800 : FontWeight.w600, breite: 90, farbe: schrift)),
+                        // Heute: die Zahl auf dunklem Feld, auf jeder Kettenfarbe erkennbar.
+                        child: Container(
+                          padding: istHeute ? const EdgeInsets.symmetric(horizontal: 5, vertical: 2) : null,
+                          decoration: istHeute ? BoxDecoration(color: f.ink, borderRadius: gehaeuse(8)) : null,
+                          child: Text('${tag.tagImMonat}',
+                              style: ueberschrift(17,
+                                  gewicht: istHeute ? FontWeight.w800 : FontWeight.w600,
+                                  breite: 90,
+                                  farbe: istHeute ? f.paper : schrift)),
+                        ),
                       ),
                     ),
                     if (ausnahme)
                       Container(
-                          width: 7, height: 7, decoration: BoxDecoration(color: f.aufKette, shape: BoxShape.circle)),
+                          width: 7, height: 7, decoration: BoxDecoration(color: schrift, shape: BoxShape.circle)),
                   ]),
-                  if (s != null)
+                  // Bei großer Schrift wäre die Dauer hier winzig; sie steht im Protokoll.
+                  if (s != null && !context.grosseSchrift)
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -345,7 +372,6 @@ class _Zelle extends StatelessWidget {
             ]),
           ),
         ),
-      ),
     );
   }
 }
@@ -366,15 +392,16 @@ class _Legende extends StatelessWidget {
     Widget eintrag(Widget symbol, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
           symbol,
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 14, color: f.muted)),
+          Flexible(
+              child: Text(text,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: f.muted))),
         ]);
-    Widget feld(Color c, {bool punkt = false, Color? rand}) => Container(
+    Widget feld(Color c, {bool punkt = false}) => Container(
           width: 16,
           height: 16,
           decoration: BoxDecoration(
             color: c,
             borderRadius: gehaeuse(6),
-            border: rand == null ? null : Border.all(color: rand, width: 2),
           ),
           alignment: Alignment.center,
           child: punkt
@@ -384,9 +411,46 @@ class _Legende extends StatelessWidget {
     return Wrap(spacing: 14, runSpacing: 6, children: [
       eintrag(feld(f.ketteHell(0)), 'Wochenregel'),
       eintrag(feld(f.kette(0), punkt: true), 'Tagesausnahme'),
-      eintrag(feld(Colors.transparent, rand: f.stop), 'Heute'),
+      eintrag(feld(f.ink), 'Heute'),
       for (final k in daten.kettenSortiert) eintrag(KettenPunkt(k.farbe), k.name),
     ]);
+  }
+}
+
+class _WochentagWahl extends StatelessWidget {
+  const _WochentagWahl({required this.name, required this.ketten, required this.wert, required this.onWahl});
+  final String name;
+  final List<Kette> ketten;
+  final int? wert;
+  final void Function(int?) onWahl;
+
+  @override
+  Widget build(BuildContext context) {
+    final auswahl = DropdownButton<int?>(
+      isExpanded: true,
+      value: wert,
+      underline: const SizedBox(),
+      items: [
+        for (final k in ketten)
+          DropdownMenuItem(
+            value: k.id,
+            child: Row(children: [
+              KettenPunkt(k.farbe),
+              const SizedBox(width: 8),
+              Expanded(child: Text(k.name, overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
+        const DropdownMenuItem(value: null, child: Text('Keine Kette', overflow: TextOverflow.ellipsis)),
+      ],
+      onChanged: onWahl,
+    );
+    // Bei großer Schrift steht die Auswahl unter dem Wochentag.
+    return context.grosseSchrift
+        ? ListTile(title: Text(name), subtitle: auswahl)
+        : ListTile(
+            title: Text(name),
+            trailing: SizedBox(width: MediaQuery.sizeOf(context).width.clamp(0, 560) * 0.48, child: auswahl),
+          );
   }
 }
 
@@ -403,28 +467,11 @@ Future<void> wochenregelSheet(BuildContext context, WidgetRef ref) async {
         child: ListView(shrinkWrap: true, children: [
           const SheetTitel('Wochenregel', untertitel: 'Tagesausnahmen bleiben bestehen.'),
           for (var w = 1; w <= 7; w++)
-            ListTile(
-              title: Text(const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][w - 1]),
-              trailing: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(c).width.clamp(0, 560) * 0.5),
-                child: DropdownButton<int?>(
-                value: regel[w],
-                underline: const SizedBox(),
-                items: [
-                  for (final k in daten.kettenSortiert)
-                    DropdownMenuItem(
-                      value: k.id,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        KettenPunkt(k.farbe),
-                        const SizedBox(width: 8),
-                        Flexible(child: Text(k.name, overflow: TextOverflow.ellipsis)),
-                      ]),
-                    ),
-                  const DropdownMenuItem(value: null, child: Text('Keine Kette')),
-                ],
-                onChanged: (v) => setState(() => regel[w] = v),
-                ),
-              ),
+            _WochentagWahl(
+              name: const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][w - 1],
+              ketten: daten.kettenSortiert,
+              wert: regel[w],
+              onWahl: (v) => setState(() => regel[w] = v),
             ),
           Padding(
             padding: const EdgeInsets.all(16),

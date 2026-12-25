@@ -7,8 +7,11 @@ import '../gemeinsam.dart';
 import '../ketten/ketten_screen.dart';
 import '../theme.dart';
 
-/// Noch nichts angelegt: Dann führt der große Button direkt zur ersten Messung.
-bool ersterStart(Datenbestand d) => d.ketten.isEmpty && d.messungen.isEmpty;
+/// Noch keine Kette angelegt: Dann führt der große Button direkt zur Messung.
+bool ohneKetten(Datenbestand d) => d.ketten.isEmpty;
+
+/// „Erste Messung“ bzw. „Nächste Messung“, solange es keine Kette gibt.
+String messungOhneKette(Datenbestand d) => d.messungen.isEmpty ? 'Erste Messung' : 'Nächste Messung';
 
 /// Der große Button je nach Zustand.
 void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
@@ -16,9 +19,12 @@ void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
   switch (z.modus) {
     case HeuteModus.bereit:
     case HeuteModus.laeuft:
+      // Ein versehentlicher Doppeltipp auf Start soll nicht gleich wieder stoppen.
+      final seit = z.laufend?.dauer(dienst.jetzt);
+      if (seit != null && !seit.isNegative && seit < const Duration(milliseconds: 500)) return;
       aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false);
     case HeuteModus.keineKette:
-      ersterStart(dienst.daten) ? einschieben(context, ref) : ketteFuerHeuteWaehlen(context, ref);
+      ohneKetten(dienst.daten) ? einschieben(context, ref) : ketteFuerHeuteWaehlen(context, ref);
     case HeuteModus.erledigt:
       einschieben(context, ref);
   }
@@ -62,7 +68,7 @@ void ueberspringen(BuildContext context, WidgetRef ref) {
 
 Future<void> einschieben(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
-  final wahl = await ereignisSucheSheet(context, dienst.daten, titel: ersterStart(dienst.daten) ? 'Was willst du messen?' : 'Einschieben');
+  final wahl = await ereignisSucheSheet(context, dienst.daten, titel: ohneKetten(dienst.daten) ? 'Was willst du messen?' : 'Einschieben');
   if (wahl == null || !context.mounted) return;
   switch (wahl) {
     case EreignisBestehend(:final id):

@@ -55,7 +55,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 
 | Zustand | Anzeige | Button |
 |---|---|---|
-| Noch gar nichts angelegt (erster Start) | „Miss, wie lange etwas dauert“ | „Erste Messung“ öffnet Einschieben, dazu „Neue Kette anlegen“ |
+| Noch keine Kette angelegt (erster Start) | „Miss, wie lange etwas dauert“, nach einer Messung deren Name und Dauer | „Erste Messung“ bzw. „Nächste Messung“ öffnet Einschieben, dazu „Neue Kette anlegen“ |
 | Keine Tageskette | „Heute ist keine Kette geplant“ | öffnet „Kette für heute wählen“. Gilt nur für heute und legt eine Tagesausnahme für heute an; die Wochenregel bleibt unverändert. |
 | Tageskette ohne Schritte | „‚X‘ hat noch keine Schritte“ | öffnet „Kette für heute wählen“ |
 | Bereit | „Als Nächstes: X“ | startet X |
@@ -79,7 +79,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 **Monatsraster** (Mo–So) mit ‹ › für die Monate.
 - Jede Zelle zeigt die Tageskette in ihrer Kettenfarbe.
 - Ein **heller Ton** heißt „aus der Wochenregel“, eine **kräftige Füllung mit Punkt** heißt „Tagesausnahme“.
-- **Heute** hat einen Rahmen. Vergangene Tage zeigen die gemessene Summe, kompakt als `25m` bzw. `1h05` (nur hier, sonst gilt das Dauerformat aus Abschnitt 6).
+- **Heute** hat die Zahl auf dunklem Feld. Vergangene Tage zeigen die gemessene Summe, kompakt als `25m` bzw. `1h05` (nur hier, sonst gilt das Dauerformat aus Abschnitt 6).
 - **Vergangene Tage** zeigen die Kette, die tatsächlich gelaufen ist, nicht die heutige Wochenregel: zuerst eine Tagesausnahme des Tages, sonst die Kette aus seinem Tageslauf. Gibt es keinen Tageslauf (App an dem Tag nicht benutzt) oder wurde die Kette inzwischen gelöscht, bleibt die Zelle neutral ohne Kettenfarbe. Heute und künftige Tage zeigen die Tageskette.
 - Darunter eine Legende.
 
@@ -126,7 +126,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 **Kette öffnen**
 - Kopf mit Farbe und Name. Antippen öffnet das Sheet für Name und Farbe.
 - Darunter, wo die Kette gilt, und die Schritte als nummerierte Liste.
-- Mit dem **Ziehgriff ≡** sortiert man um, **×** entfernt einen Schritt. Kommt ein Ereignis mehrfach vor, steht „n× in der Kette“ daneben.
+- Mit dem **Ziehgriff ≡** sortiert man um (antippen oder Eingabetaste: „Nach oben“, „Nach unten“), **×** entfernt einen Schritt. Kommt ein Ereignis mehrfach vor, steht „n× in der Kette“ daneben.
 - **„+ Schritt hinzufügen“** öffnet eine Suche über die aktiven Ereignisse. Trifft die Eingabe kein Ereignis, bietet die Suche „+ „xyz“ als neues Ereignis anlegen“ an. Trifft sie ein archiviertes, bietet sie „wiederherstellen und einfügen“ an.
 - **Menü ⋯**: Name und Farbe, Duplizieren (Name „… (Kopie)“, bei Kollision „… (Kopie 2)“ usw.; die Kopie steht direkt hinter dem Original), Kette löschen.
 - **Läuft die Kette heute**, gelten Änderungen erst **ab morgen**. Der Editor weist darauf hin: „Heute läuft diese Kette (x von n erledigt). Änderungen gelten ab morgen.“

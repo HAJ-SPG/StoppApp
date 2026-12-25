@@ -40,7 +40,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 **Richtig einrichten**, das dauert etwa fünf Minuten:
 
 1. **Kette anlegen:** Öffne unten (am Computer links) „Ketten“ und tippe auf „Neue Kette“. Gib ihr einen Namen, etwa „Arbeitstag“, und eine Farbe. Nach dem Speichern öffnet sich die Kette.
-2. **Schritte hinzufügen:** Tippe auf „Schritt hinzufügen“ und gib den Namen ein, etwa „Aufstehen“. Gibt es das Ereignis noch nicht, legst du es hier gleich an. Wiederhole das für jeden Schritt. Am Griff links sortierst du um.
+2. **Schritte hinzufügen:** Tippe auf „Schritt hinzufügen“ und gib den Namen ein, etwa „Aufstehen“. Gibt es das Ereignis noch nicht, legst du es hier gleich an. Wiederhole das für jeden Schritt. Am Griff links sortierst du um: ziehen oder antippen.
 3. **Wochenregel setzen:** Gehe mit dem Pfeil oben links zurück. Öffne „Kalender“ → „Wochenregel“ und wähle für jeden Wochentag eine Kette, zum Beispiel Montag bis Freitag „Arbeitstag“. Speichern.
 4. **Messen:** Unter „Heute“ steht jetzt der erste Schritt. Ein Klick auf den großen Knopf startet, der nächste stoppt, dann ist der nächste Schritt dran. Hat heute keine Kette, etwa am Wochenende, tippe auf „Kette wählen“. Das gilt nur für heute.
 

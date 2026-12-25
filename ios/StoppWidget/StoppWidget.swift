@@ -17,7 +17,7 @@ private func farbe(_ hell: UInt32, _ dunkel: UInt32) -> Color {
 
 private let gelb = farbe(0xFFC71F, 0xFFC71F)
 private let aufGelb = farbe(0x11151C, 0x11151C)
-private let rot = farbe(0xC92D1A, 0xFF6B52)
+private let rot = farbe(0xB92816, 0xFF6B52)
 private let aufRot = farbe(0xFFFFFF, 0x11151C)
 private let leise = farbe(0x4E5966, 0xA3AEBA)
 

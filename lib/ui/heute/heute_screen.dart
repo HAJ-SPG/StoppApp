@@ -122,19 +122,38 @@ class LiveZeit extends ConsumerWidget {
 
 // ---------------------------------------------------------------- Fokus
 
-class _Fokus extends ConsumerWidget {
+class _Fokus extends ConsumerStatefulWidget {
   const _Fokus({required this.z, required this.rand});
   final HeuteZustand z;
   final double rand;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Fokus> createState() => _FokusState();
+}
+
+class _FokusState extends ConsumerState<_Fokus> {
+  /// So weit wurde über das untere Ende hinaus gewischt.
+  double _darueber = 0;
+
+  bool _gerollt(ScrollNotification n) {
+    if (n is ScrollStartNotification) _darueber = 0;
+    if (n is OverscrollNotification && n.dragDetails != null && n.overscroll > 0) {
+      _darueber += n.overscroll;
+      if (_darueber > 60) ref.read(heuteAnsichtProvider.notifier).setzen(HeuteAnsicht.zeitleiste);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final HeuteZustand z = widget.z;
+    final double rand = widget.rand;
     final daten = ref.watch(datenProvider);
     final f = context.farben;
     final (vorspann, name) = switch (z.modus) {
       HeuteModus.bereit => ('ALS NÄCHSTES', daten.ereignisName(z.naechstesEreignisId!)),
       HeuteModus.laeuft => ('LÄUFT', daten.ereignisName(z.laufend!.ereignisId)),
-      HeuteModus.keineKette => (null, ersterStart(daten) ? 'Miss, wie lange etwas dauert' : _ohneKette(z)),
+      HeuteModus.keineKette => _ohneKetteTitel(z, daten),
       HeuteModus.erledigt => (null, 'Fertig für heute'),
     };
     return GestureDetector(
@@ -148,9 +167,11 @@ class _Fokus extends ConsumerWidget {
         builder: (context, c) {
           final breite = c.maxWidth - 2 * rand;
           final groesse = math.min(breite * 0.72, c.maxHeight * 0.44).clamp(168.0, 340.0);
-          return SingleChildScrollView(
-            // Rollt nur, wenn der Inhalt nicht passt (z. B. sehr große Schrift).
-            // Sonst gehört das Hochwischen der Zeitleiste.
+          return NotificationListener<ScrollNotification>(
+            onNotification: _gerollt,
+            child: SingleChildScrollView(
+            // Rollt nur, wenn der Inhalt nicht passt (kleines Handy, große Schrift).
+            // Hochwischen über das Ende hinaus führt auch dann zur Zeitleiste.
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: c.maxHeight),
@@ -186,6 +207,7 @@ class _Fokus extends ConsumerWidget {
                 ),
               ),
             ),
+            ),
           );
         },
       ),
@@ -205,13 +227,19 @@ class _GrosserName extends StatelessWidget {
     final hoechstens = name.length > 28 ? 38.0 : (name.length > 16 ? 48.0 : 64.0);
     var groesse = hoechstens;
     for (final wort in name.split(RegExp(r'\s+'))) {
-      final m = TextPainter(
-        text: TextSpan(text: wort, style: ueberschrift(hoechstens, breite: 75)),
-        textScaler: skala,
-        textDirection: TextDirection.ltr,
-      )..layout();
-      if (m.width > breite) groesse = math.min(groesse, hoechstens * breite / m.width * 0.97);
-      m.dispose();
+      // Die Schrift wird in kleinen Größen verhältnismäßig breiter, deshalb
+      // mit jeder neuen Größe nachmessen.
+      for (var i = 0; i < 8 && groesse > 14; i++) {
+        final m = TextPainter(
+          text: TextSpan(text: wort, style: ueberschrift(groesse, breite: 75)),
+          textScaler: skala,
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final passt = m.width <= breite - 1;
+        if (!passt) groesse = groesse * (breite - 1) / m.width * 0.99;
+        m.dispose();
+        if (passt) break;
+      }
     }
     return AnimatedSwitcher(
       duration: context.ruhig ? Duration.zero : const Duration(milliseconds: 220),
@@ -220,10 +248,21 @@ class _GrosserName extends StatelessWidget {
         key: ValueKey(name),
         header: true,
         child: Text(name,
-            maxLines: 3, overflow: TextOverflow.ellipsis, style: ueberschrift(math.max(20, groesse), breite: 75)),
+            maxLines: context.grosseSchrift ? null : 3,
+            overflow: context.grosseSchrift ? null : TextOverflow.ellipsis,
+            style: ueberschrift(math.max(14, groesse), breite: 75)),
       ),
     );
   }
+}
+
+/// Vorspann und großer Text ohne Kette. Wer noch gar keine Kette hat, sieht
+/// nach dem Stoppen, was die Messung ergeben hat.
+(String?, String) _ohneKetteTitel(HeuteZustand z, Datenbestand d) {
+  if (!ohneKetten(d)) return (null, _ohneKette(z));
+  final letzte = z.messungen.where((m) => !m.laeuft).lastOrNull;
+  if (letzte == null) return (null, 'Miss, wie lange etwas dauert');
+  return ('GEMESSEN', '${d.ereignisName(letzte.ereignisId)}: ${formatDauer(letzte.stopp!.difference(letzte.start))}');
 }
 
 String _ohneKette(HeuteZustand z) => z.tageslauf == null
@@ -262,7 +301,8 @@ class _GrosserKnopf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final f = context.farben;
-    final erster = ersterStart(ref.watch(datenProvider));
+    final daten = ref.watch(datenProvider);
+    final erster = ohneKetten(daten);
     final art = switch (z.modus) {
       HeuteModus.bereit => GeraetArt.bereit,
       HeuteModus.laeuft => GeraetArt.laeuft,
@@ -290,8 +330,8 @@ class _GrosserKnopf extends ConsumerWidget {
           Text('Stopp', style: ueberschrift(34, breite: 78, farbe: schrift)),
         ]);
       case HeuteModus.keineKette when erster:
-        semantik = 'Erste Messung';
-        inhalt = Text('Erste\nMessung',
+        semantik = messungOhneKette(daten);
+        inhalt = Text(messungOhneKette(daten).replaceFirst(' ', '\n'),
             textAlign: TextAlign.center, style: ueberschrift(40, breite: 76, farbe: schrift));
       case HeuteModus.keineKette:
         semantik = 'Kette wählen';
@@ -330,7 +370,7 @@ class _Aktionen extends ConsumerWidget {
             onPressed: () => zeitKorrigieren(context, ref), child: const Text('Zeit korrigieren')),
       );
     }
-    if (z.modus == HeuteModus.keineKette && ersterStart(ref.watch(datenProvider))) {
+    if (z.modus == HeuteModus.keineKette && ohneKetten(ref.watch(datenProvider))) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Oder lege zuerst fest, was du an einem Tag der Reihe nach machst:',
             style: TextStyle(color: context.farben.muted, fontSize: 15)),
@@ -484,7 +524,7 @@ class _Leiste extends ConsumerWidget {
     final (knopf, art, titel) = switch (z.modus) {
       HeuteModus.bereit => ('Start', GeraetArt.bereit, '${daten.ereignisName(z.naechstesEreignisId!)} starten'),
       HeuteModus.laeuft => ('Stopp', GeraetArt.laeuft, '${daten.ereignisName(z.laufend!.ereignisId)} stoppen'),
-      HeuteModus.keineKette when ersterStart(daten) => ('Los', GeraetArt.bereit, 'Erste Messung'),
+      HeuteModus.keineKette when ohneKetten(daten) => ('Los', GeraetArt.bereit, messungOhneKette(daten)),
       HeuteModus.keineKette => ('Wählen', GeraetArt.ruht, 'Kette für heute wählen'),
       HeuteModus.erledigt => ('+', GeraetArt.ruht, 'Extra-Ereignis'),
     };

@@ -74,6 +74,9 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Name'),
+                  onSubmitted: (v) {
+                    if (v.trim().isNotEmpty) Navigator.pop(c, (v, gewaehlt));
+                  },
                 ),
               ),
               const SizedBox(height: 16),
@@ -179,8 +182,9 @@ class _EreignisseTab extends ConsumerWidget {
     final archivieren = dienst.wirdArchiviert(e.id);
     final wahl = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: ListView(shrinkWrap: true, children: [
           SheetTitel(e.name, untertitel: ereignisVerwendung(dienst.daten, e.id)),
           ListTile(
             leading: const Icon(Icons.edit_outlined),

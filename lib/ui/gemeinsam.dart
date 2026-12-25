@@ -30,20 +30,45 @@ bool aktion(
     // Ein älteres „Rückgängig“ gilt nicht mehr.
     messenger.hideCurrentSnackBar();
     if (meldung != null || rueckgaengig) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(meldung ?? 'Gespeichert'),
-        duration: const Duration(seconds: 5),
-        persist: false,
-        action: rueckgaengig
-            ? SnackBarAction(label: 'Rückgängig', onPressed: () => dienst.rueckgaengig(a))
-            : null,
-      ));
+      hinweisZeigen(context, meldung ?? 'Gespeichert', rueckgaengig ? () => dienst.rueckgaengig(a) : null);
     }
     return true;
   } on FachFehler catch (e) {
     fehlerZeigen(context, e.meldung);
     return false;
   }
+}
+
+/// Hinweis am unteren Rand, mit [rueckgaengig] als Knopf. Mit Screenreader
+/// bleibt er länger stehen.
+void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig) {
+  final f = context.farben;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(SnackBar(
+    duration: Duration(seconds: MediaQuery.accessibleNavigationOf(context) ? 20 : 5),
+    padding: EdgeInsets.fromLTRB(20, 4, rueckgaengig == null ? 20 : 8, 4),
+    content: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(children: [
+        Expanded(child: Text(text)),
+        if (rueckgaengig != null)
+          TextButton(
+            style: ButtonStyle(
+              foregroundColor: WidgetStatePropertyAll(
+                  Theme.of(context).brightness == Brightness.dark ? const Color(0xFF7A3B00) : f.band),
+              side: WidgetStateProperty.resolveWith((s) =>
+                  s.contains(WidgetState.focused) ? BorderSide(color: f.paper, width: 3) : BorderSide.none),
+            ),
+            onPressed: () {
+              messenger.hideCurrentSnackBar();
+              rueckgaengig();
+            },
+            child: const Text('Rückgängig'),
+          ),
+      ]),
+    ),
+  ));
 }
 
 void fehlerZeigen(BuildContext context, String meldung) {
@@ -117,6 +142,7 @@ class PlusKnopf extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: TextButton.icon(
         onPressed: onPressed,
+        style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.only(right: 12))),
         icon: Container(
           width: 28,
           height: 28,
@@ -349,11 +375,29 @@ class _EreignisSuche extends StatefulWidget {
 class _EreignisSucheState extends State<_EreignisSuche> {
   String _eingabe = '';
 
+  /// Eingabetaste: der einzige Treffer, sonst ein neues Ereignis. Bei mehreren
+  /// Treffern passiert nichts, damit kein halber Name angelegt wird.
+  void _bestaetigen(String eingabe) {
+    final suche = ereignisSuche(widget.daten, eingabe);
+    final name = eingabe.trim();
+    if (name.isEmpty) return;
+    final genau = suche.treffer
+        .where((id) => widget.daten.ereignisName(id).toLowerCase() == name.toLowerCase())
+        .firstOrNull;
+    final treffer = genau ?? (suche.treffer.length == 1 ? suche.treffer.single : null);
+    if (treffer != null) {
+      Navigator.pop(context, EreignisBestehend(treffer));
+    } else if (suche.treffer.isEmpty && suche.neuMoeglich && widget.neuAnbieten) {
+      Navigator.pop(context, EreignisNeu(name));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = context.farben;
     final suche = ereignisSuche(widget.daten, _eingabe);
     final name = _eingabe.trim();
+    final leer = widget.daten.aktiveEreignisse.isEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -367,7 +411,12 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
                   autofocus: true,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Ereignis suchen'),
+                  decoration: InputDecoration(
+                      prefixIcon: Icon(leer ? Icons.edit_outlined : Icons.search),
+                      hintText: leer ? 'z. B. Zähneputzen' : 'Suchen oder neu eingeben'),
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: _bestaetigen,
                   onChanged: (v) => setState(() => _eingabe = v),
                 ),
               ),
@@ -384,7 +433,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                     if (widget.neuAnbieten && suche.neuMoeglich)
                       ListTile(
                         leading: Icon(Icons.add, color: f.ink),
-                        title: Text('+ „$name“ als neues Ereignis anlegen',
+                        title: Text('„$name“ als neues Ereignis anlegen',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         onTap: () => Navigator.pop(context, EreignisNeu(name)),
                       ),
@@ -404,7 +453,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                     if (suche.treffer.isEmpty && !suche.neuMoeglich && suche.archiviertExakt == null)
                       Padding(
                         padding: const EdgeInsets.all(20),
-                        child: Text('Keine Ereignisse gefunden.', style: TextStyle(color: f.muted)),
+                        child: Text(leer ? 'Gib einen Namen für das ein, was du messen willst.' : 'Keine Ereignisse gefunden.', style: TextStyle(color: f.muted)),
                       ),
                   ],
                 ),

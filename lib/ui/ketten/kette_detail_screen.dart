@@ -157,6 +157,9 @@ class KetteDetailScreen extends ConsumerWidget {
                     farbe: f.kette(k.farbe),
                     name: daten.ereignisName(k.schritte[i]),
                     haeufigkeit: haeufigkeit[k.schritte[i]] ?? 1,
+                    anzahl: k.schritte.length,
+                    onVerschieben: (nach) => aktion(
+                        context, dienst, () => dienst.schrittVerschieben(k.id, i, nach), meldung: 'Umsortiert'),
                     onEntfernen: () =>
                         aktion(context, dienst, () => dienst.schrittEntfernen(k.id, i), meldung: 'Schritt entfernt'),
                   ),
@@ -171,7 +174,8 @@ class KetteDetailScreen extends ConsumerWidget {
   }
 }
 
-/// Ein Schritt als Stück Band in Kettenfarbe. Die Nummer ist der Ziehgriff.
+/// Ein Schritt als Stück Band in Kettenfarbe. Die Nummer ist der Ziehgriff;
+/// antippen oder Eingabetaste bietet das Verschieben als Menü an.
 class _Schritt extends StatelessWidget {
   const _Schritt({
     super.key,
@@ -179,13 +183,34 @@ class _Schritt extends StatelessWidget {
     required this.farbe,
     required this.name,
     required this.haeufigkeit,
+    required this.anzahl,
+    required this.onVerschieben,
     required this.onEntfernen,
   });
   final int index;
   final Color farbe;
   final String name;
   final int haeufigkeit;
+  final int anzahl;
+  final void Function(int nach) onVerschieben;
   final VoidCallback onEntfernen;
+
+  Future<void> _menue(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final flaeche = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final ecke = box.localToGlobal(Offset(0, box.size.height), ancestor: flaeche);
+    final nach = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromLTRB(ecke.dx, ecke.dy, flaeche.size.width - ecke.dx, 0),
+      items: [
+        PopupMenuItem(value: index - 1, enabled: index > 0, child: const Text('Nach oben')),
+        PopupMenuItem(value: index + 1, enabled: index < anzahl - 1, child: const Text('Nach unten')),
+        PopupMenuItem(value: 0, enabled: index > 1, child: const Text('Ganz nach oben')),
+        PopupMenuItem(value: anzahl - 1, enabled: index < anzahl - 2, child: const Text('Ganz nach unten')),
+      ],
+    );
+    if (nach != null) onVerschieben(nach);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,16 +225,18 @@ class _Schritt extends StatelessWidget {
               index: index,
               child: MouseRegion(
                 cursor: SystemMouseCursors.grab,
-                child: Semantics(
-                  label: 'Schritt ${index + 1} verschieben',
-                  child: Container(
-                    width: 64,
-                    decoration: BoxDecoration(
-                      color: farbe,
-                      border: Border.all(color: f.ink, width: 2),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: ExcludeSemantics(
+                child: SizedBox(
+                  width: 64,
+                  child: Druckflaeche(
+                    farbe: farbe,
+                    radius: BorderRadius.circular(3),
+                    semantik: 'Schritt ${index + 1} verschieben',
+                    onTap: () => _menue(context),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: f.ink, width: 2),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Icon(Icons.drag_handle, color: f.aufKette, size: 22),
                         const SizedBox(width: 4),

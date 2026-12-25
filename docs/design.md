@@ -27,7 +27,7 @@ Die erste Fassung war sauber, aber austauschbar: zartgrüne Fläche, weiße Kart
 | `ink` | `#11151C` | `#F0F3F5` | Text, Kanten, Striche |
 | `muted` | `#4E5966` | `#A3AEBA` | Nebentext |
 | `band` | `#FFC71F` | `#FFC71F` | Band, bereit, Hauptaktion; darauf immer `aufBand` |
-| `stop` | `#C92D1A` | `#FF6B52` | läuft, Stopp, Löschen |
+| `stop` | `#B92816` | `#FF6B52` | läuft, Stopp, Löschen |
 
 Gelb trägt nie Text auf hellem Grund und grenzt sich dort immer mit einer dunklen Kante ab. Bereit und Läuft unterscheiden sich nicht nur in der Farbe, sondern auch in Beschriftung und Bandlänge. Die sechs Kettenfarben bleiben, etwas kräftiger abgestimmt.
 
@@ -45,4 +45,5 @@ Gelb trägt nie Text auf hellem Grund und grenzt sich dort immer mit einer dunkl
 ## Aufbau nach Breite
 
 - Schmal: Skala als Navigation unten.
+- Unterseiten (Einstellungen, Kette, Ereignis) öffnen sich über der ganzen Breite mit Zurück, ohne Skala.
 - Ab 840 px: Skala links. „Heute“ zeigt Knopf und Zeitleiste nebeneinander, der Kalender Raster und Protokoll.

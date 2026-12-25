@@ -5,7 +5,7 @@
     <color name="widget_tinte">#FF11151C</color>
     <color name="widget_leise">#FF4E5966</color>
     <color name="widget_start">#FFFFC71F</color>
-    <color name="widget_stopp">#FFC92D1A</color>
+    <color name="widget_stopp">#FFB92816</color>
     <color name="widget_auf_start">#FF11151C</color>
     <color name="widget_auf_farbe">#FFFFFFFF</color>
 </resources>

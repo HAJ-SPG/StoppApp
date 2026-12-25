@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 
 import 'theme.dart';
 
@@ -235,6 +234,7 @@ class Druckflaeche extends StatefulWidget {
     this.farbe = Colors.transparent,
     this.semantik,
     this.gewaehlt,
+    this.an,
   });
   final Widget child;
   final VoidCallback? onTap;
@@ -244,6 +244,9 @@ class Druckflaeche extends StatefulWidget {
   /// Ersetzt die Beschriftung aus dem Inhalt.
   final String? semantik;
   final bool? gewaehlt;
+
+  /// Zustand eines Schalters (an oder aus).
+  final bool? an;
 
   @override
   State<Druckflaeche> createState() => _DruckflaecheState();
@@ -259,6 +262,7 @@ class _DruckflaecheState extends State<Druckflaeche> {
       child: Semantics(
         button: widget.onTap != null,
         selected: widget.gewaehlt,
+        toggled: widget.an,
         label: widget.semantik,
         child: DecoratedBox(
           position: DecorationPosition.foreground,
@@ -272,6 +276,8 @@ class _DruckflaecheState extends State<Druckflaeche> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: widget.onTap,
+              // Den Fokus zeigt hier die Kante.
+              focusColor: f.ink.withValues(alpha: 0.18),
               onFocusChange: (an) =>
                   setState(() => _fokus = an && FocusManager.instance.highlightMode == FocusHighlightMode.traditional),
               child: widget.semantik == null ? widget.child : ExcludeSemantics(child: widget.child),
@@ -306,6 +312,13 @@ class SeitenTitel extends StatelessWidget {
       ]);
 }
 
+/// Seitenrand am Handy. Sehr schmale Geräte brauchen den Platz, damit sieben
+/// Wochentage je 48 px breit bleiben.
+double schmalerRand(double breite) => breite < 380 ? 12 : 20;
+
+/// Abstand zwischen sieben Feldern nebeneinander, ohne 48 px zu unterschreiten.
+double wochenAbstand(double breite) => (breite / 7 - 48).clamp(0, 4);
+
 /// Rollende Seite mit lesbarer Breite auf großen Fenstern.
 class SeitenListe extends StatelessWidget {
   const SeitenListe({super.key, this.kopf = const [], required this.inhalt, this.breite = 760});
@@ -316,8 +329,9 @@ class SeitenListe extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         final breit = c.maxWidth >= 760;
+        final rand = breit ? 32.0 : schmalerRand(c.maxWidth);
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(breit ? 32 : 20, breit ? 20 : 8, breit ? 32 : 20, 24),
+          padding: EdgeInsets.fromLTRB(rand, breit ? 20 : 8, rand, 24),
           child: Align(
             alignment: Alignment.topLeft,
             child: ConstrainedBox(
@@ -401,6 +415,7 @@ class SkalenNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = context.farben;
     final dauer = context.ruhig ? Duration.zero : const Duration(milliseconds: 220);
+    final skala = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
     Widget ziel(int i) => Expanded(
           child: Druckflaeche(
             gewaehlt: i == gewaehlt,
@@ -414,7 +429,7 @@ class SkalenNavigation extends StatelessWidget {
                   child: AnimatedDefaultTextStyle(
                     duration: dauer,
                     style: ueberschrift(19, breite: 88, farbe: i == gewaehlt ? f.aufBand : f.ink),
-                    child: Text(ziele[i]),
+                    child: Text(ziele[i], textScaler: skala),
                   ),
                 ),
               ),
@@ -801,7 +816,3 @@ class _AuszugMaler extends CustomPainter {
   bool shouldRepaint(_AuszugMaler alt) =>
       alt.zug != zug || alt.sekunden != sekunden || alt.beginn != beginn || alt.f != f || alt.leer != leer;
 }
-
-/// Sagt eine Änderung für Screenreader an.
-void ansagen(BuildContext context, String text) =>
-    SemanticsService.sendAnnouncement(View.of(context), text, Directionality.of(context));

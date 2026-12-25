@@ -39,6 +39,9 @@ void main() {
     expect(find.text('Zeit korrigieren'), findsOneWidget);
     expect(dienst.daten.laufendeMessung, isNotNull);
     await tester.tap(find.text('Stopp'));
+    expect(dienst.daten.laufendeMessung, isNotNull, reason: 'Doppeltipp');
+    (dienst.uhr as FesteUhr).vor(const Duration(minutes: 1));
+    await tester.tap(find.text('Stopp'));
     await tester.pump();
     expect(find.text('Zähneputzen'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
@@ -153,11 +156,11 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('ohne Ketten bietet „Kette wählen“ das Anlegen an', (tester) async {
+  testWidgets('ohne Ketten: Ergebnis der letzten Messung, der Knopf misst weiter', (tester) async {
     final m = Messung(id: 1, ereignisId: 1, start: um(6, 0), stopp: um(6, 10), tag: freitag);
     await starteApp(tester, daten: beispielDaten().kopie(ketten: {}, wochenregel: {}, messungen: {1: m}));
-    await tester.tap(find.text('Kette\nwählen'));
-    await tester.pumpAndSettle();
+    expect(find.text('Aufstehen: 10 Min'), findsOneWidget);
+    expect(find.text('Nächste\nMessung'), findsOneWidget);
     await tester.tap(find.text('Neue Kette anlegen'));
     await tester.pumpAndSettle();
     expect(find.text('Neue Kette'), findsWidgets);

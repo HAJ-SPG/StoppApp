@@ -57,7 +57,7 @@ class StoppFarben extends ThemeExtension<StoppFarben> {
     band: Color(0xFFFFC71F),
     aufBand: Color(0xFF11151C),
     bandLeise: Color(0xFFFFE9A8),
-    stop: Color(0xFFC92D1A),
+    stop: Color(0xFFB92816),
     aufStop: Color(0xFFFFFFFF),
     stopLeise: Color(0xFFF7D3CB),
     aufKette: Color(0xFFFFFFFF),
@@ -122,6 +122,8 @@ const kettenFarbNamen = ['Blau', 'Ocker', 'Violett', 'Grün', 'Beere', 'Schiefer
 
 extension StoppKontext on BuildContext {
   StoppFarben get farben => Theme.of(this).extension<StoppFarben>()!;
+  /// Stark vergrößerte Schrift: Dann stehen Dinge untereinander statt nebeneinander.
+  bool get grosseSchrift => MediaQuery.textScalerOf(this).scale(16) > 22;
   bool get ruhig => MediaQuery.disableAnimationsOf(this);
 }
 
@@ -201,7 +203,7 @@ ThemeData stoppTheme(Brightness helligkeit) {
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
-    focusColor: f.ink.withValues(alpha: 0.18),
+    focusColor: f.ink.withValues(alpha: helligkeit == Brightness.dark ? 0.35 : 0.47),
     hoverColor: f.ink.withValues(alpha: 0.06),
     extensions: [f],
   );
@@ -228,6 +230,17 @@ ThemeData stoppTheme(Brightness helligkeit) {
       shape: RoundedRectangleBorder(borderRadius: gehaeuse(28), side: BorderSide(color: f.ink, width: 2)),
       titleTextStyle: ueberschrift(26, farbe: f.ink),
       contentTextStyle: TextStyle(fontFamily: schriftText, fontSize: 16, height: 1.4, color: f.ink),
+    ),
+    datePickerTheme: DatePickerThemeData(rangeSelectionBackgroundColor: f.bandLeise),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: f.surface,
+      shape: RoundedRectangleBorder(borderRadius: gehaeuse(28), side: BorderSide(color: f.ink, width: 2)),
+      dialBackgroundColor: f.paper,
+      dialHandColor: f.stop,
+      dialTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? f.aufStop : f.ink),
+      hourMinuteShape: RoundedRectangleBorder(borderRadius: gehaeuse(16), side: BorderSide(color: f.ink, width: 1.5)),
+      hourMinuteColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? f.band : f.paper),
+      hourMinuteTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? f.aufBand : f.ink),
     ),
     dividerTheme: DividerThemeData(color: f.line, space: 1),
     snackBarTheme: SnackBarThemeData(

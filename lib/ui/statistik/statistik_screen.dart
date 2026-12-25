@@ -49,13 +49,15 @@ class _Ereignisse extends ConsumerWidget {
     final a = ref.watch(statistikProvider);
     final zeilen = ereignisUebersicht(daten, a.filter);
     final f = context.farben;
+    // Bei großer Schrift steht der Durchschnitt unter dem Namen.
+    final gestapelt = context.grosseSchrift;
     if (zeilen.isEmpty) return const LeerHinweis('Keine Messungen im gewählten Zeitraum.');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, z) in zeilen.indexed) ...[
         if (i > 0) const Divider(),
         Druckflaeche(
           semantik: '${z.name}, Durchschnitt ${formatDauer(z.kennzahlen.durchschnitt)}, '
-              '${z.kennzahlen.anzahl} Messungen, Summe ${formatDauer(z.kennzahlen.summe)}',
+              '${z.kennzahlen.anzahl} ${z.kennzahlen.anzahl == 1 ? 'Messung' : 'Messungen'}, Summe ${formatDauer(z.kennzahlen.summe)}',
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => EreignisDetailScreen(ereignisId: z.ereignisId))),
           child: Padding(
@@ -67,12 +69,15 @@ class _Ereignisse extends ConsumerWidget {
                   const SizedBox(height: 3),
                   Text('${z.kennzahlen.anzahl}× · ${formatDauer(z.kennzahlen.summe)}',
                       style: zahl(13, farbe: f.muted)),
+                  if (gestapelt) Text('Ø ${formatDauer(z.kennzahlen.durchschnitt)}', style: ueberschrift(20)),
                 ]),
               ),
-              const SizedBox(width: 10),
-              SizedBox(width: 64, height: 30, child: _Sparkline(z.verlauf)),
-              const SizedBox(width: 12),
-              Text('Ø ${formatDauer(z.kennzahlen.durchschnitt)}', style: ueberschrift(20)),
+              if (!gestapelt) ...[
+                const SizedBox(width: 10),
+                SizedBox(width: 64, height: 30, child: _Sparkline(z.verlauf)),
+                const SizedBox(width: 12),
+                Text('Ø ${formatDauer(z.kennzahlen.durchschnitt)}', style: ueberschrift(20)),
+              ],
             ]),
           ),
         ),

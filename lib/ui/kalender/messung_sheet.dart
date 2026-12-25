@@ -137,14 +137,7 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
 
   void _hinweis(String text, Aenderung a) {
     final dienst = ref.read(dienstProvider);
-    final messenger = ScaffoldMessenger.of(widget.elternKontext);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text(text),
-      duration: const Duration(seconds: 5),
-      persist: false,
-      action: SnackBarAction(label: 'Rückgängig', onPressed: () => dienst.rueckgaengig(a)),
-    ));
+    hinweisZeigen(widget.elternKontext, text, () => dienst.rueckgaengig(a));
   }
 
   void _loeschen() {
