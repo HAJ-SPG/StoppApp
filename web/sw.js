@@ -68,19 +68,25 @@ self.addEventListener('install', (e) => e.waitUntil(einrichten()));
 
 /// Löscht die Caches anderer Fassungen. Lädt oder wartet schon die nächste,
 /// bleibt ihrer stehen; dann räumt sie auf oder der nächste Start der App.
-async function aufraeumen() {
-  if (self.registration.installing || self.registration.waiting) return;
-  for (const name of await alteCaches()) await caches.delete(name);
+async function aufraeumen(darf) {
+  const ruhe = () => !self.registration.installing && !self.registration.waiting && darf();
+  for (const name of await alteCaches()) {
+    if (!ruhe()) return;
+    await caches.delete(name);
+  }
 }
 
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  await aufraeumen();
+  await aufraeumen(() => true);
   await self.clients.claim();
 })()));
 
 self.addEventListener('message', (e) => {
   if (e.data === 'aktivieren') self.skipWaiting();
-  if (e.data === 'aufraeumen') e.waitUntil(aufraeumen());
+  // Ein gerade abgelöster Service Worker darf den Cache des neuen nicht löschen.
+  if (e.data === 'aufraeumen') {
+    e.waitUntil(aufraeumen(() => !!self.serviceWorker && self.serviceWorker.state === 'activated'));
+  }
   if (e.data === 'fenster') {
     const port = e.ports[0];
     // Andere Seiten unter derselben Herkunft zählen nicht.

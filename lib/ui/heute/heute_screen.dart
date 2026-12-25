@@ -113,6 +113,8 @@ class LiveZeit extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(sekundenProvider);
+    // Verdeckt steht der Takt. Beim Zurückkehren sofort neu, nicht erst mit dem nächsten.
+    TickerMode.valuesOf(context);
     final jetzt = ref.read(dienstProvider).jetzt;
     return Text(formatLaufzeit(messung.dauer(jetzt)), style: stil);
   }
@@ -333,6 +335,7 @@ class _GrosserKnopf extends ConsumerWidget {
         inhalt = Text('Start', style: ueberschrift(60, breite: 78, farbe: schrift));
       case HeuteModus.laeuft:
         ref.watch(sekundenProvider);
+        TickerMode.valuesOf(context); // wie in [LiveZeit]
         final m = z.laufend!;
         final dauer = m.dauer(ref.read(dienstProvider).jetzt);
         sekunden = math.max(0, dauer.inSeconds);

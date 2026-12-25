@@ -35,7 +35,20 @@ Future<void> main() async {
 }
 
 /// Android und iOS: Datenbank öffnen und die App zeigen.
+bool _startet = false;
+
 Future<void> _nativStarten() async {
+  // „Erneut versuchen“ mehrmals angetippt: Zwei Dienste würden sich überschreiben.
+  if (_startet) return;
+  _startet = true;
+  try {
+    await _nativOeffnen();
+  } finally {
+    _startet = false;
+  }
+}
+
+Future<void> _nativOeffnen() async {
   // Vor dem Laden: Ein Tipp im Widget kann gerade im Hintergrund gespeichert werden.
   await Aussen.anmelden();
   final db = nativOeffnen();

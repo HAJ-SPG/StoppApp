@@ -114,4 +114,23 @@ void main() {
     await t.pump(const Duration(milliseconds: 50));
     expect(t.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets('ein älterer Hinweis weicht einer Leiste, die erst danach erscheint', (t) async {
+    final d = await starteApp(t, const Size(390, 844));
+    await tippe(t, find.text('Überspringen'));
+    await tippe(t, find.byTooltip('Zeitleiste'));
+    await tippe(t, find.text('Start'));
+    expect(d.daten.laufendeMessung, isNotNull);
+  });
+
+  testWidgets('zurück auf „Heute“ stimmt die Zeit sofort', (t) async {
+    final d = await starteApp(t, const Size(390, 844));
+    await tippe(t, find.text('Start'));
+    await tippe(t, find.text('Statistik'));
+    (d.uhr as FesteUhr).vor(const Duration(minutes: 30));
+    await t.tap(find.text('Heute'));
+    await t.pump();
+    expect(find.text('30:00'), findsOneWidget);
+    await t.pumpAndSettle();
+  });
 }

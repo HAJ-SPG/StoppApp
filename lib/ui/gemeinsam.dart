@@ -169,13 +169,27 @@ class _HinweisAbstandState extends State<HinweisAbstand> {
   void initState() {
     super.initState();
     _alle.add(this);
+    _freiraeumen();
   }
+
+  /// Erscheint die Leiste erst nach dem Hinweis (anderer Tab, andere Ansicht),
+  /// läge er auf ihren Knöpfen.
+  void _freiraeumen() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _sichtbar && _hoehe > _gezeigt + 1) ScaffoldMessenger.of(context).removeCurrentSnackBar();
+      });
+
+  /// So viel Platz ließ der zuletzt gezeigte Hinweis unten frei.
+  static double _gezeigt = 0;
+
+  double get _hoehe => math.max(widget.mindestens, context.size?.height ?? 0);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Verdeckte Tabs und Seiten zählen nicht.
-    _sichtbar = TickerMode.valuesOf(context).enabled;
+    final sichtbar = TickerMode.valuesOf(context).enabled;
+    if (sichtbar && !_sichtbar) _freiraeumen();
+    _sichtbar = sichtbar;
   }
 
   @override
@@ -191,8 +205,9 @@ class _HinweisAbstandState extends State<HinweisAbstand> {
 EdgeInsets _hinweisRand() {
   var hoehe = 0.0;
   for (final a in _HinweisAbstandState._alle.where((a) => a.mounted && a._sichtbar)) {
-    hoehe = math.max(hoehe, math.max(a.widget.mindestens, a.context.size?.height ?? 0));
+    hoehe = math.max(hoehe, a._hoehe);
   }
+  _HinweisAbstandState._gezeigt = hoehe;
   return EdgeInsets.fromLTRB(15, 5, 15, 10 + hoehe);
 }
 

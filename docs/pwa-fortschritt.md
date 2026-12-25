@@ -50,6 +50,19 @@ Kein hoher oder mittlerer Befund.
 - [x] 3c2 niedrig: Job „live“ wird rot, wenn kurz danach ein neuerer Lauf veröffentlicht.
 - [x] 3c3 niedrig: Bei drei fast gleichzeitigen Läufen kann der neueste verdrängt werden. Bleibt so, der abgebrochene Lauf ist sichtbar.
 
+### Runde 3, Fachlogik, Android und iOS (3a)
+- [x] 3a1 mittel: Schon Gemessenes zählt nicht, wenn heute über Wochenregel oder leere Kette Schritte bekommt (Rest von 2d1).
+- [x] 3a2 niedrig: „Erneut versuchen“ zweimal angetippt: zwei Dienste (`main.dart`).
+- [x] 3a3 niedrig: „Begonnen vor“ nach zurückgestellter Uhr erzeugt eine Überschneidung.
+- [x] 3a4 niedrig: Ausnahme für morgen wirkt nicht, wenn morgen schon eine Messung hat.
+
+### Runde 3, Oberfläche und README (3d)
+README vollständig nachvollzogen, stimmt.
+- [x] 3d1 mittel: Hinweis verdeckt Leisten, die erst nach ihm erscheinen (Tab- oder Ansichtswechsel).
+- [x] 3d2 niedrig: Nach der Rückkehr auf „Heute“ steht bis zu 1 s die alte Zeit.
+- [x] 3d3 niedrig: Datumsachse „Jahr“: letzte zwei Angaben ohne Abstand.
+- [x] 3d4 niedrig: Minutenachse ohne Maßstab, wenn alle Messungen unter 5 s liegen.
+
 ## Befunde Runde 2
 
 ### Runde 2, Fachlogik (2a)

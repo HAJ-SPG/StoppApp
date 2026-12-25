@@ -157,7 +157,7 @@ class StoppDienst {
     if (_daten.tageslaeufe.containsKey(tag)) return;
     final lauf = _tageslaufAus(_daten, tag);
     if (lauf == null) return;
-    _setzen(_daten.kopie(tageslaeufe: {..._daten.tageslaeufe, tag: lauf}), rueckgaengig: false);
+    _setzen(_mitLauf(_daten, lauf), rueckgaengig: false);
   }
 
   /// Verstellt man den Tageswechsel oder die Uhr zurück, gibt es schon einen
@@ -188,12 +188,16 @@ class StoppDienst {
     final k = tageskette(d, tag).kette;
     if (alt != null && k != null && alt.ketteId == k.id) return d;
     if (alt == null && k == null) return d;
-    final laeufe = Map.of(d.tageslaeufe)..remove(tag);
     final neu = _tageslaufAus(d, tag);
-    if (neu == null) return d.kopie(tageslaeufe: laeufe);
-    laeufe[tag] = neu;
-    return d.kopie(tageslaeufe: laeufe, messungen: {...d.messungen, ..._zugeordnet(d.messungenAm(tag), neu)});
+    if (neu == null) return d.kopie(tageslaeufe: Map.of(d.tageslaeufe)..remove(tag));
+    return _mitLauf(d, neu);
   }
+
+  /// Setzt [lauf] und zählt an diesem Tag schon Gemessenes mit.
+  static Datenbestand _mitLauf(Datenbestand d, Tageslauf lauf) => d.kopie(
+        tageslaeufe: {...d.tageslaeufe, lauf.tag: lauf},
+        messungen: {...d.messungen, ..._zugeordnet(d.messungenAm(lauf.tag), lauf)},
+      );
 
   /// Ordnet das schon Gemessene den Schritten der neuen Kette zu. Die alten
   /// Positionen stammen aus einer anderen Kette und meinen andere Ereignisse.
@@ -215,8 +219,9 @@ class StoppDienst {
 
   /// Startzeit jetzt. Wurde die Uhr zurückgestellt und liegt „jetzt“ in einer
   /// schon gemessenen Zeit, beginnt die neue Messung an deren Ende.
-  DateTime _startJetzt() {
-    var start = jetzt.toUtc();
+  DateTime _startJetzt() => _nachFertigen(jetzt.toUtc());
+
+  DateTime _nachFertigen(DateTime start) {
     final fertige = _daten.messungen.values.where((m) => !m.laeuft).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
     for (final m in fertige) {
@@ -371,6 +376,8 @@ class StoppDienst {
       final stopp = andere.stopp!;
       if (!andere.start.isAfter(m.start) && stopp.isAfter(start)) start = stopp;
     }
+    // Nach einer zurückgestellten Uhr kann dort auch eine spätere liegen.
+    start = _nachFertigen(start);
     return _aendern((d) => _mitMessung(d, m.kopie(start: start)));
   }
 
@@ -390,7 +397,10 @@ class StoppDienst {
     final liste = tage.toList();
     return _aendern((d) {
       var neu = d.kopie(tagesausnahmen: {...d.tagesausnahmen, for (final t in liste) t: ketteId});
-      if (liste.contains(heute)) neu = _tageslaufErneuern(neu, heute);
+      // Nach einem verstellten Tageswechsel kann auch morgen schon einen Lauf haben.
+      for (final t in liste.where((t) => !t.istVor(heute) && (t == heute || d.tageslaeufe.containsKey(t)))) {
+        neu = _tageslaufErneuern(neu, t);
+      }
       return neu;
     });
   }
@@ -400,7 +410,9 @@ class StoppDienst {
     final liste = tage.toList();
     return _aendern((d) {
       var neu = d.kopie(tagesausnahmen: Map.of(d.tagesausnahmen)..removeWhere((t, _) => liste.contains(t)));
-      if (liste.contains(heute) && d.tagesausnahmen.containsKey(heute)) neu = _tageslaufErneuern(neu, heute);
+      for (final t in liste.where((t) => !t.istVor(heute) && d.tagesausnahmen.containsKey(t))) {
+        if (t == heute || d.tageslaeufe.containsKey(t)) neu = _tageslaufErneuern(neu, t);
+      }
       return neu;
     });
   }
@@ -667,11 +679,10 @@ class StoppDienst {
     final tag = heute;
     final lauf = d.tageslaeufe[tag];
     if (lauf == null || lauf.ketteId != k.id || !lauf.waechstMit) return neu;
-    return neu.kopie(tageslaeufe: {
-      ...d.tageslaeufe,
-      tag: Tageslauf(
-          tag: tag, ketteId: k.id, ketteName: k.name, schritte: schritte, naechster: Tageslauf.mitwachsend),
-    });
+    return _mitLauf(
+        neu,
+        Tageslauf(
+            tag: tag, ketteId: k.id, ketteName: k.name, schritte: schritte, naechster: Tageslauf.mitwachsend));
   }
 
   Aenderung schrittHinzufuegen(int ketteId, int ereignisId) {

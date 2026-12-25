@@ -155,7 +155,7 @@ AxisTitles _keine() => const AxisTitles();
 /// So viele Tage liegen zwischen zwei Datumsangaben, damit sie in [breite] passen.
 double _datumsIntervall(BuildContext context, StatistikFilter f, double breite) {
   final platz = MediaQuery.textScalerOf(context).scale(74);
-  final stuecke = math.max(1, ((breite - 48) / platz).floor());
+  final stuecke = math.max(1, ((breite - 48 - platz / 2) / platz).floor());
   return math.max(1, ((f.anzahlTage - 1) / stuecke).ceil()).toDouble();
 }
 
@@ -182,7 +182,7 @@ AxisTitles _datumsAchse(BuildContext context, StatistikFilter f, double breite) 
 
 /// Abstand der Linien an der Minutenachse, bei kurzen Dauern in Sekunden.
 double _minutenSchritt(double max) => const [
-      5 / 60, 10 / 60, 15 / 60, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 240.0,
+      1 / 60, 2 / 60, 5 / 60, 10 / 60, 15 / 60, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 240.0,
     ].firstWhere((s) => max / s <= 5, orElse: () => (max / 5 / 60).ceil() * 60);
 
 /// Oberes Ende der Achse, über dem höchsten Wert.
