@@ -24,8 +24,8 @@ Phase 3, Runde 1: unabhängige Subagents prüfen, Befunde kommen unten in die Li
 - [x] `.github/workflows/pages.yml`, erste Veröffentlichung (25.12.2026, `d133977`)
 - [x] Veröffentlichte Adresse geprüft (Job „live“: lädt, installierbar, Neuladen, offline)
 - [x] README.md auf `claude/pwa` 
-- [ ] README.md und `docs/screenshots/` auf `main`
-- [ ] README und Screenshots nach dem Redesign auf beiden Branches aktualisiert
+- [x] README.md und `docs/screenshots/` auf `main`
+- [x] README und Screenshots nach dem Redesign auf beiden Branches aktualisiert
 
 ## Phase 2: Redesign
 - [x] `docs/design.md`
