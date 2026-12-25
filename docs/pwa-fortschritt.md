@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T22:15Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Runde 3 ist behoben. Runde 4 ist zugleich die Schlussprüfung: frische Subagents prüfen den ganzen Stand samt Sicherheit. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
+Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prüfen vier frische Subagents die Fixes und den Endstand: Bedienung und Fachlogik, Speicherung und PWA, Design, README und Repo. Nächste Schritte: ihre Befunde eintragen und beheben, Pages-Lauf mit Job „live“ prüfen, `docs/pruefbericht.md` fertig schreiben, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -36,12 +36,16 @@ Runde 3 ist behoben. Runde 4 ist zugleich die Schlussprüfung: frische Subagents
 - [x] Runde 1 (Befunde unten, behoben bis auf d7, i2, i4, i7, i8)
 - [x] Runde 2 (Befunde unten)
 - [x] Runde 3
-- [ ] Runde 4
+- [x] Runde 4
 - [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
 - [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
 - [ ] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
 - [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
 - [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
+
+## Befunde Nachprüfung (Stand `ad45f8b`)
+
+Noch keine Ergebnisse.
 
 ## Befunde Runde 4 (Schlussprüfung, Stand `2ae4a0c`)
 
@@ -300,6 +304,7 @@ Doppelte IDs siehe a1 und a2. Diff-Schreiben, Tabwechsel und Schema sind in Ordn
 - Erster Start ohne Daten: Der große Knopf führt als „Erste Messung“ direkt zum Einschieben (SPEC Abschnitt 3 ergänzt).
 
 ## Umgebungs-Tipps
+- Playwright-Klicks: Die App nimmt 300 ms nach jedem Seiten- oder Sheetwechsel keine Klicks an (`KlickPause`), vorher kurz warten.
 - Flutter wie im Auftrag klonen (etwa 1 Minute). `flutter analyze`, `flutter test` je 10 bis 20 s, Web-Build etwa 50 s.
 - `flutter create` ändert `pubspec.lock`, `.metadata` und `analysis_options.yaml`: zurücksetzen.
 - Playwright ist global installiert: `export NODE_PATH=$(npm root -g)`.
