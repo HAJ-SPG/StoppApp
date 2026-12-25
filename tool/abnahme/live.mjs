@@ -1,0 +1,54 @@
+// Prüft eine bereits ausgelieferte App in einem frischen Browser:
+//   node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const adresse = process.argv[2];
+if (!adresse) throw new Error('Adresse fehlt');
+const herkunft = new URL(adresse).origin;
+const fehler = [];
+const fremd = [];
+const browser = await chromium.launch();
+const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna' });
+c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
+const p = await c.newPage();
+p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message')) fehler.push(`${m.type()}: ${m.text()}`); });
+p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
+const knopf = (name) => p.getByRole('button', { name });
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
+let code = 0;
+try {
+  const antwort = await p.goto(adresse);
+  assert.equal(antwort.status(), 200);
+  await da(knopf('Einschieben'));
+  console.log('ok  lädt');
+  await p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+  const cdp = await c.newCDPSession(p);
+  assert.deepEqual((await cdp.send('Page.getAppManifest')).errors, []);
+  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+  assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
+  console.log('ok  installierbar');
+  await knopf('Einschieben').click();
+  await da(p.getByRole('textbox'));
+  await p.getByRole('textbox').click();
+  await p.keyboard.type('Lesen');
+  await p.getByText('als neues Ereignis anlegen').click();
+  await da(knopf(/Stopp/));
+  await p.waitForTimeout(500);
+  await p.reload();
+  await da(knopf(/Stopp/));
+  console.log('ok  Messung übersteht Neuladen');
+  await c.setOffline(true);
+  await p.reload();
+  await da(knopf(/Stopp/));
+  console.log('ok  offline');
+  assert.deepEqual(fremd, [], 'fremde Server');
+  assert.deepEqual(fehler, [], 'Konsole');
+} catch (e) {
+  code = 1;
+  console.error('FEHLGESCHLAGEN:', e.message, 'Konsole:', fehler, 'Fremd:', fremd);
+} finally {
+  await browser.close();
+}
+process.exit(code);

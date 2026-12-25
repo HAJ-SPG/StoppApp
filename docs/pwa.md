@@ -1,6 +1,8 @@
 # StoppApp als PWA bauen und ausliefern
 
-Die PWA ist nirgends veröffentlicht. Ob und wo sie liegt, entscheidet die Eigentümerin.
+Die App liegt unter <https://haj-spg.github.io/StoppApp/>. Jeder Push auf `claude/pwa` prüft, baut und veröffentlicht sie (`.github/workflows/pages.yml`), außer der Commit beginnt mit `WIP:`.
+
+**Nicht mehr ändern**, weil sonst vorhandene Daten verloren gehen oder die App doppelt installiert wird: die Adresse, der Datenbankname `stoppapp` (`lib/plattform/umgebung_web.dart`) und die `id` im Manifest. Schemaänderungen nur mit getesteter Migration.
 
 ## Bauen
 
@@ -22,14 +24,6 @@ Jeder statische Webspace genügt. Nötig sind nur:
 - `sw.js` und `index.html` nicht lange zwischenspeichern lassen, falls das einstellbar ist.
 
 Besondere Header (COOP/COEP) braucht die App nicht. **Die Adresse sollte dauerhaft sein:** Der Browser bindet die Daten daran. Auf einer neuen Adresse beginnt die App leer.
-
-### Zum Beispiel GitHub Pages
-
-Das wäre öffentlich erreichbar (die Messungen bleiben trotzdem nur auf dem Gerät):
-
-1. Repository → Settings → Pages → Source „GitHub Actions“.
-2. In `web.yml` einen Schritt mit `actions/upload-pages-artifact` und einen Job mit `actions/deploy-pages` ergänzen.
-3. Die App liegt dann unter `https://<konto>.github.io/StoppApp/`.
 
 ## Ausprobieren
 
@@ -54,6 +48,7 @@ Danach `http://127.0.0.1:8080/StoppApp/` öffnen.
 export NODE_PATH="$(npm root -g)"   # Playwright global installiert
 node tool/abnahme/pwa.mjs           # Messung, Neuladen, zwei Tabs, Neustart, offline
 node tool/abnahme/update.mjs        # neue und unvollständige Versionen
+node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/   # veröffentlichte App
 ```
 
 ## Herkunft der mitgelieferten Dateien
