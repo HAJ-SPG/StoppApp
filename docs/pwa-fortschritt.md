@@ -69,6 +69,18 @@ Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Gehe
 - [x] 2c2 niedrig: Nach hartem Neuladen (Strg+Umschalt+R) tut „Neu laden“ nichts (`web/pwa.js`).
 - [x] 2c3 niedrig: Ein älterer Pages-Lauf kann nach einem neueren veröffentlichen (`pages.yml`).
 
+### Runde 2, Design und Barrierefreiheit (2e)
+- [ ] 2e1 mittel: Seitliche Navigation läuft unter 384 px Höhe über, „Ketten“ nicht erreichbar (`band.dart`).
+- [ ] 2e2 mittel: Sehr hohe Sheets liegen unter der Statusleiste und lassen sich auf dem iPhone nicht abbrechen (`useSafeArea`, Schließen-Knopf).
+- [ ] 2e3 mittel: Tastaturfokus auf umrandeten Flächen nicht zu sehen (Zeitleisten-Knopf, gewählter Kalendertag, Kettenfarbe).
+- [ ] 2e4 mittel: Große Schrift: Namen brechen in Zeitleiste, Protokoll und Kettenseite mitten im Wort um, Ketten-Chip unlesbar.
+- [ ] 2e5 niedrig: Roter Text auf fokussierten Listenzeilen nur 1,9:1 (`theme.dart`).
+- [ ] 2e6 niedrig: Querformat: Start/Stopp-Knopf fast ganz unter dem Rand (`heute_screen.dart`).
+- [ ] 2e7 niedrig: Verdeckter Tab „Heute“ zeichnet weiter (`TickerMode`).
+- [ ] 2e8 niedrig: Doppelter oberer Rand unter dem Hinweisstreifen.
+- [ ] 2e9 niedrig: Start und Stopp werden Screenreadern nicht angesagt.
+- [ ] 2e10 niedrig: Ungenaue Namen für Screenreader (zweimal „Zurück“, „Schritt entfernen“, Kettenfilter, Ketten-Chip, Überschrift der Kette).
+
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
 - [x] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.
