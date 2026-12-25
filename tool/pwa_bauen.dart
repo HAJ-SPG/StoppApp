@@ -12,7 +12,7 @@ Future<void> main(List<String> args) async {
   final flutter = Platform.isWindows ? 'flutter.bat' : 'flutter';
   final p = await Process.start(
     flutter,
-    ['build', 'web', '--release', '--no-web-resources-cdn', ...args],
+    ['build', 'web', '--release', '--no-web-resources-cdn', '--no-wasm-dry-run', ...args],
     mode: ProcessStartMode.inheritStdio,
   );
   final code = await p.exitCode;

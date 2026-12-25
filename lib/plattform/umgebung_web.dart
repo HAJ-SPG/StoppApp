@@ -122,7 +122,9 @@ class _Browser implements WebUmgebung {
 /// der Tab geschlossen wird oder abstürzt.
 class _WebSperre implements TabSperre {
   _WebSperre() {
-    _kanal?.onmessage = ((web.MessageEvent e) => _nachricht(e)).toJS;
+    _kanal?.onmessage = ((web.MessageEvent e) {
+      unawaited(_nachricht(e));
+    }).toJS;
   }
 
   static const _name = 'stoppapp-tab';
