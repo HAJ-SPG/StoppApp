@@ -51,6 +51,8 @@ async function arbeiter() {
   for (let a; (a = auftraege.shift());) {
     const [g, farbe, name] = a;
     const [width, height] = g.split('x').map(Number);
+    // Auf breiten Fenstern steht die Zeitleiste immer daneben, ohne Umschalter.
+    if (name === 'zeitleiste' && width >= 760) continue;
     const c = await browser.newContext({
       viewport: { width, height }, deviceScaleFactor: Number(faktor), locale: 'de-AT', timezoneId: 'Europe/Vienna',
       colorScheme: farbe === 'dunkel' ? 'dark' : 'light', serviceWorkers: 'block',
@@ -60,8 +62,6 @@ async function arbeiter() {
     p.on('pageerror', (e) => { schlecht++; console.log(`${name} ${g} ${farbe}: Ausnahme ${e.message}`); });
     p.on('console', (m) => { if (m.type() === 'error') { schlecht++; console.log(`${name} ${g} ${farbe}: ${m.text().slice(0, 300)}`); } });
     const [zustand, schritte] = szenen[name];
-    // Auf breiten Fenstern steht die Zeitleiste immer daneben, ohne Umschalter.
-    if (name === 'zeitleiste' && Number(g.split('x')[0]) >= 760) { await c.close(); continue; }
     try {
       await p.goto(`${server.url}?zustand=${zustand}`);
       await p.getByRole('tab', { name: /Kalender/ }).or(p.getByRole('button', { name: /Kalender/ })).first().waitFor();

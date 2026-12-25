@@ -8,7 +8,7 @@ Läuft im Browser auf iPhone, Android, Windows und Mac, kostenlos und ohne Konto
 
 | Bereit | Messung läuft | Kalender | Statistik |
 |---|---|---|---|
-| ![Heute-Ansicht mit großem Startknopf, als Nächstes kommt Frühstück](docs/screenshots/heute.png) | ![Laufende Messung mit Zeit und Stoppknopf](docs/screenshots/laeuft.png) | ![Monatskalender mit farbigen Ketten und dem Protokoll des Tages](docs/screenshots/kalender.png) | ![Statistik mit durchschnittlicher Dauer je Ereignis](docs/screenshots/statistik.png) |
+| ![Heute-Ansicht mit großem Startknopf, als Nächstes kommt Frühstück](docs/screenshots/heute.png) | ![Laufende Messung mit Zeit und Stoppknopf](docs/screenshots/laeuft.png) | ![Monatskalender: jeder Tag in der Farbe seiner Kette, dazu die gemessene Zeit](docs/screenshots/kalender.png) | ![Statistik mit durchschnittlicher Dauer je Ereignis](docs/screenshots/statistik.png) |
 
 *Die Bilder zeigen erfundene Beispieldaten.*
 

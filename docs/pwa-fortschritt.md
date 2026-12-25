@@ -99,7 +99,7 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [x] g1 mittel: „Heute“ nach der Wochenregel bis zu 1 Min ohne Kette (gleich a4).
 - [x] g2 mittel: Mac mit Safari: Hinweis „zuerst installieren, dann messen“ fehlt (README und App).
 - [x] g3 bis g14 niedrig: ungenaue oder fehlende Stellen im README (Zurück nach dem Anlegen, Navigation links am Computer, Kette am Wochenende, Nachtragen, Statistik, Tageswechsel, Export, `TZ` für Tests).
-- [ ] g9 niedrig: Statistik-Bild zeigt „Mein Tag“ statt „Ereignisse“, Kalenderbild ohne Protokoll. Mit den nächsten Bildern ersetzen.
+- [x] g9 niedrig: Statistik-Bild zeigt „Mein Tag“ statt „Ereignisse“, Kalenderbild ohne Protokoll. Mit den nächsten Bildern ersetzen.
 
 ### Runde 1, Design und Barrierefreiheit (e)
 - [x] e1 mittel: Sheet „Wochenregel“ läuft ab 150 % Schrift über (`isExpanded`).

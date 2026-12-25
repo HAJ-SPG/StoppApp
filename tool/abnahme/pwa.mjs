@@ -95,9 +95,9 @@ try {
   });
   await schritt('stoppen, neu laden, noch da', async () => {
     await knopf(p, /Stopp/).click();
-    await da(p.getByText('Heute ist keine Kette geplant'));
+    await da(p.getByRole('button', { name: 'Nächste Messung' }));
     await p.reload();
-    await da(p.getByText('Heute ist keine Kette geplant'));
+    await da(p.getByRole('button', { name: 'Nächste Messung' }));
     await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
     await da(p.getByText(/Lesen/));
   });
@@ -106,7 +106,7 @@ try {
     c = await browserStarten('a');
     p = c.pages()[0] ?? await c.newPage();
     await p.goto(server.url);
-    await da(p.getByText('Heute ist keine Kette geplant'));
+    await da(p.getByRole('button', { name: 'Nächste Messung' }));
     await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
     await da(p.getByText(/Lesen/));
   });
@@ -114,7 +114,7 @@ try {
     await c.setOffline(true);
     await server.schliessen();
     await p.reload();
-    await da(p.getByText('Heute ist keine Kette geplant'));
+    await da(p.getByRole('button', { name: 'Nächste Messung' }));
     await c.setOffline(false);
   });
   assert.deepEqual(fremd, [], 'fremde Server');

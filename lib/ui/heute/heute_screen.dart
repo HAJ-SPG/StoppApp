@@ -454,7 +454,9 @@ class _Zeitleiste extends ConsumerWidget {
         Expanded(
           child: zeilen.isEmpty
               ? SingleChildScrollView(
-                  child: LeerHinweis(z.modus == HeuteModus.keineKette
+                  child: LeerHinweis(z.modus == HeuteModus.keineKette && ohneKetten(daten)
+                      ? 'Hier erscheint, was du heute misst.'
+                      : z.modus == HeuteModus.keineKette
                       ? '${_ohneKette(z)}. Wähle eine Kette oder schiebe ein Ereignis ein.'
                       : 'Noch nichts gemessen.'),
                 )
