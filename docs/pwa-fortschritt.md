@@ -43,6 +43,11 @@ Runde 3 ist behoben. Runde 4 ist zugleich die Schlussprüfung: frische Subagents
 - [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
 - [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
 
+## Befunde Runde 4 (Schlussprüfung, Stand `2ae4a0c`)
+
+### Runde 4, Sicherheit Repo und Lieferkette (4g)
+Kein Befund. Prüfsummen, Nachbau von `drift_worker.js`, Actions, Historie, Screenshots, Android und iOS in Ordnung. Nicht prüfbar aus der Sandbox: Schwachstellen-Datenbanken (OSV, GitHub Advisories), GitHub-Einstellungen.
+
 ## Befunde Runde 3
 
 ### Runde 3, PWA und Lieferkette (3c)
