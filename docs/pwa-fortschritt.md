@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T22:15Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prüfen vier frische Subagents die Fixes und den Endstand: Bedienung und Fachlogik, Speicherung und PWA, Design, README und Repo. Nächste Schritte: ihre Befunde eintragen und beheben, Pages-Lauf mit Job „live“ prüfen, `docs/pruefbericht.md` fertig schreiben, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
+Runde 4 und die Nachprüfung durch vier frische Subagents sind behoben. Gerade prüft ein weiterer Subagent die letzten Fixes (Schreibwache, Reparatur beim Laden, gehaltene Tasten, Ansagen). Nächste Schritte: Pages-Lauf mit Job „live“ prüfen, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -54,10 +54,10 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 
 ### Datenspeicherung und PWA (N-b)
 Mit gemeinsamem Worker in Ordnung.
-- [ ] Nb1 hoch: Browser ohne SharedWorker (Chrome auf Android): Hängt der Worker genau beim Schreiben und wird danach neu geöffnet („Erneut speichern“ oder anderer Tab), schreiben zwei Worker auf dieselbe Datei, Gespeichertes fehlt ohne Hinweis (`umgebung_web.dart`, `drift_speicher.dart`).
-- [ ] Nb2 mittel: Einmal in der CI blieb die App nach der stillen Übernahme einer Fassung beim Symbol stehen (Lauf 51859671508). Ursache unbekannt. Zeitwächter mit Meldung.
-- [ ] Nb3 niedrig: Fehlt `flutter_bootstrap.js` oder ist `main.dart.js` im Cache beschädigt, keine Meldung, und „Neu laden“ heilt beschädigte Dateien nicht.
-- [ ] Nb4 niedrig: „Daten nicht erreichbar“ nennt nur vollen Speicher als Ursache.
+- [x] Nb1 hoch: Browser ohne SharedWorker (Chrome auf Android): Hängt der Worker genau beim Schreiben und wird danach neu geöffnet („Erneut speichern“ oder anderer Tab), schreiben zwei Worker auf dieselbe Datei, Gespeichertes fehlt ohne Hinweis (`umgebung_web.dart`, `drift_speicher.dart`).
+- [x] Nb2 mittel: Einmal in der CI blieb die App nach der stillen Übernahme einer Fassung beim Symbol stehen (Lauf 51859671508). Ursache unbekannt. Zeitwächter mit Meldung.
+- [x] Nb3 niedrig: Fehlt `flutter_bootstrap.js` oder ist `main.dart.js` im Cache beschädigt, keine Meldung, und „Neu laden“ heilt beschädigte Dateien nicht.
+- [x] Nb4 niedrig: „Daten nicht erreichbar“ nennt nur vollen Speicher als Ursache.
 
 ### Design und Barrierefreiheit (N-c)
 - [x] Nc1 mittel: Fehler in den Namensformularen werden nicht angesagt, der Fokus bleibt auf „Speichern“.

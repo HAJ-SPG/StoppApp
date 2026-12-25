@@ -92,16 +92,15 @@ class _Browser implements WebUmgebung {
     probe.remove();
   }
 
-  /// Das letzte Öffnen ist gescheitert, vielleicht an einer beschädigten Datei.
-  bool _gescheitert = false;
+  bool _schonGeoeffnet = false;
 
   @override
   Future<GeoeffneteDatenbank> datenbankOeffnen() async {
-    if (_gescheitert) await _pwa?.reparieren().toDart;
-    _gescheitert = true;
-    final db = await _oeffnen();
-    _gescheitert = false;
-    return db;
+    // Beim zweiten Mal ging vorher meist etwas schief, vielleicht wegen einer
+    // beschädigten Datei. Das zeigt sich erst beim Lesen, nicht hier.
+    if (_schonGeoeffnet) await _pwa?.reparieren().toDart;
+    _schonGeoeffnet = true;
+    return _oeffnen();
   }
 
   Future<GeoeffneteDatenbank> _oeffnen() async {

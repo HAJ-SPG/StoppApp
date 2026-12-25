@@ -16,11 +16,12 @@ Vier Prüfrunden und eine Nachprüfung vom 25.12.2026. Alle Einzelbefunde mit St
 |---|---|
 | Daten | War der Speicher des Browsers voll, meldete „Erneut speichern“ Erfolg, obwohl die Änderung fehlte, und die App startete leer. |
 | Daten | Hing der Datenbank-Worker, startete ein zweiter daneben. Beide überschrieben einander. |
+| Daten | Browser ohne gemeinsamen Worker (Chrome auf Android): Hing der Worker genau beim Schreiben, konnte er später neuere Daten überschreiben. |
 | Fachlogik | Ein gelöschtes Ereignis ließ im heutigen Tageslauf einen Schritt „?“ zurück, ein neues konnte dessen Platz erben. |
 | Fachlogik | Nach einem Kettenwechsel am selben Tag galten nie gemessene Schritte als erledigt. |
 | Bedienung | Ein Doppelklick auf „Stopp“ oder eine gehaltene Eingabetaste startete gleich die nächste Messung. |
 | Start | Nach etwa jedem zwölften Update blieb die App 60 Sekunden lang im Ladekreis. Meldete der Browser eine ungültige Sprache (Linux ohne Spracheinstellung), startete sie nie. |
-| Updates | Eine veraltete oder beschädigte Datei konnte dauerhaft im Cache bleiben. |
+| Updates | Eine veraltete oder beschädigte Datei konnte dauerhaft im Cache bleiben, die App startete dann ohne Meldung nicht. |
 | Sicherheit | Emojis luden Schriften von Google-Servern. Jetzt kommt alles von der eigenen Adresse, eine Content-Security-Policy erzwingt das. |
 | Android | Ein Tipp im Widget ging verloren, wenn das Speichern fehlschlug. Daten gelangten in das System-Backup. |
 | Barrierefreiheit | Diagramme ohne Werte für Screenreader, Umsortieren nur durch Ziehen, Tastaturfokus teils unsichtbar, abgeschnittene Texte bei großer Schrift. |
@@ -44,6 +45,7 @@ Vier Prüfrunden und eine Nachprüfung vom 25.12.2026. Alle Einzelbefunde mit St
 - Lädt man die Seite innerhalb von etwa 0,1 s nach einem Tipp neu, kann diese eine Änderung fehlen.
 - Etwa 0,3 s lang nach dem Öffnen oder Schließen einer Seite nimmt die App keine Klicks an. Das verhindert Folgen von Doppelklicks.
 - Hängt ein anderer Tab ganz, dauert die Übernahme bis zu einer Minute.
+- Einmal blieb die App in der CI nach einer neuen Fassung beim Symbol stehen, die Ursache ist unbekannt und ließ sich in 99 Versuchen nicht nachstellen. Seitdem erscheint in so einem Fall nach 20 s eine Meldung mit „Neu laden“.
 - Bei sehr kleinen Handys (360×640) verdeckt der Hinweis mit „Rückgängig“ fünf Sekunden lang die Aktionen unter dem Knopf.
 - Löscht jemand die Datenbank von außen, startet die App leer, ohne darauf hinzuweisen.
 - Für den Gradle-Wrapper fehlt eine Prüfsumme.

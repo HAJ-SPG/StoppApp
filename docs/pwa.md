@@ -41,6 +41,7 @@ Danach `http://127.0.0.1:8080/StoppApp/` öffnen.
 - Der Service Worker nimmt in eine neue Fassung nur Dateien auf, deren Prüfsumme passt, egal ob aus dem Netz oder aus der vorigen Fassung.
 - **Unter `haj-spg.github.io` keine Seiten mit fremdem Code veröffentlichen.** Jede Seite derselben Herkunft kann die Daten der StoppApp lesen, ändern und löschen und ihre zwischengespeicherten Dateien austauschen.
 - Der Datenbank-Worker hält eine Sperre `stoppapp-worker:<Adresse>`, solange er lebt. Daran erkennt die App einen, der nur hängt, und startet keinen zweiten daneben.
+- Ohne gemeinsamen Worker (Chrome auf Android) hält der Tab beim Schreiben die Sperre `stoppapp-schreibt`. Ein anderer Tab öffnet die Datenbank erst danach.
 - Den Namen der Tab-Sperre (`stoppapp-tab`) nicht ändern: Ein Tab mit alter und einer mit neuer Fassung würden sonst gleichzeitig schreiben.
 
 ## Installieren
