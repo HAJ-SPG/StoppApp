@@ -69,6 +69,20 @@ void main() {
     expect(find.textContaining('Heute läuft diese Kette'), findsOneWidget);
   });
 
+  testWidgets('Drehen und Fenstergröße ändern behalten den Zustand der Tabs', (tester) async {
+    await starteApp(tester);
+    tester.view.physicalSize = const Size(800, 1280) * 3;
+    await tester.pump();
+    await tester.tap(find.text('Kalender'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Nächster Monat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dezember 2026'), findsOneWidget);
+    tester.view.physicalSize = const Size(1280, 800) * 3;
+    await tester.pumpAndSettle();
+    expect(find.text('Dezember 2026'), findsOneWidget);
+  });
+
   testWidgets('Einstellungen über das Zahnrad', (tester) async {
     await starteApp(tester);
     await tester.tap(find.byTooltip('Einstellungen'));

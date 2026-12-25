@@ -18,6 +18,7 @@ private func farbe(_ hell: UInt32, _ dunkel: UInt32) -> Color {
 private let gelb = farbe(0xFFC71F, 0xFFC71F)
 private let aufGelb = farbe(0x11151C, 0x11151C)
 private let rot = farbe(0xC92D1A, 0xFF6B52)
+private let aufRot = farbe(0xFFFFFF, 0x11151C)
 private let leise = farbe(0x4E5966, 0xA3AEBA)
 
 // MARK: - Schnappschuss
@@ -137,7 +138,7 @@ struct StoppWidgetAnsicht: View {
     switch s?.zustand {
     case "laeuft":
       Button(intent: StoppAktion(aktion: "stopp", schrittPosition: s?.laufendPosition, quelle: "widget")) {
-        Text("Stopp").bold()
+        Text("Stopp").bold().foregroundStyle(aufRot)
       }
       .buttonStyle(.borderedProminent).tint(rot)
     case "bereit":
@@ -182,7 +183,7 @@ struct StoppKnopf: View {
 
   var body: some View {
     Button(intent: StoppAktion(aktion: "stopp", schrittPosition: zustand.schrittPosition, quelle: "live_activity")) {
-      Label("Stopp", systemImage: "stop.fill").bold()
+      Label("Stopp", systemImage: "stop.fill").bold().foregroundStyle(aufRot)
     }
     .buttonStyle(.borderedProminent).tint(rot)
   }

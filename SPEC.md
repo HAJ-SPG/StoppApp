@@ -245,7 +245,7 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 **Android-Notification:** nur während einer Messung, dauerhaft. Inhalt: „StoppApp · Kette“, Name, „läuft seit HH:MM“ mit Chronometer, Aktion **STOPP**. Wird sie weggewischt (Android 14+), legt die App sie beim nächsten Öffnen neu an.
 
 **Widget-Schnappschuss** ([ADR 0002](docs/adr/0002-app-besitzt-datenbank.md)): Die App schreibt ihn nach jeder Änderung als JSON unter einem einzigen Schlüssel (App Group bzw. SharedPreferences). Felder: `tag`, `zustand` (`keine|bereit|laeuft|erledigt`), `kette`, `laufend` (`ereignis`, `start` als UTC-ms, `schritt_position`), `naechstes` (`ereignis`, `schritt_position`), `erledigt`, `schritte_gesamt`.
-- Die Live-Zeit rechnen Widget und Live Activity selbst aus `start` (`Text(timerInterval:)` bzw. Chronometer).
+- Die Live-Zeit rechnen Widget und Live Activity selbst aus `start` (`Text(start, style: .timer)` bzw. Chronometer).
 - Keine optimistische Anzeige: Die Anzeige ändert sich, sobald die App den neuen Schnappschuss geschrieben hat. Im ersten Build prüfen, ob die Verzögerung spürbar ist.
 
 **Warteschlange:** Ein Eintrag hält `aktion` (`start|stopp`), `zeitpunkt` (UTC-ms, Moment des Tippens), `quelle` (`widget|live_activity|notification`) und die `schritt_position`, die der Schnappschuss beim Tippen zeigte.

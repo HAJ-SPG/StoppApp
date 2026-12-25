@@ -40,6 +40,19 @@ void main() {
     expect(speicher.stand, same(s.daten));
   });
 
+  test('ein Tipp im Widget bleibt in der Warteschlange, bis er gespeichert ist', () async {
+    final speicher = _WackligerSpeicher(beispielDaten())..kaputt = true;
+    final s = StoppDienst(daten: speicher.stand, uhr: FesteUhr(um(7, 0)), speicher: speicher);
+    final tipp = FernAktion(
+        id: 'a', art: FernArt.start, zeitpunkt: um(7, 0).toUtc(), quelle: 'widget', schrittPosition: 0);
+    final schlange = FernWarteschlange(s);
+    expect(await schlange.abarbeiten([tipp]), isEmpty);
+    speicher.kaputt = false;
+    s.verwerfen();
+    expect(await schlange.abarbeiten([tipp]), {'a'});
+    expect(speicher.stand.laufendeMessung, isNull, reason: 'nicht zweimal angewendet');
+  });
+
   test('erneut speichern holt den fehlenden Stand nach', () async {
     final speicher = _WackligerSpeicher(beispielDaten())..kaputt = true;
     final s = StoppDienst(daten: speicher.stand, uhr: FesteUhr(um(7, 0)), speicher: speicher);

@@ -62,12 +62,29 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [x] i9 niedrig: Copyright-Zeilen in `web/schriften/OFL.txt` ungenau.
 
 ### Runde 1, Android und iOS (f)
-- [ ] f1 hoch (nur bei Schreibfehler): `Aussen.abarbeiten` leert die Warteschlange vor dem Speichern, ein Tipp im Widget geht verloren.
-- [ ] f2 mittel: Android, „+“ und „Wählen“ im Widget bei laufender App: Flutter-Deep-Link legt eine zweite Hauptnavigation über das Sheet. `flutter_deeplinking_enabled=false`.
-- [ ] f3 niedrig: Wechsel über 840 px Breite verwirft den Zustand aller Tabs (`app.dart`, `GlobalKey`).
-- [ ] f4 niedrig: Android-Widget, Knopfschrift nach Hell/Dunkel-Wechsel unlesbar (`Aussen.kt`).
-- [ ] f5 niedrig: iOS, weiße Schrift auf hellem Rot im Dunkelmodus.
-- [ ] f6 niedrig: `ios-einrichtung.md` nennt `build/v1`; ADR 0001 und SPEC 11 nennen andere Bausteine als der Code.
+- [x] f1 hoch (nur bei Schreibfehler): `Aussen.abarbeiten` leert die Warteschlange vor dem Speichern, ein Tipp im Widget geht verloren.
+- [x] f2 mittel: Android, „+“ und „Wählen“ im Widget bei laufender App: Flutter-Deep-Link legt eine zweite Hauptnavigation über das Sheet. `flutter_deeplinking_enabled=false`.
+- [x] f3 niedrig: Wechsel über 840 px Breite verwirft den Zustand aller Tabs (`app.dart`, `GlobalKey`).
+- [x] f4 niedrig: Android-Widget, Knopfschrift nach Hell/Dunkel-Wechsel unlesbar (`Aussen.kt`).
+- [x] f5 niedrig: iOS, weiße Schrift auf hellem Rot im Dunkelmodus.
+- [x] f6 niedrig: `ios-einrichtung.md` nennt `build/v1`; ADR 0001 und SPEC 11 nennen andere Bausteine als der Code.
+
+### Runde 1, Fachlogik (a)
+- [ ] a1 hoch: Ereignis löschen, das im heutigen Tageslauf steht: Schritt „?“, Messung ohne Ereignis, ID wird neu vergeben. Archivieren, wenn es in einem Tageslauf vorkommt.
+- [ ] a2 mittel: Ketten-ID wird nach dem Löschen neu vergeben, Tagesläufe der alten Kette gelten als die neue.
+- [ ] a3 mittel: Statistik „Frei“ beginnt nicht mit dem laufenden Jahr.
+- [ ] a4 mittel: Nach Wochenregel oder Tageswechsel fehlt der Tageslauf bis zu 60 s (`tagesSicherstellen` auch nach der Änderung).
+- [ ] a5 mittel: Leere Kette wird Tageslauf mit 0 Schritten, „Fertig für heute“, nachträglich hinzugefügte Schritte kommen nicht an.
+- [ ] a6 niedrig: Uhr springt zurück: Start überschneidet sich mit früherer Messung.
+- [ ] a7 niedrig: Doppelte Stunde am Ende der Sommerzeit beim Bearbeiten falsch zugeordnet; Tageswechsel 02:15 bis 02:45 springt an diesem Tag zurück.
+- [ ] a8 niedrig: „Rückgängig“ bleibt nach Start sichtbar, wirkt aber nicht.
+- [ ] a9 niedrig: Kalender und Statistik bleiben nach dem Tageswechsel stehen, wenn die App offen bleibt.
+- [ ] a10 niedrig: Vergangener Tag: Chip im Protokoll nennt eine andere Kette als die Zelle.
+- [ ] a11 niedrig: Verlauf pro Woche: erster Punkt links außerhalb.
+- [ ] a12 niedrig: Statistikfilter auf verschwundenen Kettennamen zeigt „Alle Ketten“, filtert aber.
+- [ ] a13 niedrig: Einschieben mit Namen eines archivierten Ereignisses: leere Liste ohne Hinweis.
+- [ ] a14 niedrig: Neues Ereignis im Messungs-Sheet bleibt nach „Abbrechen“ bestehen.
+- [ ] a15 niedrig: Lücke unter anderem Tageswechsel: geänderte Zeit landet am falschen Datum.
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).

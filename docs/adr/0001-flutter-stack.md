@@ -9,7 +9,7 @@ Die StoppApp wird mit **Flutter (Dart)** gebaut, für **iOS 17+ und Android 10+*
 
 ## Consequences
 
-- Bausteine: `drift` (SQLite), Riverpod, `home_widget`, `flutter_local_notifications` (ongoing, Chronometer, Stopp-Aktion), `fl_chart`, `table_calendar`. Die Fachlogik (Ketten, Tageswechsel, Statistik) liegt in reinem Dart ohne Flutter-Abhängigkeit.
+- Bausteine: `drift` (SQLite), Riverpod, `home_widget`, eine native Notification in Kotlin (ongoing, Chronometer, Stopp-Aktion; ursprünglich war `flutter_local_notifications` vorgesehen), `fl_chart`, `table_calendar`. Die Fachlogik (Ketten, Tageswechsel, Statistik) liegt in reinem Dart ohne Flutter-Abhängigkeit.
 - Swift-Code ist Pflicht und nur am Mac baubar. iOS-Installation per Xcode mit kostenloser Apple-ID: alle 7 Tage neu, 2 App-IDs (App + Widget-Extension), Bundle-IDs bleiben stabil. Android per `flutter build apk` und ADB/APK.
 - Eine Live Activity endet nach 8 h. Danach wird über das Widget oder die App gestoppt, und die App startet die Live Activity beim nächsten Öffnen neu, solange die Messung läuft. Eine weggewischte Android-Notification wird beim nächsten Öffnen der App wieder gesetzt.
 - Im ersten Build prüfen: Zuverlässigkeit des Hintergrund-Callbacks, ob App Group und Extension gegen die Limits des Personal Teams zählen (10 App-IDs, 3 Apps), tickende Zeit im Android-Widget (RemoteViews-`Chronometer`).

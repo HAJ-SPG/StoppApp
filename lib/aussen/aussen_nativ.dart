@@ -87,6 +87,7 @@ class Aussen {
   /// Tipps im Widget, während die App schon läuft.
   static Stream<AussenZiel?> get ziele => HomeWidget.widgetClicked.map(aussenZiel);
 
+  static final _schlangen = Expando<FernWarteschlange>();
   static String? _zuletzt;
 
   /// Schreibt den Schnappschuss und aktualisiert Widget, Live Activity und
@@ -106,24 +107,21 @@ class Aussen {
   }
 
   /// Wendet alle wartenden Tipps der Reihe nach an und entfernt sie aus der
-  /// Warteschlange. Gibt die Zahl der angewendeten zurück.
-  static Future<int> abarbeiten(StoppDienst dienst) async {
-    if (!_plattform) return 0;
+  /// Warteschlange, sobald sie gespeichert sind.
+  static Future<void> abarbeiten(StoppDienst dienst) async {
+    if (!_plattform) return;
     try {
       final aktionen = warteschlangeLesen(await HomeWidget.getWidgetData<String>(warteschlangeSchluessel));
-      if (aktionen.isEmpty) return 0;
-      final n = dienst.fernAbarbeiten(aktionen);
+      if (aktionen.isEmpty) return;
       // Nur die gelesenen Einträge entfernen; inzwischen neu getippte bleiben.
-      final erledigt = aktionen.map((a) => a.id).toSet();
+      final erledigt = await (_schlangen[dienst] ??= FernWarteschlange(dienst)).abarbeiten(aktionen);
+      if (erledigt.isEmpty) return;
       final rest = warteschlangeLesen(await HomeWidget.getWidgetData<String>(warteschlangeSchluessel))
           .where((a) => !erledigt.contains(a.id))
           .toList();
       await HomeWidget.saveWidgetData<String>(warteschlangeSchluessel, rest.isEmpty ? null : warteschlangeJson(rest));
-      await dienst.gespeichert;
-      return n;
     } catch (e) {
       debugPrint('Aussen.abarbeiten: $e');
-      return 0;
     }
   }
 }
@@ -154,7 +152,8 @@ Future<void> aussenHintergrund(Uri? uri) async {
     final dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);
     await Aussen.abarbeiten(dienst);
     await dienst.gespeichert;
-    await Aussen.anzeigen(dienst, erzwingen: true);
+    // Nicht gespeichert: Der Tipp wartet weiter, die Anzeige bleibt beim alten Stand.
+    if (dienst.speicherFehler == null) await Aussen.anzeigen(dienst, erzwingen: true);
   } finally {
     await db.close();
   }

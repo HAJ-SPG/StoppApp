@@ -17,7 +17,20 @@ import home_widget
         }
       }
     }
+    datenbankNichtSichern()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Die Daten bleiben nur auf dem Gerät (Spec Abschnitt 1 und 7), auch nicht im
+  /// iCloud-Backup. Die Datei gibt es erst nach dem ersten Start.
+  private func datenbankNichtSichern() {
+    guard var datei = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("stoppapp.sqlite"),
+      FileManager.default.fileExists(atPath: datei.path)
+    else { return }
+    var werte = URLResourceValues()
+    werte.isExcludedFromBackup = true
+    try? datei.setResourceValues(werte)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

@@ -138,6 +138,24 @@ extension FernAusfuehren on StoppDienst {
   }
 }
 
+/// Arbeitet die Warteschlange ab, ohne einen Tipp zu verlieren: Einträge gelten
+/// erst als erledigt, wenn ihre Wirkung gespeichert ist. Solange ein
+/// [StoppDienst] lebt, wird trotzdem jeder Eintrag nur einmal angewendet.
+class FernWarteschlange {
+  FernWarteschlange(this.dienst);
+  final StoppDienst dienst;
+  final Set<String> _angewendet = {};
+
+  /// Wendet [aktionen] an und liefert die IDs, die aus der Warteschlange
+  /// entfernt werden dürfen. Nach einem Schreibfehler sind das keine.
+  Future<Set<String>> abarbeiten(List<FernAktion> aktionen) async {
+    dienst.fernAbarbeiten(aktionen.where((a) => _angewendet.add(a.id)).toList());
+    if (dienst.speicherFehler != null) await dienst.erneutSpeichern();
+    await dienst.gespeichert;
+    return dienst.speicherFehler == null ? {for (final a in aktionen) a.id} : const {};
+  }
+}
+
 /// Der späteste Stopp einer abgeschlossenen Messung, die vor [zeitpunkt] begann.
 DateTime? spaetesterStoppVor(Datenbestand d, DateTime zeitpunkt) {
   DateTime? s;

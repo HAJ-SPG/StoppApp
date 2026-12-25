@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -115,7 +116,12 @@ object Aussen {
     private fun knopf(context: Context, v: RemoteViews, text: String, hintergrund: Int, farbe: Int) {
         v.setTextViewText(R.id.widget_knopf, text)
         v.setInt(R.id.widget_knopf, "setBackgroundResource", hintergrund)
-        v.setTextColor(R.id.widget_knopf, context.getColor(farbe))
+        // Als Ressource folgt die Farbe dem Wechsel zwischen Hell und Dunkel von selbst.
+        if (Build.VERSION.SDK_INT >= 31) {
+            v.setColor(R.id.widget_knopf, "setTextColor", farbe)
+        } else {
+            v.setTextColor(R.id.widget_knopf, context.getColor(farbe))
+        }
     }
 
     // ---------------------------------------------------------------- Notification

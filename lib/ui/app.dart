@@ -76,6 +76,9 @@ class Hauptnavigation extends ConsumerStatefulWidget {
 
 class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsBindingObserver {
   int _tab = 0;
+
+  /// Hält den Zustand der Tabs, wenn sich der Aufbau mit der Fensterbreite ändert.
+  final _tabs = GlobalKey();
   StreamSubscription<AussenZiel?>? _widgetTipp;
 
   @override
@@ -136,6 +139,7 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
       removeLeft: seitlich,
       removeBottom: !seitlich,
       child: IndexedStack(
+        key: _tabs,
         index: _tab,
         children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
       ),
