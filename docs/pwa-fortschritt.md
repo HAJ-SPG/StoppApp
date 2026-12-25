@@ -1,6 +1,6 @@
 STATUS: IN ARBEIT
 
-LAUF AKTIV SEIT 
+LAUF AKTIV SEIT 2026-12-25T02:37Z
 
 # Fortschritt PWA, Redesign, Prüfung
 
@@ -20,6 +20,13 @@ Phase 2: Umsetzung der Richtung „Maßband“ (`docs/design.md`): zuerst `theme
 - [ ] CI (`web.yml`, `android.yml`, `ios.yml`) am PR grün
 - [ ] Tablet und Desktop: Breite, Maus, Tastatur, Fokus (mit dem Redesign zusammen)
 
+## Phase 1b: Veröffentlichen und README
+- [ ] `.github/workflows/pages.yml`, erste Veröffentlichung
+- [ ] Veröffentlichte Adresse geprüft
+- [ ] README.md auf `claude/pwa`
+- [ ] README.md und `docs/screenshots/` auf `main`
+- [ ] README und Screenshots nach dem Redesign auf beiden Branches aktualisiert
+
 ## Phase 2: Redesign
 - [x] `docs/design.md`
 - [ ] Umsetzung aller Screens, Icon, Manifest-Farben
@@ -28,6 +35,11 @@ Phase 2: Umsetzung der Richtung „Maßband“ (`docs/design.md`): zuerst `theme
 ## Phase 3: Prüfung
 - [ ] Runde 1
 - [ ] Runde 2
+- [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
+- [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
+- [ ] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
+- [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
+- [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
 
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [ ] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
