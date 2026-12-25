@@ -101,6 +101,22 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [x] g3 bis g14 niedrig: ungenaue oder fehlende Stellen im README (Zurück nach dem Anlegen, Navigation links am Computer, Kette am Wochenende, Nachtragen, Statistik, Tageswechsel, Export, `TZ` für Tests).
 - [ ] g9 niedrig: Statistik-Bild zeigt „Mein Tag“ statt „Ereignisse“, Kalenderbild ohne Protokoll. Mit den nächsten Bildern ersetzen.
 
+### Runde 1, Design und Barrierefreiheit (e)
+- [ ] e1 mittel: Sheet „Wochenregel“ läuft ab 150 % Schrift über (`isExpanded`).
+- [ ] e2 mittel: Sheet zu einem Ereignis läuft bei 200 % und im Querformat über.
+- [ ] e3 mittel: Großer Name bricht ab 130 % Schrift mitten im Wort um.
+- [ ] e4 mittel: Bei 200 % kaum lesbar: Kalenderzelle, Leiste der Mehrfachauswahl, Statistikliste, Diagrammachsen.
+- [ ] e5 mittel: Diagramme ohne Werte für Screenreader.
+- [ ] e6 mittel: Schritte lassen sich nicht mit der Tastatur umsortieren.
+- [ ] e7 mittel: Zeitraum „Frei“ im Dunkelmodus: Tage unlesbar (hell auf Gelb).
+- [ ] e8 niedrig: Rot auf hellem Grund 4,43:1. Nachbarmonate zu blass. „Heute“ im Kalender schlecht erkennbar.
+- [ ] e9 niedrig: Wochentag-Filter: Name und Zustand auf zwei Semantik-Knoten.
+- [ ] e10 niedrig: Tippflächen im Kalender und Wochentag-Filter unter 48 px breit.
+- [ ] e11 niedrig: Tastaturfokus in Listen und bei „Rückgängig“ schwach; „Rückgängig“ für Screenreader zu kurz.
+- [ ] e12 niedrig: Rasterlinien „Uhrzeit“ passen nicht zu den Beschriftungen; Uhrzeit-Auswahl nicht im Design.
+- [ ] e13 niedrig: PlusKnopf eingerückt, doppeltes Plus, „1 Messungen“, `ansagen()` ungenutzt, `bilder.mjs` Szene Zeitleiste ab 820 px, Unterseiten ohne Skala nicht dokumentiert.
+- [ ] e14 Erster Start: Suchfeld erklärt nicht, dass man einen Namen eintippt, Enter tut nichts; nach dem ersten Stopp fehlen Ergebnis und nächster Schritt.
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
