@@ -69,6 +69,16 @@ README vollständig nachvollzogen, stimmt.
 - [x] 3b3 niedrig: Startet der Datenbank-Worker nicht, lädt die App ewig.
 - [x] 3b4 niedrig: Tab holt sich die Daten zurück, während er noch abgibt, und wartet auf sich selbst.
 
+### Runde 3, Design und Barrierefreiheit (3e)
+- [ ] 3e1 mittel: Fokusring verdeckt Zahlen und Anfangsbuchstaben (Folge von 2e3).
+- [ ] 3e2 mittel: Tab-Taste springt zwischen Listenzeilen in die Navigation.
+- [ ] 3e3 mittel: Hinweisstreifen bei 200 % Schrift: Text zerfällt, Startknopf verschwindet.
+- [ ] 3e4 niedrig: Tastaturfokus außerhalb des Bildes, wenn man von oben neu durchgeht.
+- [ ] 3e5 niedrig: Überschriften in Kalender und Sheets für Screenreader nicht als solche erkennbar.
+- [ ] 3e6 niedrig: Umbruch mitten im Wort in Statistik-Detail, Ereignisliste und Rückfrage.
+- [ ] 3e7 niedrig: Querformat mit großer Schrift: Name des nächsten Ereignisses unter dem Rand.
+- [ ] 3e8 niedrig: „Nächstes wählen“: übersprungener Schritt mit Tastaturfokus nur 2,15:1.
+
 ## Befunde Runde 2
 
 ### Runde 2, Fachlogik (2a)
