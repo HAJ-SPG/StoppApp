@@ -74,9 +74,11 @@ Kein hoher oder mittlerer Befund. Pages-Lauf und Job „live“ für `2ae4a0c` g
 - [x] 4e7 niedrig: Aufklappmenüs reagieren nicht auf Pfeiltasten (Tab und Eingabe gehen). Standardverhalten von Flutter, bleibt so.
 
 ### Runde 4, Datenspeicherung (4b)
-- [ ] 4b1 hoch: Übernahme von einem hängenden Tab, der gerade schreibt: Durch die Ausweichadresse (Fix 3f1) arbeiten zwei Worker auf derselben Datei, Gespeichertes geht verloren. Lösung: Worker hält eine Web-Sperre mit seiner Adresse, ausgewichen wird nur ohne solche Sperre.
-- [ ] 4b2 hoch: dasselbe beim Wiederöffnen, während der alte Worker nur hängt.
+- [x] 4b1 hoch: Übernahme von einem hängenden Tab, der gerade schreibt: Durch die Ausweichadresse (Fix 3f1) arbeiten zwei Worker auf derselben Datei, Gespeichertes geht verloren. Lösung: Worker hält eine Web-Sperre mit seiner Adresse, ausgewichen wird nur ohne solche Sperre.
+- [x] 4b2 hoch: dasselbe beim Wiederöffnen, während der alte Worker nur hängt.
 - [x] 4b3 niedrig: Ist der ganze Prozess des alten Tabs angehalten, scheitert die Übernahme nach 60 s mit Meldung. Bleibt so, kein Datenverlust.
+
+- [x] 4b4 mittel (dieser Lauf): Fehlte beim ersten Laden `canvaskit.wasm`, erschien doch keine Meldung (`web/flutter_bootstrap.js`; Schritt in `pwa.mjs` war in der CI rot).
 
 ### Runde 4, Oberfläche und README (4d)
 README auf `claude/pwa` stimmt vollständig, auf `main` veraltet (wird am Ende angeglichen).
