@@ -26,6 +26,7 @@ object Aussen {
     const val PREFS = "HomeWidgetPreferences"
     const val SCHNAPPSCHUSS = "schnappschuss"
     const val WARTESCHLANGE = "warteschlange"
+    const val ERLEDIGT = "warteschlange_erledigt"
     private const val KANAL = "messung"
     private const val BENACHRICHTIGUNG_ID = 1
 
@@ -81,7 +82,7 @@ object Aussen {
                 knopf(context, v, "Stopp", R.drawable.widget_knopf_stopp, R.color.widget_auf_farbe)
                 v.setOnClickPendingIntent(
                     R.id.widget_knopf,
-                    AktionEmpfaenger.pendingIntent(context, "stopp", laufend?.posOderNull(), "widget"),
+                    AktionEmpfaenger.pendingIntent(context, "stopp", laufend?.posOderNull(), "widget", s.textOderNull("tag")),
                 )
             }
             "bereit" -> {
@@ -92,7 +93,7 @@ object Aussen {
                 knopf(context, v, "Start", R.drawable.widget_knopf_start, R.color.widget_auf_start)
                 v.setOnClickPendingIntent(
                     R.id.widget_knopf,
-                    AktionEmpfaenger.pendingIntent(context, "start", naechstes?.posOderNull(), "widget"),
+                    AktionEmpfaenger.pendingIntent(context, "start", naechstes?.posOderNull(), "widget", s.textOderNull("tag")),
                 )
             }
             "erledigt" -> {
@@ -146,7 +147,7 @@ object Aussen {
         val stopp = Notification.Action.Builder(
             Icon.createWithResource(context, R.drawable.ic_benachrichtigung_stopp),
             "STOPP",
-            AktionEmpfaenger.pendingIntent(context, "stopp", laufend.posOderNull(), "notification"),
+            AktionEmpfaenger.pendingIntent(context, "stopp", laufend.posOderNull(), "notification", s.textOderNull("tag")),
         ).build()
         val n = Notification.Builder(context, KANAL)
             .setSmallIcon(R.drawable.ic_benachrichtigung)

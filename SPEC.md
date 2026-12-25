@@ -251,10 +251,11 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 - Die Live-Zeit rechnen Widget und Live Activity selbst aus `start` (`Text(start, style: .timer)` bzw. Chronometer).
 - Keine optimistische Anzeige: Die Anzeige ändert sich, sobald die App den neuen Schnappschuss geschrieben hat. Im ersten Build prüfen, ob die Verzögerung spürbar ist.
 
-**Warteschlange:** Ein Eintrag hält `aktion` (`start|stopp`), `zeitpunkt` (UTC-ms, Moment des Tippens), `quelle` (`widget|live_activity|notification`) und die `schritt_position`, die der Schnappschuss beim Tippen zeigte.
+**Warteschlange:** Ein Eintrag hält `aktion` (`start|stopp`), `zeitpunkt` (UTC-ms, Moment des Tippens), `quelle` (`widget|live_activity|notification`) sowie `schritt_position` und `tag`, die der Schnappschuss beim Tippen zeigte.
 - Wacht die App im Hintergrund auf, wendet sie die Aktion sofort an. Die Warteschlange ist nur der Rückfall.
 - Die App arbeitet Einträge der Reihe nach mit ihrem eigenen Zeitpunkt ab.
-- Ein Eintrag, der nicht mehr zum Zustand passt (andere Position, Stopp ohne laufende Messung, Doppeltipp), wird verworfen.
+- Ein Eintrag, der nicht mehr zum Zustand passt (andere Position, Start aus dem Schnappschuss eines anderen Tages, Stopp ohne laufende Messung, Doppeltipp), wird verworfen. Die Anzeige wird danach trotzdem erneuert.
+- Die Warteschlange schreibt nur die native Seite. Die App merkt sich erledigte Einträge unter `warteschlange_erledigt`, entfernt werden sie beim nächsten Tipp.
 
 ## 12. Nicht in v1
 

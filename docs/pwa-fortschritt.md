@@ -63,6 +63,12 @@ Kein Rückschritt durch den Web-Umbau, alle Befunde gab es schon in `build/v1`.
 - [ ] 2f5 niedrig: Tipp kann beim Leeren der Warteschlange verloren gehen (Fenster von wenigen ms).
 - [ ] 2f6 niedrig: iOS-Backup-Ausschluss greift erst ab dem zweiten Start; App-Group-Daten nicht ausgenommen.
 
+### Runde 2, PWA und Lieferkette (2c)
+Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Geheimnisse in Ordnung.
+- [ ] 2c1 mittel: „Neu laden“, während schon die übernächste Fassung lädt, löscht deren Cache: danach startet die App ohne Netz nicht (`web/sw.js`).
+- [ ] 2c2 niedrig: Nach hartem Neuladen (Strg+Umschalt+R) tut „Neu laden“ nichts (`web/pwa.js`).
+- [ ] 2c3 niedrig: Ein älterer Pages-Lauf kann nach einem neueren veröffentlichen (`pages.yml`).
+
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
 - [x] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.

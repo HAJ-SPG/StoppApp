@@ -25,6 +25,7 @@ private let leise = farbe(0x4E5966, 0xA3AEBA)
 
 /// Der Widget-Schnappschuss, den die App in die App Group schreibt (Spec Abschnitt 11).
 struct Schnappschuss {
+  var tag: String?
   var zustand: String
   var kette: String?
   var laufendName: String?
@@ -43,6 +44,7 @@ struct Schnappschuss {
     let laufend = s["laufend"] as? [String: Any]
     let naechstes = s["naechstes"] as? [String: Any]
     return Schnappschuss(
+      tag: s["tag"] as? String,
       zustand: s["zustand"] as? String ?? "keine",
       kette: s["kette"] as? String,
       laufendName: laufend?["ereignis"] as? String,
@@ -142,7 +144,7 @@ struct StoppWidgetAnsicht: View {
       }
       .buttonStyle(.borderedProminent).tint(rot)
     case "bereit":
-      Button(intent: StoppAktion(aktion: "start", schrittPosition: s?.naechstesPosition, quelle: "widget")) {
+      Button(intent: StoppAktion(aktion: "start", schrittPosition: s?.naechstesPosition, quelle: "widget", tag: s?.tag)) {
         Text("Start").bold().foregroundStyle(aufGelb)
       }
       .buttonStyle(.borderedProminent).tint(gelb)

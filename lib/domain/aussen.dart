@@ -54,6 +54,7 @@ class FernAktion {
     required this.zeitpunkt,
     required this.quelle,
     this.schrittPosition,
+    this.tag,
   });
 
   factory FernAktion.ausJson(Map<String, Object?> j) => FernAktion(
@@ -62,6 +63,7 @@ class FernAktion {
         zeitpunkt: DateTime.fromMillisecondsSinceEpoch((j['zeitpunkt'] as num).toInt(), isUtc: true),
         quelle: (j['quelle'] ?? 'widget').toString(),
         schrittPosition: (j['schritt_position'] as num?)?.toInt(),
+        tag: j['tag'] as String?,
       );
 
   final String id;
@@ -72,12 +74,16 @@ class FernAktion {
   final String quelle;
   final int? schrittPosition;
 
+  /// Der Tag, den der Schnappschuss beim Tippen zeigte. Fehlt bei alten Einträgen.
+  final String? tag;
+
   Map<String, Object?> alsJson() => {
         'id': id,
         'aktion': art.name,
         'zeitpunkt': zeitpunkt.millisecondsSinceEpoch,
         'quelle': quelle,
         'schritt_position': schrittPosition,
+        'tag': tag,
       };
 }
 
@@ -100,6 +106,18 @@ List<FernAktion> warteschlangeLesen(String? json) {
   }
 }
 
+/// IDs der Einträge, die angewendet und gespeichert sind.
+Set<String> erledigtLesen(String? json) {
+  if (json == null) return const {};
+  try {
+    return {for (final id in jsonDecode(json) as List) id.toString()};
+  } catch (_) {
+    return const {};
+  }
+}
+
+String erledigtJson(Iterable<String> ids) => jsonEncode(ids.toList());
+
 extension FernAusfuehren on StoppDienst {
   /// Wendet eine Aktion von außerhalb der App mit ihrem eigenen Zeitpunkt an.
   /// Passt sie nicht mehr zum Zustand (andere Position, Stopp ohne laufende
@@ -110,6 +128,8 @@ extension FernAusfuehren on StoppDienst {
       case FernArt.start:
         if (daten.laufendeMessung != null) return false;
         final z = this.heuteZustand;
+        // Das Widget zeigte noch den Schritt eines anderen Tages.
+        if (a.tag != null && a.tag != z.tag.toString()) return false;
         if (z.naechster == null || z.naechster != a.schrittPosition) return false;
         if (tagFuer(a.zeitpunkt, daten.tageswechsel) != z.tag) return false;
         // Danach wurde schon etwas anderes gemessen.

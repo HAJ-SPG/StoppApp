@@ -5,6 +5,8 @@ import 'aussen_ziel.dart';
 class Aussen {
   Aussen._();
 
+  static Future<void> anmelden() async {}
+  static void abmelden() {}
   static Future<void> starten(StoppDienst dienst) async {}
   static Future<void> fortsetzen(StoppDienst dienst) async {}
   static Future<AussenZiel?> startZiel() async => null;

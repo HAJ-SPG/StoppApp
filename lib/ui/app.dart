@@ -117,6 +117,7 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) Aussen.abmelden();
     if (state == AppLifecycleState.resumed) {
       final dienst = ref.read(dienstProvider);
       dienst.tagesSicherstellen();

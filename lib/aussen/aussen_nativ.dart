@@ -1,17 +1,15 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:ui';
 
-import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 
-import '../data/datenbank.dart';
 import '../data/drift_speicher.dart';
+import '../data/oeffnen_nativ.dart';
 import '../domain/domain.dart';
+import 'absprache.dart';
 import 'aussen_ziel.dart';
 
 /// Brücke zu Homescreen-Widget, iOS-Live-Activity und Android-Notification
@@ -29,35 +27,59 @@ class Aussen {
   static const appGroup = 'group.com.hajspg.stoppapp';
   static const schnappschussSchluessel = 'schnappschuss';
   static const warteschlangeSchluessel = 'warteschlange';
+  static const erledigtSchluessel = 'warteschlange_erledigt';
   static const androidWidget = 'com.hajspg.stoppapp.StoppWidget';
   static const iosWidget = 'StoppWidget';
-  static const portName = 'stoppapp.haupt';
   static const _kanal = MethodChannel('stoppapp/aussen');
 
-  static bool get _plattform => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  @visibleForTesting
+  static bool immerAktiv = false;
+  static bool get _plattform => immerAktiv || (!kIsWeb && (Platform.isAndroid || Platform.isIOS));
 
   static Future<void> vorbereiten() async {
     if (Platform.isIOS) await HomeWidget.setAppGroupId(appGroup);
   }
 
-  /// Einmal beim App-Start: Hintergrund-Rückruf registrieren, Port für den
-  /// Hintergrund öffnen, Anzeigen bei jeder Änderung aktualisieren.
+  static Absprache? _absprache;
+  static Completer<StoppDienst> _dienst = Completer();
+
+  /// Vor dem Öffnen der Datenbank: Ab jetzt fragt der Hintergrund die App, und
+  /// ein schon laufender Hintergrund darf fertig schreiben.
+  static Future<void> anmelden() async {
+    if (!_plattform) return;
+    _anmelden();
+    await (await Absprache.fragen(Absprache.hintergrund))?.call();
+  }
+
+  static void _anmelden() {
+    _absprache?.abmelden();
+    _absprache = Absprache.anmelden(Absprache.app, () async {
+      final dienst = await _dienst.future;
+      await abarbeiten(dienst);
+      // Auch ohne Änderung: Das Widget kann noch den Stand von gestern zeigen.
+      await anzeigen(dienst, erzwingen: true);
+    });
+  }
+
+  /// Die Oberfläche endet oder die Datenbank ließ sich nicht öffnen: Der
+  /// Hintergrund arbeitet wieder selbst.
+  static void abmelden() {
+    _absprache?.abmelden();
+    _absprache = null;
+  }
+
+  /// Einmal beim App-Start, nach [anmelden]: Hintergrund-Rückruf registrieren,
+  /// Anzeigen bei jeder Änderung aktualisieren.
   static Future<void> starten(StoppDienst dienst) async {
     if (!_plattform) return;
+    if (_dienst.isCompleted) _dienst = Completer();
+    _dienst.complete(dienst);
     try {
       await vorbereiten();
       await HomeWidget.registerInteractivityCallback(aussenHintergrund);
     } catch (e) {
       debugPrint('Aussen: $e');
     }
-
-    final port = ReceivePort();
-    IsolateNameServer.removePortNameMapping(portName);
-    IsolateNameServer.registerPortWithName(port.sendPort, portName);
-    port.listen((nachricht) async {
-      await abarbeiten(dienst);
-      if (nachricht is SendPort) nachricht.send(true);
-    });
 
     var geplant = false;
     dienst.beobachten(() {
@@ -77,6 +99,7 @@ class Aussen {
   /// die Anzeigen neu setzen (z. B. eine weggewischte Notification).
   static Future<void> fortsetzen(StoppDienst dienst) async {
     if (!_plattform) return;
+    if (_absprache == null) await anmelden();
     await abarbeiten(dienst);
     await anzeigen(dienst, erzwingen: true);
   }
@@ -106,20 +129,22 @@ class Aussen {
     }
   }
 
-  /// Wendet alle wartenden Tipps der Reihe nach an und entfernt sie aus der
-  /// Warteschlange, sobald sie gespeichert sind.
+  /// Wendet alle wartenden Tipps der Reihe nach an und merkt sich, welche
+  /// gespeichert sind. Die Warteschlange selbst schreibt nur die native Seite;
+  /// sie entfernt erledigte beim nächsten Tipp. So kann kein Tipp verloren
+  /// gehen, der zwischen Lesen und Schreiben ankommt.
   static Future<void> abarbeiten(StoppDienst dienst) async {
     if (!_plattform) return;
     try {
-      final aktionen = warteschlangeLesen(await HomeWidget.getWidgetData<String>(warteschlangeSchluessel));
-      if (aktionen.isEmpty) return;
-      // Nur die gelesenen Einträge entfernen; inzwischen neu getippte bleiben.
-      final erledigt = await (_schlangen[dienst] ??= FernWarteschlange(dienst)).abarbeiten(aktionen);
-      if (erledigt.isEmpty) return;
-      final rest = warteschlangeLesen(await HomeWidget.getWidgetData<String>(warteschlangeSchluessel))
-          .where((a) => !erledigt.contains(a.id))
-          .toList();
-      await HomeWidget.saveWidgetData<String>(warteschlangeSchluessel, rest.isEmpty ? null : warteschlangeJson(rest));
+      final alle = warteschlangeLesen(await HomeWidget.getWidgetData<String>(warteschlangeSchluessel));
+      if (alle.isEmpty) return;
+      final vorher = erledigtLesen(await HomeWidget.getWidgetData<String>(erledigtSchluessel));
+      final offen = alle.where((a) => !vorher.contains(a.id)).toList();
+      if (offen.isEmpty) return;
+      final neu = await (_schlangen[dienst] ??= FernWarteschlange(dienst)).abarbeiten(offen);
+      if (neu.isEmpty) return;
+      await HomeWidget.saveWidgetData<String>(
+          erledigtSchluessel, erledigtJson(alle.map((a) => a.id).where((id) => vorher.contains(id) || neu.contains(id))));
     } catch (e) {
       debugPrint('Aussen.abarbeiten: $e');
     }
@@ -127,34 +152,46 @@ class Aussen {
 }
 
 /// Wird von `home_widget` im Hintergrund aufgerufen, nachdem ein Tipp in die
-/// Warteschlange geschrieben wurde.
+/// Warteschlange geschrieben wurde. Mehrere Tipps laufen nacheinander.
 @pragma('vm:entry-point')
-Future<void> aussenHintergrund(Uri? uri) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final haupt = IsolateNameServer.lookupPortByName(Aussen.portName);
-  if (haupt != null) {
-    final antwort = ReceivePort();
-    haupt.send(antwort.sendPort);
-    try {
-      await antwort.first.timeout(const Duration(seconds: 10));
-      return;
-    } on TimeoutException {
-      // Die App reagiert nicht: selbst abarbeiten.
-    } finally {
-      antwort.close();
-    }
-  }
+Future<void> aussenHintergrund(Uri? uri) {
+  final lauf = _reihe.then((_) => _hintergrund());
+  _reihe = lauf.catchError((_) {});
+  return lauf;
+}
 
-  await Aussen.vorbereiten();
-  final db = StoppDatenbank(driftDatabase(name: 'stoppapp'));
+Future<void> _reihe = Future.value();
+
+Future<void> _hintergrund() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final ende = Completer<void>();
+  final absprache = Absprache.anmelden(Absprache.hintergrund, () => ende.future);
   try {
-    final speicher = DriftSpeicher(db);
-    final dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);
-    await Aussen.abarbeiten(dienst);
-    await dienst.gespeichert;
-    // Nicht gespeichert: Der Tipp wartet weiter, die Anzeige bleibt beim alten Stand.
-    if (dienst.speicherFehler == null) await Aussen.anzeigen(dienst, erzwingen: true);
+    final app = await Absprache.fragen(Absprache.app);
+    if (app != null) {
+      // Die App lebt und arbeitet den Tipp ab. Zuerst freigeben: Startet sie
+      // gerade, wartet sie auf den Hintergrund.
+      ende.complete();
+      await app();
+      return;
+    }
+
+    await Aussen.vorbereiten();
+    final db = nativOeffnen();
+    try {
+      final speicher = DriftSpeicher(db);
+      final dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);
+      await Aussen.abarbeiten(dienst);
+      await dienst.gespeichert;
+      // Nicht gespeichert: Der Tipp wartet weiter, die Anzeige bleibt beim alten Stand.
+      if (dienst.speicherFehler == null) await Aussen.anzeigen(dienst, erzwingen: true);
+    } finally {
+      await db.close();
+    }
   } finally {
-    await db.close();
+    if (!ende.isCompleted) ende.complete();
+    // `fertig` noch zustellen, bevor der Name verschwindet.
+    await Future<void>.delayed(Duration.zero);
+    absprache.abmelden();
   }
 }

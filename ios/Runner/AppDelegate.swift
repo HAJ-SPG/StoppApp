@@ -18,11 +18,16 @@ import home_widget
       }
     }
     datenbankNichtSichern()
+    // Beim ersten Start gibt es die Datei hier noch nicht.
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { [weak self] _ in self?.datenbankNichtSichern() }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   /// Die Daten bleiben nur auf dem Gerät (Spec Abschnitt 1 und 7), auch nicht im
-  /// iCloud-Backup. Die Datei gibt es erst nach dem ersten Start.
+  /// iCloud-Backup. Die Datei gibt es erst nach dem ersten Start,
+  /// deshalb noch einmal, wenn die App in den Hintergrund geht.
   private func datenbankNichtSichern() {
     guard var datei = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
       .appendingPathComponent("stoppapp.sqlite"),

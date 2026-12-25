@@ -27,17 +27,23 @@ struct StoppAktion: LiveActivityIntent {
   @Parameter(title: "Quelle")
   var quelle: String
 
+  /// Der Tag, den das Widget zeigt; leer, wenn unbekannt.
+  @Parameter(title: "Tag", default: "")
+  var tag: String
+
   init() {}
 
-  init(aktion: String, schrittPosition: Int?, quelle: String) {
+  init(aktion: String, schrittPosition: Int?, quelle: String, tag: String? = nil) {
     self.aktion = aktion
     self.schrittPosition = schrittPosition ?? -1
     self.quelle = quelle
+    self.tag = tag ?? ""
   }
 
   func perform() async throws -> some IntentResult {
     Warteschlange.anhaengen(
-      aktion: aktion, schrittPosition: schrittPosition >= 0 ? schrittPosition : nil, quelle: quelle)
+      aktion: aktion, schrittPosition: schrittPosition >= 0 ? schrittPosition : nil, quelle: quelle,
+      tag: tag.isEmpty ? nil : tag)
     #if canImport(home_widget)
       await Wecker.wecken()
     #endif
@@ -49,9 +55,11 @@ struct StoppAktion: LiveActivityIntent {
 /// (gleiches Format wie auf Android, siehe Spec Abschnitt 11).
 enum Warteschlange {
   static let schluessel = "warteschlange"
+  /// IDs, die die App angewendet und gespeichert hat. Entfernt werden sie hier.
+  static let erledigtSchluessel = "warteschlange_erledigt"
   private static let sperre = NSLock()
 
-  static func anhaengen(aktion: String, schrittPosition: Int?, quelle: String) {
+  static func anhaengen(aktion: String, schrittPosition: Int?, quelle: String, tag: String?) {
     sperre.lock()
     defer { sperre.unlock() }
     let defaults = UserDefaults(suiteName: stoppAppGroup)
@@ -61,12 +69,18 @@ enum Warteschlange {
     {
       liste = alt
     }
+    if let roh = defaults?.string(forKey: erledigtSchluessel), let daten = roh.data(using: .utf8),
+      let ids = try? JSONSerialization.jsonObject(with: daten) as? [String]
+    {
+      liste.removeAll { eintrag in (eintrag["id"] as? String).map(ids.contains) ?? false }
+    }
     liste.append([
       "id": UUID().uuidString,
       "aktion": aktion,
       "zeitpunkt": Int64(Date().timeIntervalSince1970 * 1000),
       "quelle": quelle,
       "schritt_position": schrittPosition.map { $0 as Any } ?? NSNull(),
+      "tag": tag.map { $0 as Any } ?? NSNull(),
     ])
     if let daten = try? JSONSerialization.data(withJSONObject: liste),
       let text = String(data: daten, encoding: .utf8)
