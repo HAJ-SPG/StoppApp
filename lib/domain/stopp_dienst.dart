@@ -99,7 +99,9 @@ class StoppDienst {
     final s = speicher;
     if (s == null) return;
     _schreiben = _schreiben.then((_) async {
-      if (_geschlossen || identical(_geschrieben, ziel)) return;
+      // Nach einem Fehler zählt auch der alte Stand nicht als gespeichert: Er kann
+      // teilweise überschrieben sein (z. B. nach „Rückgängig“).
+      if (_geschlossen || (identical(_geschrieben, ziel) && _speicherFehler == null)) return;
       try {
         await s.speichern(_geschrieben, ziel);
         _geschrieben = ziel;

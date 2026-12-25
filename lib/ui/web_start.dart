@@ -27,7 +27,8 @@ class WebStart extends StatefulWidget {
 class _WebStartState extends State<WebStart> {
   _Phase _phase = _Phase.laedt;
   StoppDienst? _dienst;
-  GeoeffneteDatenbank? _db;
+  DriftSpeicher? _speicher;
+  bool _dauerhaft = true;
 
   /// Zählt jede Übergabe der Sperre; ein überholtes Öffnen bricht damit ab.
   int _runde = 0;
@@ -66,7 +67,17 @@ class _WebStartState extends State<WebStart> {
     GeoeffneteDatenbank? db;
     try {
       db = await widget.umgebung.datenbankOeffnen();
-      final speicher = DriftSpeicher(db.db);
+      final dauerhaft = db.dauerhaft;
+      final speicher = DriftSpeicher(db.db, neuOeffnen: () async {
+        // Dem Worker Zeit geben, die alte Verbindung ganz zu schließen.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final neu = await widget.umgebung.datenbankOeffnen();
+        if (dauerhaft && !neu.dauerhaft) {
+          await neu.db.close();
+          throw StateError('Kein dauerhafter Speicher');
+        }
+        return neu.db;
+      });
       final daten = await speicher.laden();
       if (runde != _runde) {
         await db.db.close();
@@ -74,7 +85,8 @@ class _WebStartState extends State<WebStart> {
       }
       final dienst = StoppDienst(daten: daten, uhr: widget.uhr, speicher: speicher);
       dienst.tagesSicherstellen();
-      _db = db;
+      _speicher = speicher;
+      _dauerhaft = dauerhaft;
       _dienst = dienst;
       _speicherSichern(dienst);
       _setzen(_Phase.laeuft);
@@ -102,13 +114,15 @@ class _WebStartState extends State<WebStart> {
   Future<void> _abgeben() async {
     _runde++;
     final dienst = _dienst;
-    final db = _db;
+    final speicher = _speicher;
     _dienst = null;
-    _db = null;
+    _speicher = null;
     _setzen(_Phase.belegt);
     await dienst?.gespeichert;
+    // Nicht gespeichert: vor der Übergabe noch ein Versuch.
+    if (dienst?.speicherFehler != null) await dienst?.erneutSpeichern();
     dienst?.schliessen();
-    await db?.db.close();
+    await speicher?.schliessen();
     // Erst nach der Freigabe wieder anstellen.
     Timer.run(_belegt);
   }
@@ -116,10 +130,10 @@ class _WebStartState extends State<WebStart> {
   void _verloren() {
     _runde++;
     _dienst?.schliessen();
-    final db = _db;
+    final speicher = _speicher;
     _dienst = null;
-    _db = null;
-    unawaited(db?.db.close());
+    _speicher = null;
+    unawaited(speicher?.schliessen());
     _belegt();
   }
 
@@ -138,7 +152,7 @@ class _WebStartState extends State<WebStart> {
         overrides: [
           dienstProvider.overrideWithValue(dienst),
           webUmgebungProvider.overrideWithValue(widget.umgebung),
-          datenDauerhaftProvider.overrideWithValue(_db!.dauerhaft),
+          datenDauerhaftProvider.overrideWithValue(_dauerhaft),
         ],
         child: const StoppApp(),
       );
