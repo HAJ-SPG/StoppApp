@@ -203,6 +203,63 @@ try {
         await q.close();
       }
     }),
+    schritt('ohne gemeinsamen Worker (Android): hängt er beim Schreiben, überschreibt er später nichts', async () => {
+      const k = await browser.newContext({ locale: 'de-AT' });
+      const s = await k.newPage();
+      await s.addInitScript(() => { delete window.SharedWorker; });
+      await s.goto(server.url);
+      const messen = async (name, start) => {
+        await klick(knopf(s, start));
+        await da(s.getByRole('textbox'));
+        await klick(s.getByRole('textbox'));
+        await s.keyboard.type(name);
+        await klick(s.getByText('als neues Ereignis anlegen'));
+        await da(knopf(s, /Stopp/));
+        await s.waitForTimeout(800);
+      };
+      await messen('Eins', 'Erste Messung');
+      // Bleibt beim nächsten Schreiben 20 s stehen und schriebe danach weiter.
+      for (const w of s.workers()) {
+        await w.evaluate(() => {
+          const echt = IDBDatabase.prototype.transaction;
+          let schon = false;
+          IDBDatabase.prototype.transaction = function (was, modus, ...rest) {
+            if (modus === 'readwrite' && !schon) {
+              schon = true;
+              const ende = Date.now() + 20000;
+              while (Date.now() < ende);
+            }
+            return echt.call(this, was, modus, ...rest);
+          };
+        });
+      }
+      const seit = Date.now();
+      await klick(knopf(s, /Stopp/));
+      await klick(knopf(s, 'Erneut speichern'));
+      await knopf(s, 'Erneut speichern').waitFor({ state: 'detached', timeout: 15000 });
+      await messen('Zwei', 'Nächste Messung');
+      await s.waitForTimeout(Math.max(1000, 22000 - (Date.now() - seit)));
+      await s.reload();
+      await da(knopf(s, /Stopp, Zwei/));
+      await k.close();
+    }),
+    schritt('beschädigte Dateien im Cache: Meldung, „Neu laden“ heilt', async () => {
+      const k = await browser.newContext({ locale: 'de-AT' });
+      const s = await k.newPage();
+      await s.goto(server.url);
+      await da(knopf(s, 'Erste Messung'));
+      await s.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+      for (const [datei, wieder] of [['main.dart.js', 'Neu laden'], ['canvaskit/canvaskit.wasm', 'Neu laden'], ['sqlite3.wasm', 'Erneut versuchen']]) {
+        await s.evaluate(async (d) => {
+          const [name] = await caches.keys();
+          await (await caches.open(name)).put(new URL(d, location.href).href, new Response('{kaputt'));
+        }, datei);
+        await s.reload();
+        await klick(knopf(s, wieder));
+        await da(knopf(s, 'Erste Messung'));
+      }
+      await k.close();
+    }),
     schritt('unbrauchbare Sprachangabe des Browsers', async () => {
       const k = await browser.newContext({ serviceWorkers: 'block' });
       const s = await k.newPage();
@@ -215,7 +272,7 @@ try {
       await da(knopf(s, 'Erste Messung'));
       await k.close();
     }),
-    ...['main.dart.js', 'canvaskit.wasm'].map((datei) =>
+    ...['flutter_bootstrap.js', 'main.dart.js', 'canvaskit.wasm'].map((datei) =>
       schritt(`abgebrochenes erstes Laden (${datei}): Meldung, „Neu laden“ hilft`, async () => {
         const k = await browser.newContext({ serviceWorkers: 'block', locale: 'de-AT' });
         const s = await k.newPage();

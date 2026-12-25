@@ -76,6 +76,7 @@
     huelle.append(absatz);
   }
   window.stoppappPwa.gescheitert = gescheitert;
+  window.stoppappPwa.reparieren = reparieren;
   // Fehler beim Laden eines Scripts steigen nicht auf, deshalb schon beim Einfangen.
   // Ein beschädigtes Script meldet sich mit seiner Adresse. Startet die App trotzdem,
   // verschwindet die Meldung mit dem Symbol.
