@@ -41,6 +41,19 @@ Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den 
 - [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
 - [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
 
+## Befunde Runde 2
+
+### Runde 2, Fachlogik (2a)
+- [ ] 2a1 mittel: „Danach: …“ nennt nach „Nächstes wählen“ den falschen Schritt (`tageslauf_logik.dart`).
+- [ ] 2a2 mittel: Tageswechsel verstellen und zurückstellen hinterlässt einen Tageslauf für morgen, Änderungen für morgen wirken dann nicht (`stopp_dienst.dart`).
+- [ ] 2a3 mittel: Ø-Start springt nach geändertem Tageswechsel über Mitternacht (`statistik.dart`, `uhrzeiten`).
+- [ ] 2a4 niedrig: Uhr zurückgestellt: Stopp läuft in eine spätere Messung hinein.
+- [ ] 2a5 niedrig: anfangs leere Kette wächst nach „Nächstes wählen“ nicht mehr mit.
+- [ ] 2a6 niedrig: „Wochenregel verwenden“ setzt heute zurück, obwohl heute keine Ausnahme hat.
+- [ ] 2a7 niedrig: Duplizieren überschreitet 100 Zeichen.
+- [ ] 2a8 niedrig: Widget-Start kann vor einer fertigen Messung beginnen (`domain/aussen.dart`).
+- [ ] 2a9 niedrig: Zeitumstellung mit Tageswechsel 02:15 bis 02:45: Minuten am falschen Tag; `messungBearbeiten` prüft das Ereignis nicht.
+
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
 - [x] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.
