@@ -48,6 +48,11 @@ Runde 3 ist behoben. Runde 4 ist zugleich die Schlussprüfung: frische Subagents
 ### Runde 4, Sicherheit Repo und Lieferkette (4g)
 Kein Befund. Prüfsummen, Nachbau von `drift_worker.js`, Actions, Historie, Screenshots, Android und iOS in Ordnung. Nicht prüfbar aus der Sandbox: Schwachstellen-Datenbanken (OSV, GitHub Advisories), GitHub-Einstellungen.
 
+### Runde 4, Fachlogik, Android und iOS (4a)
+Kein hoher oder mittlerer Befund, 800 Zufallsläufe ohne Fehler.
+- [ ] 4a1 niedrig: „Begonnen vor“ über den Tageswechsel hinweg lässt die Messung am falschen Tag (`stopp_dienst.dart`, `begonnenVor`).
+- [ ] 4a2 niedrig: Anfangs leere Kette wächst auch nach einer eingeschobenen Messung weiter, der Einschub erledigt dann einen Schritt (`_mitSchritten`).
+
 ## Befunde Runde 3
 
 ### Runde 3, PWA und Lieferkette (3c)
