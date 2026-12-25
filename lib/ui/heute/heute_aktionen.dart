@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
 import '../gemeinsam.dart';
+import '../ketten/ketten_screen.dart';
 import '../theme.dart';
+
+/// Noch nichts angelegt: Dann führt der große Button direkt zur ersten Messung.
+bool ersterStart(Datenbestand d) => d.ketten.isEmpty && d.messungen.isEmpty;
 
 /// Der große Button je nach Zustand.
 void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
@@ -14,7 +18,7 @@ void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
     case HeuteModus.laeuft:
       aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false);
     case HeuteModus.keineKette:
-      ketteFuerHeuteWaehlen(context, ref);
+      ersterStart(dienst.daten) ? einschieben(context, ref) : ketteFuerHeuteWaehlen(context, ref);
     case HeuteModus.erledigt:
       einschieben(context, ref);
   }
@@ -31,6 +35,7 @@ Future<void> ketteFuerHeuteWaehlen(BuildContext context, WidgetRef ref) async {
     titel: 'Kette für heute wählen',
     untertitel: 'Gilt nur für heute. Die Wochenregel bleibt unverändert.',
     wochenregelAnbieten: info.hatAusnahme,
+    neueKetteAnbieten: true,
     aktuell: dienst.daten.tageslaeufe[heute]?.ketteId,
   );
   if (wahl == null || !context.mounted) return;
@@ -40,6 +45,9 @@ Future<void> ketteFuerHeuteWaehlen(BuildContext context, WidgetRef ref) async {
           meldung: 'Kette für heute: ${dienst.daten.ketten[ketteId]?.name}');
     case KeineKetteGewaehlt():
       aktion(context, dienst, () => dienst.ketteFuerTageSetzen([heute], null), meldung: 'Heute keine Kette');
+    case NeueKetteGewaehlt():
+      // Nicht gleich für heute setzen: Der Tageslauf wäre ein Schnappschuss ohne Schritte.
+      await neueKetteAnlegen(context, ref);
     case WochenregelGewaehlt():
       aktion(context, dienst, () => dienst.wochenregelVerwenden([heute]), meldung: 'Wochenregel für heute');
   }
@@ -54,7 +62,7 @@ void ueberspringen(BuildContext context, WidgetRef ref) {
 
 Future<void> einschieben(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
-  final wahl = await ereignisSucheSheet(context, dienst.daten, titel: 'Einschieben');
+  final wahl = await ereignisSucheSheet(context, dienst.daten, titel: ersterStart(dienst.daten) ? 'Was willst du messen?' : 'Einschieben');
   if (wahl == null || !context.mounted) return;
   switch (wahl) {
     case EreignisBestehend(:final id):

@@ -15,9 +15,10 @@ private func farbe(_ hell: UInt32, _ dunkel: UInt32) -> Color {
   return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dunkel) : ui(hell) })
 }
 
-private let gruen = farbe(0x1E7A57, 0x3FBF8A)
-private let rot = farbe(0xC8442C, 0xF06A50)
-private let leise = farbe(0x5E6D66, 0x93A39B)
+private let gelb = farbe(0xFFC71F, 0xFFC71F)
+private let aufGelb = farbe(0x11151C, 0x11151C)
+private let rot = farbe(0xC92D1A, 0xFF6B52)
+private let leise = farbe(0x4E5966, 0xA3AEBA)
 
 // MARK: - Schnappschuss
 
@@ -141,9 +142,9 @@ struct StoppWidgetAnsicht: View {
       .buttonStyle(.borderedProminent).tint(rot)
     case "bereit":
       Button(intent: StoppAktion(aktion: "start", schrittPosition: s?.naechstesPosition, quelle: "widget")) {
-        Text("Start").bold()
+        Text("Start").bold().foregroundStyle(aufGelb)
       }
-      .buttonStyle(.borderedProminent).tint(gruen)
+      .buttonStyle(.borderedProminent).tint(gelb)
     case "erledigt":
       Link(destination: URL(string: "stoppapp://einschieben?homeWidget")!) {
         Text("+").bold().padding(.horizontal, 10).padding(.vertical, 4)

@@ -183,14 +183,14 @@ class KettenChip extends StatelessWidget {
       radius: gehaeuse(22),
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(color: warnung ? f.stop : f.ink, width: 2),
           borderRadius: gehaeuse(22),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (punkt != null) ...[KettenPunkt(punkt, groesse: 14), const SizedBox(width: 8)],
+          if (punkt != null) ...[KettenPunkt(punkt, groesse: 14), const SizedBox(width: 6)],
           Flexible(
             child: Text(
               name ?? 'Keine Kette',
@@ -222,6 +222,10 @@ class KeineKetteGewaehlt extends KettenWahl {
   const KeineKetteGewaehlt();
 }
 
+class NeueKetteGewaehlt extends KettenWahl {
+  const NeueKetteGewaehlt();
+}
+
 class WochenregelGewaehlt extends KettenWahl {
   const WochenregelGewaehlt();
 }
@@ -233,6 +237,7 @@ Future<KettenWahl?> kettenSheet(
   required String titel,
   String? untertitel,
   bool wochenregelAnbieten = false,
+  bool neueKetteAnbieten = false,
   int? aktuell,
   int? ausser,
 }) {
@@ -261,6 +266,12 @@ Future<KettenWahl?> kettenSheet(
                 title: const Text('Keine Kette'),
                 onTap: () => Navigator.pop(c, const KeineKetteGewaehlt()),
               ),
+              if (neueKetteAnbieten)
+                ListTile(
+                  leading: Icon(Icons.add, color: f.ink),
+                  title: const Text('Neue Kette anlegen', style: TextStyle(fontWeight: FontWeight.w700)),
+                  onTap: () => Navigator.pop(c, const NeueKetteGewaehlt()),
+                ),
               if (wochenregelAnbieten)
                 ListTile(
                   leading: Icon(Icons.event_repeat, color: f.muted),

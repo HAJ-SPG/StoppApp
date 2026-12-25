@@ -8,8 +8,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#EEF2EF",
-  "theme_color": "#EEF2EF",
+  "background_color": "#E4E9ED",
+  "theme_color": "#E4E9ED",
   "categories": ["productivity", "utilities"],
   "prefer_related_applications": false,
   "icons": [

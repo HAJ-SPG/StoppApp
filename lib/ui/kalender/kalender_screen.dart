@@ -77,6 +77,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
           meldung: '${tage.length} Tage: ${dienst.daten.ketten[ketteId]?.name}'),
       KeineKetteGewaehlt() => aktion(context, dienst, () => dienst.ketteFuerTageSetzen(tage, null),
           meldung: '${tage.length} Tage: Keine Kette'),
+      NeueKetteGewaehlt() => false,
       WochenregelGewaehlt() => aktion(context, dienst, () => dienst.wochenregelVerwenden(tage),
           meldung: '${tage.length} Tage: Wochenregel'),
     };

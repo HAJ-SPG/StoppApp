@@ -49,12 +49,13 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
   - Die laufende Messung mit Live-Zeit, danach die kommenden Schritte. Ein kommender Schritt lässt sich antippen und wird damit zum nächsten.
   - Unten eine Leiste mit dem runden Button und der benannten Aktion („Arbeit fahren starten“).
 - **Umschalten**: über einen Umschalter oben rechts neben dem Ketten-Chip, außerdem wechselt Hochwischen in Fokus zur Zeitleiste. Die App startet immer in Fokus. Ein Wechsel hält, bis man zurückschaltet oder die App neu startet.
-- **Kopf**: Datum und Ketten-Chip (Name der Tageskette, antippen = „Kette für heute wählen“). Hat heute eine Tagesausnahme, bietet das Sheet auch „Wochenregel verwenden“.
+- **Kopf**: Datum und Ketten-Chip (Name der Tageskette, antippen = „Kette für heute wählen“). Hat heute eine Tagesausnahme, bietet das Sheet auch „Wochenregel verwenden“. „Neue Kette anlegen“ öffnet den Editor.
 
 **Zustände des Buttons**
 
 | Zustand | Anzeige | Button |
 |---|---|---|
+| Noch gar nichts angelegt (erster Start) | „Miss, wie lange etwas dauert“ | „Erste Messung“ öffnet Einschieben, dazu „Neue Kette anlegen“ |
 | Keine Tageskette | „Heute ist keine Kette geplant“ | öffnet „Kette für heute wählen“. Gilt nur für heute und legt eine Tagesausnahme für heute an; die Wochenregel bleibt unverändert. |
 | Bereit | „Als Nächstes: X“ | startet X |
 | Läuft | „Läuft: X“ + Live-Zeit + „seit HH:MM“ | stoppt |
@@ -184,11 +185,11 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 
 ## 8. Aussehen
 
-- Gestaltung wie in den Prototypen:
-  - Grundfläche leicht grünstichig, Grün für Start/Bereit, Rot für Stopp/Läuft.
-  - Schriften: Bricolage Grotesque (Überschriften), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen und Zeiten).
-- **Dark Mode** folgt dem System. Die Farben stehen in den Prototypen unter `@media (prefers-color-scheme: dark)`.
-- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) mit je einer hellen Variante für „Wochenregel“ im Kalender. Werte aus dem Editor-Prototyp, Tokens `--k1`…`--k6`.
+- Leitmotiv **Maßband**, beschrieben in [`docs/design.md`](docs/design.md). Es ersetzt das Aussehen der Prototypen; deren Verhalten gilt weiter.
+  - Gelb für bereit und gemessen, Rot für läuft und Stopp, dazu immer Beschriftung und Form.
+  - Schriften: Bricolage Grotesque (Überschriften, Namen, große Zeiten), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen in Listen).
+- **Dark Mode** folgt dem System. Die Farben stehen in `lib/ui/theme.dart`.
+- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) mit je einer hellen Variante für „Wochenregel“ im Kalender.
 - Ereignisse haben in v1 keine Farben und keine Icons.
 
 ## 9. Datenmodell (drift / SQLite)

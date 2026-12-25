@@ -54,6 +54,8 @@ jobs:
       - name: Analyse
         run: flutter analyze
       - name: Tests
+        env:
+          TZ: Europe/Vienna # sonst liefen die Tests zur Zeitumstellung leer
         run: flutter test
 
   bauen:

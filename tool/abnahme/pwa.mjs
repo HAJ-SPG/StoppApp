@@ -46,7 +46,7 @@ let code = 0;
 try {
   await schritt('erster Start ohne Kette', async () => {
     await p.goto(server.url);
-    await da(p.getByText('Heute ist keine Kette geplant'));
+    await da(knopf(p, 'Erste Messung'));
   });
   await schritt('Service Worker aktiv, alle Dateien im Cache', async () => {
     await p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
@@ -71,7 +71,7 @@ try {
     assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
   });
   await schritt('Messung über Einschieben starten', async () => {
-    await knopf(p, 'Einschieben').click();
+    await knopf(p, 'Erste Messung').click();
     await da(p.getByRole('textbox'));
     await p.getByRole('textbox').click();
     await p.keyboard.type('Lesen');

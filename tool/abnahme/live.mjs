@@ -21,7 +21,7 @@ let code = 0;
 try {
   const antwort = await p.goto(adresse);
   assert.equal(antwort.status(), 200);
-  await da(knopf('Einschieben'));
+  await da(knopf('Erste Messung'));
   console.log('ok  lädt');
   await p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
   const cdp = await c.newCDPSession(p);
@@ -29,7 +29,7 @@ try {
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
   console.log('ok  installierbar');
-  await knopf('Einschieben').click();
+  await knopf('Erste Messung').click();
   await da(p.getByRole('textbox'));
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');

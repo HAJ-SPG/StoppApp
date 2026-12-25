@@ -36,6 +36,22 @@ class _KettenScreenState extends State<KettenScreen> {
       );
 }
 
+/// Legt eine Kette an und öffnet sie zum Füllen.
+Future<void> neueKetteAnlegen(BuildContext context, WidgetRef ref) async {
+  final dienst = ref.read(dienstProvider);
+  final erg = await ketteFormSheet(context);
+  if (erg == null || !context.mounted) return;
+  late int id;
+  final ok = aktion(context, dienst, () {
+    final (a, i) = dienst.ketteAnlegen(erg.$1, erg.$2);
+    id = i;
+    return a;
+  }, meldung: 'Kette angelegt');
+  if (ok && context.mounted) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: id)));
+  }
+}
+
 /// Sheet für Name und Farbe einer Kette. Liefert (Name, Farbe).
 Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neue Kette', String name = '', int farbe = 0}) {
   final ctrl = TextEditingController(text: name);
@@ -105,21 +121,6 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
 class _KettenTab extends ConsumerWidget {
   const _KettenTab();
 
-  Future<void> _neu(BuildContext context, WidgetRef ref) async {
-    final dienst = ref.read(dienstProvider);
-    final erg = await ketteFormSheet(context);
-    if (erg == null || !context.mounted) return;
-    late int id;
-    final ok = aktion(context, dienst, () {
-      final (a, i) = dienst.ketteAnlegen(erg.$1, erg.$2);
-      id = i;
-      return a;
-    }, meldung: 'Kette angelegt');
-    if (ok && context.mounted) {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: id)));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final daten = ref.watch(datenProvider);
@@ -157,7 +158,7 @@ class _KettenTab extends ConsumerWidget {
         const Divider(height: 9),
       ],
       const SizedBox(height: 8),
-      PlusKnopf('Neue Kette', onPressed: () => _neu(context, ref)),
+      PlusKnopf('Neue Kette', onPressed: () => neueKetteAnlegen(context, ref)),
     ]);
   }
 }

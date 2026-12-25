@@ -88,7 +88,7 @@ object Aussen {
                 v.setTextViewText(R.id.widget_oben, "Als Nächstes")
                 v.setTextViewText(R.id.widget_name, naechstes?.optString("ereignis") ?: "")
                 v.setTextViewText(R.id.widget_unten, fortschritt)
-                knopf(context, v, "Start", R.drawable.widget_knopf_start, R.color.widget_auf_farbe)
+                knopf(context, v, "Start", R.drawable.widget_knopf_start, R.color.widget_auf_start)
                 v.setOnClickPendingIntent(
                     R.id.widget_knopf,
                     AktionEmpfaenger.pendingIntent(context, "start", naechstes?.posOderNull(), "widget"),

@@ -30,6 +30,8 @@ class Tagesprotokoll extends ConsumerWidget {
             meldung: 'Kette: ${dienst.daten.ketten[ketteId]?.name}');
       case KeineKetteGewaehlt():
         aktion(context, dienst, () => dienst.ketteFuerTageSetzen([tag], null), meldung: 'Keine Kette');
+      case NeueKetteGewaehlt():
+        break;
       case WochenregelGewaehlt():
         aktion(context, dienst, () => dienst.wochenregelVerwenden([tag]), meldung: 'Wochenregel verwendet');
     }

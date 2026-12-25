@@ -44,9 +44,9 @@ const ok = (t) => console.log('ok ', t);
 let code = 0;
 try {
   await p.goto(server.url);
-  await da(p.getByRole('button', { name: 'Einschieben' }));
+  await da(p.getByRole('button', { name: 'Erste Messung' }));
   await p.evaluate(() => navigator.serviceWorker.ready);
-  await p.getByRole('button', { name: 'Einschieben' }).click();
+  await p.getByRole('button', { name: 'Erste Messung' }).click();
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');
   await p.getByText('als neues Ereignis anlegen').click();

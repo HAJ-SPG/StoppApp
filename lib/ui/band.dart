@@ -649,6 +649,8 @@ class _MessgeraetState extends State<Messgeraet> with TickerProviderStateMixin {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
+                    // Der Fokusring im Zifferblatt genügt, ein Schleier macht die Farbe matt.
+                    focusColor: Colors.transparent,
                     autofocus: widget.fokussiert,
                     onTap: widget.onTap,
                     onHighlightChanged: (an) => setState(() => _gedrueckt = an),

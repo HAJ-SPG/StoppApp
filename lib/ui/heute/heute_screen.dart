@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../band.dart';
 import '../einstellungen_screen.dart';
 import '../gemeinsam.dart';
+import '../ketten/ketten_screen.dart' show neueKetteAnlegen;
 import '../theme.dart';
 import 'heute_aktionen.dart';
 
@@ -133,7 +134,7 @@ class _Fokus extends ConsumerWidget {
     final (vorspann, name) = switch (z.modus) {
       HeuteModus.bereit => ('ALS NÄCHSTES', daten.ereignisName(z.naechstesEreignisId!)),
       HeuteModus.laeuft => ('LÄUFT', daten.ereignisName(z.laufend!.ereignisId)),
-      HeuteModus.keineKette => (null, 'Heute ist keine Kette geplant'),
+      HeuteModus.keineKette => (null, ersterStart(daten) ? 'Miss, wie lange etwas dauert' : 'Heute ist keine Kette geplant'),
       HeuteModus.erledigt => (null, 'Fertig für heute'),
     };
     return GestureDetector(
@@ -257,9 +258,11 @@ class _GrosserKnopf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final f = context.farben;
+    final erster = ersterStart(ref.watch(datenProvider));
     final art = switch (z.modus) {
       HeuteModus.bereit => GeraetArt.bereit,
       HeuteModus.laeuft => GeraetArt.laeuft,
+      HeuteModus.keineKette when erster => GeraetArt.bereit,
       _ => GeraetArt.ruht,
     };
     final (_, schrift) = geraetFarben(art, f);
@@ -282,6 +285,10 @@ class _GrosserKnopf extends ConsumerWidget {
           const SizedBox(height: 8),
           Text('Stopp', style: ueberschrift(34, breite: 78, farbe: schrift)),
         ]);
+      case HeuteModus.keineKette when erster:
+        semantik = 'Erste Messung';
+        inhalt = Text('Erste\nMessung',
+            textAlign: TextAlign.center, style: ueberschrift(40, breite: 76, farbe: schrift));
       case HeuteModus.keineKette:
         semantik = 'Kette wählen';
         inhalt = Text('Kette\nwählen',
@@ -318,6 +325,14 @@ class _Aktionen extends ConsumerWidget {
         child: OutlinedButton(
             onPressed: () => zeitKorrigieren(context, ref), child: const Text('Zeit korrigieren')),
       );
+    }
+    if (z.modus == HeuteModus.keineKette && ersterStart(ref.watch(datenProvider))) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Oder lege zuerst fest, was du an einem Tag der Reihe nach machst:',
+            style: TextStyle(color: context.farben.muted, fontSize: 15)),
+        const SizedBox(height: 10),
+        OutlinedButton(onPressed: () => neueKetteAnlegen(context, ref), child: const Text('Neue Kette anlegen')),
+      ]);
     }
     return Wrap(spacing: 8, runSpacing: 8, children: [
       if (z.naechster != null)
@@ -465,6 +480,7 @@ class _Leiste extends ConsumerWidget {
     final (knopf, art, titel) = switch (z.modus) {
       HeuteModus.bereit => ('Start', GeraetArt.bereit, '${daten.ereignisName(z.naechstesEreignisId!)} starten'),
       HeuteModus.laeuft => ('Stopp', GeraetArt.laeuft, '${daten.ereignisName(z.laufend!.ereignisId)} stoppen'),
+      HeuteModus.keineKette when ersterStart(daten) => ('Los', GeraetArt.bereit, 'Erste Messung'),
       HeuteModus.keineKette => ('Wählen', GeraetArt.ruht, 'Kette für heute wählen'),
       HeuteModus.erledigt => ('+', GeraetArt.ruht, 'Extra-Ereignis'),
     };
