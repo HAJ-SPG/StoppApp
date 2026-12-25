@@ -143,7 +143,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
         children: [
           Expanded(
             child: FocusTraversalGroup(child: LayoutBuilder(
-              builder: (context, c) => c.maxWidth >= 760
+              builder: (context, c) => zweispaltig(context, c.maxWidth)
                   ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
                           flex: 6,

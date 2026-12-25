@@ -44,6 +44,6 @@ Gelb trägt nie Text auf hellem Grund und grenzt sich dort immer mit einer dunkl
 
 ## Aufbau nach Breite
 
-- Schmal: Skala als Navigation unten.
+- Schmal: Skala als Navigation unten. Ab 680 px Platz für den Inhalt zwei Spalten: „Heute“ zeigt Knopf und Zeitleiste nebeneinander, der Kalender Raster und Protokoll.
 - Unterseiten (Einstellungen, Kette, Ereignis) öffnen sich über der ganzen Breite mit Zurück, ohne Skala.
-- Ab 840 px: Skala links. „Heute“ zeigt Knopf und Zeitleiste nebeneinander, der Kalender Raster und Protokoll.
+- Ab 840 px: Skala links.

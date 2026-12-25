@@ -106,16 +106,24 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
   }
 
   /// Ein Tipp im Widget öffnet die App an der passenden Stelle.
-  void _zielOeffnen(AussenZiel? ziel) {
+  Future<void> _zielOeffnen(AussenZiel? ziel) async {
     if (ziel == null || !mounted) return;
+    // Vom vorigen Tipp noch offen: ersetzen statt stapeln.
+    if (_zielOffen > 0) Navigator.of(context).popUntil((r) => r.isFirst);
     setState(() => _tab = 0);
-    switch (ziel) {
-      case AussenZiel.ketteWaehlen:
-        ketteFuerHeuteWaehlen(context, ref);
-      case AussenZiel.einschieben:
-        einschieben(context, ref);
+    _zielOffen++;
+    try {
+      await switch (ziel) {
+        AussenZiel.ketteWaehlen => ketteFuerHeuteWaehlen(context, ref),
+        AussenZiel.einschieben => einschieben(context, ref),
+      };
+    } finally {
+      _zielOffen--;
     }
   }
+
+  /// So viele Abläufe aus dem Widget sind gerade offen.
+  int _zielOffen = 0;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

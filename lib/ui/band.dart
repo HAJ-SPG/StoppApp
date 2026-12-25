@@ -404,6 +404,11 @@ double schmalerRand(double breite) => breite < 380 ? 12 : 20;
 /// Abstand zwischen sieben Feldern nebeneinander, ohne 48 px zu unterschreiten.
 double wochenAbstand(double breite) => (breite / 7 - 48).clamp(0, 4);
 
+/// Ob bei dieser Breite des Inhalts zwei Spalten nebeneinander stehen. Muss auch
+/// neben der seitlichen Navigation passen, sonst fiele der Aufbau ab [breitAb]
+/// zurück. Im Querformat am Handy bekommt der Knopf den Platz.
+bool zweispaltig(BuildContext context, double breite) => breite >= (context.flach ? 760 : 680);
+
 /// Rollende Seite mit lesbarer Breite auf großen Fenstern.
 class SeitenListe extends StatelessWidget {
   const SeitenListe({super.key, this.kopf = const [], required this.inhalt, this.breite = 760});

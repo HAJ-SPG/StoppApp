@@ -1,6 +1,15 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
+// Linux ohne Spracheinstellung meldet z. B. „en-US@posix“. Daran scheitert Flutter
+// beim Start. Die App ist ohnehin immer deutsch.
+try {
+  Intl.getCanonicalLocales([navigator.language, ...navigator.languages]);
+} catch (_) {
+  Object.defineProperty(navigator, 'language', { value: 'de-AT' });
+  Object.defineProperty(navigator, 'languages', { value: ['de-AT'] });
+}
+
 // Bricht das Laden ab, bliebe sonst nur das Symbol stehen.
 function gescheitert() {
   const huelle = document.getElementById('start');

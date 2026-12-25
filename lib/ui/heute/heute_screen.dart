@@ -24,7 +24,7 @@ class HeuteScreen extends ConsumerWidget {
       bottom: false,
       child: LayoutBuilder(builder: (context, c) {
         // Auf breiten Fenstern haben beide Ansichten nebeneinander Platz.
-        final beide = c.maxWidth >= 760;
+        final beide = zweispaltig(context, c.maxWidth);
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: EdgeInsets.fromLTRB(beide ? 32 : 20, beide ? 20 : 8, beide ? 24 : 8, 0),

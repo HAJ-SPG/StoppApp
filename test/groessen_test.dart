@@ -57,6 +57,16 @@ void main() {
     });
   }
 
+  for (final breite in [700.0, 760.0, 839.0, 840.0, 900.0]) {
+    testWidgets('Knopf und Zeitleiste nebeneinander bei ${breite.round()} px Breite', (t) async {
+      await starteApp(t, Size(breite, 900));
+      expect(find.byTooltip('Zeitleiste'), findsNothing);
+      expect(find.text('Zeitleiste'), findsOneWidget);
+      await tippe(t, find.text('Kalender'));
+      expect(t.takeException(), isNull);
+    });
+  }
+
   testWidgets('Querformat: Der Startknopf ist ganz zu sehen', (t) async {
     final d = await starteApp(t, const Size(740, 360));
     expect(t.getRect(find.text('Start')).bottom, lessThan(290));

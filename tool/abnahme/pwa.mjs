@@ -203,9 +203,21 @@ try {
         await q.close();
       }
     }),
+    schritt('unbrauchbare Sprachangabe des Browsers', async () => {
+      const k = await browser.newContext({ serviceWorkers: 'block' });
+      const s = await k.newPage();
+      await s.addInitScript(() => {
+        for (const [n, value] of [['language', 'en-US@posix'], ['languages', ['en-US@posix']]]) {
+          Object.defineProperty(navigator, n, { value, configurable: true });
+        }
+      });
+      await s.goto(server.url);
+      await da(knopf(s, 'Erste Messung'));
+      await k.close();
+    }),
     ...['main.dart.js', 'canvaskit.wasm'].map((datei) =>
       schritt(`abgebrochenes erstes Laden (${datei}): Meldung, „Neu laden“ hilft`, async () => {
-        const k = await browser.newContext({ serviceWorkers: 'block' });
+        const k = await browser.newContext({ serviceWorkers: 'block', locale: 'de-AT' });
         const s = await k.newPage();
         const verlauf = [];
         s.on('console', (m) => verlauf.push(m.text().slice(0, 200)));

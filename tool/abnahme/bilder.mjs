@@ -52,7 +52,7 @@ async function arbeiter() {
     const [g, farbe, name] = a;
     const [width, height] = g.split('x').map(Number);
     // Auf breiten Fenstern steht die Zeitleiste immer daneben, ohne Umschalter.
-    if (name === 'zeitleiste' && width >= 760) continue;
+    if (name === 'zeitleiste' && width >= 680) continue;
     const c = await browser.newContext({
       viewport: { width, height }, deviceScaleFactor: Number(faktor), locale: 'de-AT', timezoneId: 'Europe/Vienna',
       colorScheme: farbe === 'dunkel' ? 'dark' : 'light', serviceWorkers: 'block',

@@ -27,7 +27,7 @@ Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt 
 
 ## 2. Navigation
 
-Unten eine Tab-Leiste mit vier Tabs:
+Unten eine Tab-Leiste mit vier Tabs, auf breiten Fenstern (ab 840 px) links:
 
 1. **Heute**: der Haupt-Screen, Start-Tab
 2. **Kalender**: Kalender und Tagesprotokoll
@@ -38,10 +38,10 @@ Unten eine Tab-Leiste mit vier Tabs:
 
 ## 3. Heute (Haupt-Screen)
 
-Zwei umschaltbare Ansichten mit denselben Funktionen:
+Zwei umschaltbare Ansichten mit denselben Funktionen, auf breiten Fenstern nebeneinander und ohne Umschalter:
 
 - **Fokus** (Standard): Oben steht „Als Nächstes“ bzw. „Läuft“, groß der Name des Ereignisses, darunter ein großer runder Button.
-  - Unter dem Button: Fortschrittspunkte der Kette und „x von n erledigt · Danach: …“.
+  - Darüber: die Kette als Band, ein Stück je Schritt, und „x von n erledigt · Danach: …“.
   - Im Leerlauf drei Textknöpfe: **Überspringen**, **Einschieben**, **Nächstes wählen**.
   - Während eine Messung läuft: **Zeit korrigieren**.
 - **Zeitleiste**: chronologische Liste des Tages.

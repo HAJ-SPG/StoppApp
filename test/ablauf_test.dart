@@ -268,4 +268,27 @@ void main() {
     expect(find.text('Einstellungen', skipOffstage: false), findsNothing);
     await t.pumpAndSettle(const Duration(seconds: 2));
   });
+
+  testWidgets('zwei Tipps auf „+“ im Widget stapeln keine Sheets', (t) async {
+    late MockStreamHandlerEventSink tipps;
+    final boten = t.binding.defaultBinaryMessenger;
+    const kanal = EventChannel('home_widget/updates');
+    const methoden = MethodChannel('home_widget');
+    boten.setMockMethodCallHandler(methoden, (_) async => null);
+    boten.setMockStreamHandler(kanal, MockStreamHandler.inline(onListen: (_, s) {
+      tipps = s;
+    }));
+    addTearDown(() {
+      boten.setMockMethodCallHandler(methoden, null);
+      boten.setMockStreamHandler(kanal, null);
+    });
+    await starteApp(t);
+    await t.pumpAndSettle();
+    tipps.success('stoppapp://einschieben');
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    tipps.success('stoppapp://einschieben');
+    await t.pumpAndSettle();
+    expect(find.byType(TextField, skipOffstage: false), findsOneWidget);
+  });
 }
