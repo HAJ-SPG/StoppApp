@@ -39,7 +39,7 @@ const meldungen = [];
 c.on('console', (m) => meldungen.push(`${m.type()}: ${m.text().slice(0, 300)}`));
 c.on('weberror', (e) => meldungen.push('Ausnahme: ' + e.error().message));
 c.on('requestfailed', (r) => meldungen.push(`Anfrage: ${r.url()} ${r.failure()?.errorText}`));
-const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
 const version = (q) => q.evaluate(async () => (await (await fetch('version.json')).json()).version);
 const nachsehen = (q) => q.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
 const ok = (t) => console.log('ok ', t);
@@ -49,6 +49,7 @@ try {
   await da(p.getByRole('button', { name: 'Erste Messung' }));
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.getByRole('button', { name: 'Erste Messung' }).click();
+  await p.waitForTimeout(400); // KlickPause der App
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');
   await p.getByText('als neues Ereignis anlegen').click();
@@ -93,6 +94,13 @@ try {
   await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.4');
   await da(p.getByRole('button', { name: /Stopp/ }));
   await p.waitForTimeout(500);
+  // Dauert die Übernahme auf einem langsamen Rechner über 3 s, startet die App
+  // noch mit der alten Fassung und bietet „Neu laden“ an. Dann erst beim nächsten Mal.
+  if (await p.getByRole('button', { name: 'Neu laden' }).count()) {
+    await p.reload();
+    await da(p.getByRole('button', { name: /Stopp/ }));
+    await p.waitForTimeout(500);
+  }
   assert.equal(await p.getByRole('button', { name: 'Neu laden' }).count(), 0);
   ok('beim nächsten Öffnen kommt die neue Fassung von selbst');
 

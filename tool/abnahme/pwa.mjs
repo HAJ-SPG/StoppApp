@@ -34,6 +34,12 @@ function beobachten(p) {
 }
 const knopf = (p, name) => p.getByRole('button', { name });
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
+// Kurz nach einem Sheet oder Seitenwechsel nimmt die App keine Klicks an (KlickPause).
+async function klick(l) {
+  await da(l);
+  await new Promise((f) => setTimeout(f, 400));
+  await l.click();
+}
 /// Hält den gemeinsamen Datenbank-Worker an, als rechnete er so lange.
 async function workerAnhalten(kontext, ms) {
   const cdp = await kontext.newCDPSession(kontext.pages()[0]);
@@ -88,17 +94,17 @@ try {
     assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
   });
   await schritt('Messung über Einschieben starten', async () => {
-    await knopf(p, 'Erste Messung').click();
+    await klick(knopf(p, 'Erste Messung'));
     await da(p.getByRole('textbox'));
-    await p.getByRole('textbox').click();
+    await klick(p.getByRole('textbox'));
     await p.keyboard.type('Lesen 🥣☕✈');
-    await p.getByText('als neues Ereignis anlegen').click();
+    await klick(p.getByText('als neues Ereignis anlegen'));
     await da(knopf(p, /Stopp/));
   });
   await schritt('Hinweis fängt Tipps ab und verschwindet nach etwa 5 s', async () => {
-    await knopf(p, 'Zeitleiste').click();
-    await knopf(p, 'Zeit korrigieren').click();
-    await p.getByRole('button', { name: '5 Min', exact: true }).last().click();
+    await klick(knopf(p, 'Zeitleiste'));
+    await klick(knopf(p, 'Zeit korrigieren'));
+    await klick(p.getByRole('button', { name: '5 Min', exact: true }).last());
     const hinweis = p.getByText('Start korrigiert');
     await da(hinweis);
     const seit = Date.now();
@@ -109,7 +115,7 @@ try {
     await da(knopf(p, /stoppen/));
     await hinweis.first().waitFor({ state: 'detached', timeout: 9000 });
     assert.ok(Date.now() - seit < 8000, 'Hinweis bleibt zu lange');
-    await knopf(p, 'Fokus').click();
+    await klick(knopf(p, 'Fokus'));
   });
   await schritt('neu laden: läuft noch', async () => {
     await p.reload();
@@ -120,18 +126,18 @@ try {
     const q = await c.newPage();
     await q.goto(server.url);
     await da(q.getByText('Schon woanders offen'));
-    await knopf(q, 'Hier weitermachen').click();
+    await klick(knopf(q, 'Hier weitermachen'));
     await da(knopf(q, /Stopp/));
     await da(p.getByText('Schon woanders offen'));
     await q.close();
     await da(knopf(p, /Stopp/)); // rückt von selbst nach
   });
   await schritt('stoppen, neu laden, noch da', async () => {
-    await knopf(p, /Stopp/).click();
+    await klick(knopf(p, /Stopp/));
     await da(p.getByRole('button', { name: 'Nächste Messung' }));
     await p.reload();
     await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
+    await klick(p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first());
     await da(p.getByText(/Lesen/));
   });
   await schritt('Browser-Neustart: Daten noch da', async () => {
@@ -140,7 +146,7 @@ try {
     p = c.pages()[0] ?? await c.newPage();
     await p.goto(server.url);
     await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
+    await klick(p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first());
     await da(p.getByText(/Lesen/));
   });
   // Eigene Profile, deshalb gleichzeitig.
@@ -167,26 +173,26 @@ try {
       try {
         const eins = q.pages()[0] ?? await q.newPage();
         await eins.goto(server.url);
-        await knopf(eins, 'Erste Messung').click();
+        await klick(knopf(eins, 'Erste Messung'));
         await da(eins.getByRole('textbox'));
-        await eins.getByRole('textbox').click();
+        await klick(eins.getByRole('textbox'));
         await eins.keyboard.type('Lesen');
-        await eins.getByText('als neues Ereignis anlegen').click();
+        await klick(eins.getByText('als neues Ereignis anlegen'));
         await da(knopf(eins, /Stopp/));
         await eins.waitForTimeout(1000);
         await workerAnhalten(q, 10000);
-        await knopf(eins, /Stopp/).click(); // wartet jetzt im Worker
+        await klick(knopf(eins, /Stopp/)); // wartet jetzt im Worker
         const zwei = await q.newPage();
         await zwei.goto(server.url);
         await da(zwei.getByText('Schon woanders offen'));
-        await knopf(zwei, 'Hier weitermachen').click();
+        await klick(knopf(zwei, 'Hier weitermachen'));
         // Der alte Tab sagt, dass seine letzte Änderung vielleicht fehlt. Alles
         // Gespeicherte ist da, und es bleibt bei einem einzigen Worker.
         await da(eins.getByText(/vielleicht nicht gespeichert/));
         await da(knopf(zwei, /Stopp|Nächste Messung/));
         assert.equal(await zwei.evaluate(async () => (await navigator.locks.query()).held
           .filter((l) => l.name.startsWith('stoppapp-worker:')).length), 1, 'Datenbank-Worker');
-        if (await knopf(zwei, /Stopp/).count()) await knopf(zwei, /Stopp/).first().click();
+        if (await knopf(zwei, /Stopp/).count()) await klick(knopf(zwei, /Stopp/).first());
         await da(knopf(zwei, 'Nächste Messung'));
         await zwei.waitForTimeout(500);
         await eins.close();
@@ -205,7 +211,7 @@ try {
         await s.goto(server.url);
         await da(knopf(s, 'Neu laden'));
         await s.unroute('**/' + datei);
-        await knopf(s, 'Neu laden').click();
+        await klick(knopf(s, 'Neu laden'));
         await da(knopf(s, 'Erste Messung'));
         await k.close();
       })),

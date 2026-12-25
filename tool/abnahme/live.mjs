@@ -45,6 +45,7 @@ try {
   console.log('ok  installierbar');
   await knopf('Erste Messung').click();
   await da(p.getByRole('textbox'));
+  await p.waitForTimeout(400); // KlickPause der App
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');
   await p.getByText('als neues Ereignis anlegen').click();
