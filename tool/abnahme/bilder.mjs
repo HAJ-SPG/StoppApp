@@ -63,7 +63,8 @@ async function arbeiter() {
       await p.goto(`${server.url}?zustand=${zustand}`);
       await p.getByRole('tab', { name: /Kalender/ }).or(p.getByRole('button', { name: /Kalender/ })).first().waitFor();
       for (const s of schritte) { await s(p); await p.waitForTimeout(450); }
-      await p.waitForTimeout(500);
+      await p.mouse.move(0, 0); // sonst stehen Tooltips im Bild
+      await p.waitForTimeout(700);
       await p.screenshot({ path: path.join(ziel, `${name}_${g}_${farbe}.png`) });
     } catch (e) {
       schlecht++;

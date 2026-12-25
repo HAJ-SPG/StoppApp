@@ -7,17 +7,8 @@ LAUF AKTIV SEIT 2026-12-25T02:37Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Phase 2: Umsetzung der Richtung „Maßband“ (`docs/design.md`): zuerst `theme.dart`, `ui/band.dart`, Navigation, Heute, danach Kalender, Statistik, Ketten, Einstellungen, Icon.
-
-## Übergabe vom Lauf 02:20 UTC (beendet um 02:40 UTC)
-Der Lauf von 02:20 hatte seine Sperrzeile versehentlich geleert, deshalb liefen kurz zwei Läufe. Er hat aufgehört, der Lauf ab 02:37 arbeitet allein weiter.
-- **Redesign nicht neu anfangen:** Es liegt halbfertig auf `claude/pwa-redesign` (abgezweigt von `056bc5d`). Nach Phase 1b mit `git merge origin/claude/pwa-redesign` übernehmen.
-  - Umgestellt, aber noch nie angesehen und ohne Testlauf: `theme.dart`, `ui/band.dart`, Navigation, Heute, Kalender, Protokoll, Messungs-Sheet, Ketten, Einstellungen.
-  - **Baut noch nicht:** `lib/ui/statistik/` nutzt alte Farbnamen (`go`, `goSoft`, 10 Fehler), dazu ein Typfehler in `band.dart` (`math.max` in `BandLaenge`).
-  - Danach offen: Widget-Tests an neue Texte anpassen, `StatistikScreen` umbauen, Icon, Manifest- und `index.html`-Farben, SPEC Abschnitt 8, Screenshots prüfen.
-  - Für die vier Befunde unten steht dort schon Code (`uhrzeitBearbeiten`, `uhrzeiten`, `messung_sheet.dart`), die Tests dazu fehlen.
-- **CI „Web“ ist rot:** `playwright@1.56.1` kennt ubuntu-26.04 nicht („does not support chromium on ubuntu26.04-x64“). Neuere Playwright-Version oder `runs-on: ubuntu-24.04`. Die Abnahme lief in der CI also noch nie, nur lokal (grün). Android und iOS sind auf `e062fac` grün.
-- `docs/pwa.md`, ADR 0003 und `web.yml` sagen noch, dass nichts veröffentlicht wird. Das ist durch Phase 1b überholt.
+Phase 1b: erste Veröffentlichung läuft über `pages.yml`. Sobald der Job „live“ grün ist: `README.md` und die vier Bilder (`heute`, `laeuft`, `kalender`, `statistik`) auf `main` pushen.
+Danach Phase 2: `git merge origin/claude/pwa-redesign` (halbfertiges Redesign „Maßband“, `docs/design.md`). Offen darin: `lib/ui/statistik/` auf neue Farbnamen umstellen, Typfehler in `band.dart` (`math.max` in `BandLaenge`), Widget-Tests an neue Texte anpassen, Icon, Manifest- und `index.html`-Farben, SPEC Abschnitt 8, Bilder ansehen.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -33,7 +24,7 @@ Der Lauf von 02:20 hatte seine Sperrzeile versehentlich geleert, deshalb liefen 
 ## Phase 1b: Veröffentlichen und README
 - [ ] `.github/workflows/pages.yml`, erste Veröffentlichung
 - [ ] Veröffentlichte Adresse geprüft
-- [ ] README.md auf `claude/pwa`
+- [x] README.md auf `claude/pwa` (Bilder noch mit altem Aussehen)
 - [ ] README.md und `docs/screenshots/` auf `main`
 - [ ] README und Screenshots nach dem Redesign auf beiden Branches aktualisiert
 
@@ -57,6 +48,8 @@ Der Lauf von 02:20 hatte seine Sperrzeile versehentlich geleert, deshalb liefen 
 - [ ] Messung über den Tageswechsel hinaus (03:50–04:10): Der Stopp wird beim Bearbeiten auf den falschen Kalendertag gelegt.
 - [ ] Statistik „Uhrzeit“: Am Tag der Zeitumstellung um 1 h verschoben, wenn der Tageswechsel vor der Umstellung liegt (`uhrzeiten`).
 
+- [ ] Erster Start ohne Ketten: „Kette wählen“ öffnet ein Sheet, das nur „Keine Kette“ bietet (Sackgasse). Dort „Neue Kette“ anbieten.
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
@@ -66,4 +59,6 @@ Der Lauf von 02:20 hatte seine Sperrzeile versehentlich geleert, deshalb liefen 
 - `flutter create` ändert `pubspec.lock`, `.metadata` und `analysis_options.yaml`: zurücksetzen.
 - Playwright ist global installiert: `export NODE_PATH=$(npm root -g)`.
 - GitHub-Release-Dateien lassen sich direkt laden, die Release-Seiten (HTML) sind gesperrt.
+- `https://haj-spg.github.io` ist aus der Sandbox gesperrt. Der Job „live“ in `pages.yml` prüft die veröffentlichte Adresse mit einem echten Browser (`tool/abnahme/live.mjs`).
+- Bilder mit Beispieldaten: `tool/abnahme/bilder.mjs` (Aufruf steht oben in der Datei), etwa 20 s für alle Szenen.
 - CI-Stand: `gh api repos/HAJ-SPG/StoppApp/commits/<sha>/check-runs`.
