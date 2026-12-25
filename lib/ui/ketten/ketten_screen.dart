@@ -3,28 +3,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
 import 'kette_detail_screen.dart';
 
-class KettenScreen extends StatelessWidget {
+class KettenScreen extends StatefulWidget {
   const KettenScreen({super.key});
+  @override
+  State<KettenScreen> createState() => _KettenScreenState();
+}
+
+class _KettenScreenState extends State<KettenScreen> {
+  bool _ereignisse = false;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: SafeArea(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Ketten', style: ueberschrift(26, gewicht: FontWeight.w800)),
-              ),
+  Widget build(BuildContext context) => SafeArea(
+        bottom: false,
+        child: SeitenListe(
+          kopf: [
+            const SeitenTitel('Ketten'),
+            const SizedBox(height: 14),
+            BandWahl(
+              werte: const [(false, 'Ketten'), (true, 'Ereignisse')],
+              gewaehlt: _ereignisse,
+              onWahl: (v) => setState(() => _ereignisse = v),
             ),
-            const TabBar(tabs: [Tab(text: 'Ketten'), Tab(text: 'Ereignisse')]),
-            const Expanded(child: TabBarView(children: [_KettenTab(), _EreignisseTab()])),
-          ]),
+            const SizedBox(height: 18),
+          ],
+          inhalt: _ereignisse ? const _EreignisseTab() : const _KettenTab(),
         ),
       );
 }
@@ -42,7 +49,7 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
         return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
           child: SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: ListView(shrinkWrap: true, children: [
               SheetTitel(titel),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -60,18 +67,21 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
                   for (var i = 0; i < 6; i++)
                     Tooltip(
                       message: kettenFarbNamen[i],
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() => gewaehlt = i),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: f.kette(i),
-                            shape: BoxShape.circle,
-                            border: gewaehlt == i ? Border.all(color: f.ink, width: 3) : null,
-                          ),
-                          child: gewaehlt == i ? Icon(Icons.check, color: f.onSolid) : null,
+                      excludeFromSemantics: true,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        foregroundDecoration: BoxDecoration(
+                          borderRadius: gehaeuse(24),
+                          border: gewaehlt == i ? Border.all(color: f.ink, width: 4) : null,
+                        ),
+                        child: Druckflaeche(
+                          farbe: f.kette(i),
+                          radius: gehaeuse(24),
+                          gewaehlt: gewaehlt == i,
+                          semantik: kettenFarbNamen[i],
+                          onTap: () => setState(() => gewaehlt = i),
+                          child: gewaehlt == i ? Icon(Icons.check, color: f.aufKette) : const SizedBox.expand(),
                         ),
                       ),
                     ),
@@ -114,58 +124,41 @@ class _KettenTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final daten = ref.watch(datenProvider);
     final f = context.farben;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        for (final k in daten.kettenSortiert) ...[
-          Card(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: k.id))),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 6,
-                    height: 54,
-                    decoration: BoxDecoration(color: f.kette(k.farbe), borderRadius: BorderRadius.circular(3)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Expanded(child: Text(k.name, style: ueberschrift(18))),
-                        Text('${k.schritte.length} Schritte', style: TextStyle(color: f.muted, fontSize: 13)),
-                      ]),
-                      const SizedBox(height: 2),
-                      Text(kettenVerwendung(daten, k.id), style: TextStyle(color: f.muted, fontSize: 13)),
-                      const SizedBox(height: 4),
-                      Text(
-                        k.schritte.isEmpty ? 'Noch keine Schritte' : k.schritte.map(daten.ereignisName).join(' → '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ]),
-                  ),
-                ]),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (daten.ketten.isEmpty)
+        const LeerHinweis('Noch keine Kette. Eine Kette ist die Reihe von Ereignissen, die du an einem Tag nacheinander misst.'),
+      for (final k in daten.kettenSortiert) ...[
+        Druckflaeche(
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: k.id))),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(k.name, style: ueberschrift(30, breite: 78)),
+              const SizedBox(height: 4),
+              Text('${schritteText(k.schritte.length)} · ${kettenVerwendung(daten, k.id)}',
+                  style: TextStyle(color: f.muted, fontSize: 15)),
+              const SizedBox(height: 10),
+              BandReihe(
+                k.schritte.isEmpty ? const [BandArt.offen] : [for (final _ in k.schritte) BandArt.gemessen],
+                farbe: f.kette(k.farbe),
+                hoehe: 30,
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: f.go),
-            onPressed: () => _neu(context, ref),
-            icon: const Icon(Icons.add),
-            label: const Text('Neue Kette'),
+              const SizedBox(height: 8),
+              Text(
+                k.schritte.isEmpty ? 'Noch keine Schritte' : k.schritte.map(daten.ereignisName).join(' – '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15),
+              ),
+            ]),
           ),
         ),
+        const Divider(height: 9),
       ],
-    );
+      const SizedBox(height: 8),
+      PlusKnopf('Neue Kette', onPressed: () => _neu(context, ref)),
+    ]);
   }
 }
 
@@ -230,50 +223,57 @@ class _EreignisseTab extends ConsumerWidget {
     final daten = ref.watch(datenProvider);
     final f = context.farben;
     final archiviert = daten.archivierteEreignisse;
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        for (final e in daten.aktiveEreignisse)
-          ListTile(
-            title: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(ereignisVerwendung(daten, e.id)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _bearbeiten(context, ref, e),
-          ),
-        if (daten.aktiveEreignisse.isEmpty) const LeerHinweis('Noch keine Ereignisse.'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: f.go),
-              onPressed: () => _neu(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('Neues Ereignis'),
-            ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (daten.aktiveEreignisse.isEmpty)
+        const LeerHinweis('Noch keine Ereignisse. Ein Ereignis ist alles, was du messen willst, z. B. „Zähneputzen“.'),
+      for (final e in daten.aktiveEreignisse) ...[
+        Druckflaeche(
+          onTap: () => _bearbeiten(context, ref, e),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.name, style: ueberschrift(21, breite: 88)),
+                  const SizedBox(height: 3),
+                  Text(ereignisVerwendung(daten, e.id), style: TextStyle(color: f.muted, fontSize: 14)),
+                ]),
+              ),
+              Icon(Icons.more_horiz, color: f.muted),
+            ]),
           ),
         ),
-        if (archiviert.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text('ARCHIVIERT',
-                style: TextStyle(letterSpacing: 1.4, fontSize: 12, fontWeight: FontWeight.w700, color: f.muted)),
-          ),
-          for (final e in archiviert)
-            ListTile(
-              title: Text(e.name, style: TextStyle(color: f.muted)),
-              subtitle: Text(ereignisVerwendung(daten, e.id)),
-              trailing: TextButton(
-                onPressed: () {
-                  final dienst = ref.read(dienstProvider);
-                  aktion(context, dienst, () => dienst.ereignisWiederherstellen(e.id),
-                      meldung: '„${e.name}“ wiederhergestellt');
-                },
-                child: const Text('Wiederherstellen'),
-              ),
-            ),
-        ],
+        const Divider(),
       ],
-    );
+      const SizedBox(height: 8),
+      PlusKnopf('Neues Ereignis', onPressed: () => _neu(context, ref)),
+      if (archiviert.isNotEmpty) ...[
+        const SizedBox(height: 28),
+        const AbschnittTitel('Archiviert'),
+        const SizedBox(height: 6),
+        for (final e in archiviert)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.name, style: ueberschrift(19, breite: 88, gewicht: FontWeight.w600, farbe: f.muted)),
+                  Text(ereignisVerwendung(daten, e.id), style: TextStyle(color: f.muted, fontSize: 14)),
+                ]),
+                OutlinedButton(
+                  onPressed: () {
+                    final dienst = ref.read(dienstProvider);
+                    aktion(context, dienst, () => dienst.ereignisWiederherstellen(e.id),
+                        meldung: '„${e.name}“ wiederhergestellt');
+                  },
+                  child: const Text('Wiederherstellen'),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ]);
   }
 }

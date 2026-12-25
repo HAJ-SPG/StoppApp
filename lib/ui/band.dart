@@ -183,7 +183,7 @@ class BandZeile extends StatelessWidget {
     final f = context.farben;
     final minuten = (dauer?.inSeconds ?? 0) / 60;
     // Wurzel statt linear, damit eine lange Messung nicht den Schirm füllt.
-    final hoehe = 56 + math.min(88, 9 * math.sqrt(math.max(0, minuten - 4)));
+    final hoehe = 56 + math.min(88.0, 9 * math.sqrt(math.max(0.0, minuten - 4)));
     return Druckflaeche(
       onTap: onTap,
       semantik: semantik,
@@ -304,6 +304,28 @@ class SeitenTitel extends StatelessWidget {
         const SizedBox(height: 10),
         const Skala(),
       ]);
+}
+
+/// Rollende Seite mit lesbarer Breite auf großen Fenstern.
+class SeitenListe extends StatelessWidget {
+  const SeitenListe({super.key, this.kopf = const [], required this.inhalt});
+  final List<Widget> kopf;
+  final Widget inhalt;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final breit = c.maxWidth >= 760;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(breit ? 32 : 20, breit ? 20 : 8, breit ? 32 : 20, 24),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...kopf, inhalt]),
+            ),
+          ),
+        );
+      });
 }
 
 /// Kleine Überschrift über einem Abschnitt.

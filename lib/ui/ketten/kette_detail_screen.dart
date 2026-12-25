@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
 import 'ketten_screen.dart';
@@ -64,7 +65,7 @@ class KetteDetailScreen extends ConsumerWidget {
     final k = daten.ketten[ketteId];
     final f = context.farben;
     if (k == null) {
-      return Scaffold(appBar: AppBar(), body: const LeerHinweis('Diese Kette gibt es nicht mehr.'));
+      return Scaffold(appBar: AppBar(), body: const Padding(padding: EdgeInsets.all(20), child: LeerHinweis('Diese Kette gibt es nicht mehr.')));
     }
     final heute = dienst.laeuftHeute(k.id);
     final haeufigkeit = <int, int>{};
@@ -75,6 +76,7 @@ class KetteDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         actions: [
           PopupMenuButton<String>(
+            tooltip: 'Mehr',
             icon: const Icon(Icons.more_horiz),
             onSelected: (v) {
               switch (v) {
@@ -103,86 +105,143 @@ class KetteDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _nameFarbe(context, ref, k),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                KettenPunkt(k.farbe, groesse: 22),
-                const SizedBox(width: 12),
-                Expanded(child: Text(k.name, style: ueberschrift(28, gewicht: FontWeight.w800))),
-                Icon(Icons.edit_outlined, color: f.muted, size: 20),
-              ]),
-            ),
-          ),
-          Text('Gilt: ${kettenVerwendung(daten, k.id)}', style: TextStyle(color: f.muted)),
-          if (heute != null)
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: f.warnSoft, borderRadius: BorderRadius.circular(12)),
-              child: Text(
-                'Heute läuft diese Kette (${heute.$1} von ${heute.$2} erledigt). Änderungen gelten ab morgen.',
-                style: TextStyle(color: f.warn, fontWeight: FontWeight.w700),
+      body: SafeArea(
+        top: false,
+        child: SeitenListe(
+          inhalt: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Druckflaeche(
+              radius: gehaeuse(16),
+              onTap: () => _nameFarbe(context, ref, k),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  KettenPunkt(k.farbe, groesse: 34),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(k.name, style: ueberschrift(40, breite: 76))),
+                  const SizedBox(width: 8),
+                  Icon(Icons.edit_outlined, color: f.ink, semanticLabel: 'Name und Farbe ändern'),
+                ]),
               ),
             ),
-          const SizedBox(height: 16),
-          if (k.schritte.isEmpty) const LeerHinweis('Die Kette ist noch leer.'),
-          ReorderableListView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            onReorderItem: (von, ziel) {
-              if (ziel == von) return;
-              aktion(context, dienst, () => dienst.schrittVerschieben(k.id, von, ziel), meldung: 'Umsortiert');
-            },
-            children: [
-              for (var i = 0; i < k.schritte.length; i++)
-                Container(
-                  key: ValueKey('schritt-$i-${k.schritte[i]}'),
-                  margin: const EdgeInsets.only(bottom: 6),
-                  decoration: BoxDecoration(
-                    color: f.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: f.line),
+            Text('Gilt: ${kettenVerwendung(daten, k.id)}', style: TextStyle(color: f.muted, fontSize: 15)),
+            const SizedBox(height: 12),
+            const Skala(),
+            if (heute != null)
+              Container(
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: f.bandLeise, borderRadius: gehaeuse(18), border: Border.all(color: f.ink, width: 1.5)),
+                child: Text(
+                  'Heute läuft diese Kette (${heute.$1} von ${heute.$2} erledigt). Änderungen gelten ab morgen.',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            const SizedBox(height: 16),
+            if (k.schritte.isEmpty)
+              const LeerHinweis('Die Kette ist noch leer. Füge den ersten Schritt hinzu.'),
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              proxyDecorator: (child, _, _) => Material(color: f.bandLeise, child: child),
+              onReorderItem: (von, ziel) {
+                if (ziel == von) return;
+                aktion(context, dienst, () => dienst.schrittVerschieben(k.id, von, ziel), meldung: 'Umsortiert');
+              },
+              children: [
+                for (var i = 0; i < k.schritte.length; i++)
+                  _Schritt(
+                    key: ValueKey('schritt-$i-${k.schritte[i]}'),
+                    index: i,
+                    farbe: f.kette(k.farbe),
+                    name: daten.ereignisName(k.schritte[i]),
+                    haeufigkeit: haeufigkeit[k.schritte[i]] ?? 1,
+                    onEntfernen: () =>
+                        aktion(context, dienst, () => dienst.schrittEntfernen(k.id, i), meldung: 'Schritt entfernt'),
                   ),
-                  child: ListTile(
-                    leading: ReorderableDragStartListener(
-                      index: i,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.drag_handle, color: f.muted),
-                        const SizedBox(width: 8),
-                        SizedBox(width: 22, child: Text('${i + 1}', style: zahl(14, farbe: f.muted))),
-                      ]),
+              ],
+            ),
+            const SizedBox(height: 8),
+            PlusKnopf('Schritt hinzufügen', onPressed: () => _schrittHinzufuegen(context, ref, k)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ein Schritt als Stück Band in Kettenfarbe. Die Nummer ist der Ziehgriff.
+class _Schritt extends StatelessWidget {
+  const _Schritt({
+    super.key,
+    required this.index,
+    required this.farbe,
+    required this.name,
+    required this.haeufigkeit,
+    required this.onEntfernen,
+  });
+  final int index;
+  final Color farbe;
+  final String name;
+  final int haeufigkeit;
+  final VoidCallback onEntfernen;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.farben;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 58),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Semantics(
+                  label: 'Schritt ${index + 1} verschieben',
+                  child: Container(
+                    width: 64,
+                    decoration: BoxDecoration(
+                      color: farbe,
+                      border: Border.all(color: f.ink, width: 2),
+                      borderRadius: BorderRadius.circular(3),
                     ),
-                    title: Text(daten.ereignisName(k.schritte[i]), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: (haeufigkeit[k.schritte[i]] ?? 0) > 1
-                        ? Text('${haeufigkeit[k.schritte[i]]}× in der Kette')
-                        : null,
-                    trailing: IconButton(
-                      tooltip: 'Schritt entfernen',
-                      icon: const Icon(Icons.close),
-                      onPressed: () =>
-                          aktion(context, dienst, () => dienst.schrittEntfernen(k.id, i), meldung: 'Schritt entfernt'),
+                    child: ExcludeSemantics(
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.drag_handle, color: f.aufKette, size: 22),
+                        const SizedBox(width: 4),
+                        Text('${index + 1}',
+                            textScaler: TextScaler.noScaling, style: ueberschrift(20, farbe: f.aufKette)),
+                      ]),
                     ),
                   ),
                 ),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: f.go),
-              onPressed: () => _schrittHinzufuegen(context, ref, k),
-              icon: const Icon(Icons.add),
-              label: const Text('Schritt hinzufügen'),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: ueberschrift(21, breite: 88)),
+                  if (haeufigkeit > 1)
+                    Text('$haeufigkeit× in der Kette', style: TextStyle(color: f.muted, fontSize: 14)),
+                ],
+              ),
+            ),
+            Center(
+              child: IconButton(
+                tooltip: 'Schritt entfernen',
+                icon: const Icon(Icons.close),
+                onPressed: onEntfernen,
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
