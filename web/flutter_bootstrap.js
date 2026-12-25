@@ -15,6 +15,8 @@ function gescheitert() {
 }
 // Fehler beim Laden eines Scripts steigen nicht auf, deshalb schon beim Einfangen.
 window.addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) gescheitert(); }, true);
+// Fehlt eine Datei der Engine, bleibt initializeEngine ohne Ergebnis hängen.
+window.addEventListener('unhandledrejection', gescheitert);
 
 (async () => {
   // Erst eine wartende neue Fassung übernehmen (pwa.js), dann starten.

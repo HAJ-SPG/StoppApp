@@ -33,7 +33,23 @@ function beobachten(p) {
   p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
 }
 const knopf = (p, name) => p.getByRole('button', { name });
-const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
+/// Hält den gemeinsamen Datenbank-Worker an, als rechnete er so lange.
+async function workerAnhalten(kontext, ms) {
+  const cdp = await kontext.newCDPSession(kontext.pages()[0]);
+  const wurzel = await kontext.browser()?.newBrowserCDPSession() ?? cdp;
+  const { targetInfos } = await wurzel.send('Target.getTargets');
+  const ziele = targetInfos.filter((t) => t.type === 'shared_worker');
+  assert.ok(ziele.length > 0, 'kein gemeinsamer Worker');
+  for (const t of ziele) {
+    const { sessionId } = await wurzel.send('Target.attachToTarget', { targetId: t.targetId, flatten: false });
+    await wurzel.send('Target.sendMessageToTarget', {
+      sessionId,
+      message: JSON.stringify({ id: 1, method: 'Runtime.evaluate',
+        params: { expression: `{ const e = Date.now() + ${ms}; while (Date.now() < e); }` } }),
+    });
+  }
+}
 async function schritt(name, f) {
   const t = Date.now();
   await f();
@@ -127,36 +143,72 @@ try {
     await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
     await da(p.getByText(/Lesen/));
   });
-  await schritt('stummer Datenbank-Worker: ein frischer springt ein', async () => {
-    const q = await browserStarten('b');
-    try {
-      const s = q.pages()[0] ?? await q.newPage();
-      // Wie manchmal nach einem Fassungswechsel: Der gemeinsame Worker antwortet nie.
-      await s.addInitScript(() => {
-        const Echt = window.SharedWorker;
-        window.SharedWorker = function (url, name) {
-          return String(url).includes('?') ? new Echt(url, name) : { port: new MessageChannel().port1 };
-        };
-      });
-      await s.goto(server.url);
-      await da(knopf(s, 'Erste Messung'));
-    } finally {
-      await q.close();
-    }
-  });
-  await schritt('abgebrochenes erstes Laden: Meldung, „Neu laden“ hilft', async () => {
-    for (const datei of ['main.dart.js', 'canvaskit.wasm']) {
-      const k = await browser.newContext({ serviceWorkers: 'block' });
-      const s = await k.newPage();
-      await s.route('**/' + datei, (r) => r.abort());
-      await s.goto(server.url);
-      await da(knopf(s, 'Neu laden'));
-      await s.unroute('**/' + datei);
-      await knopf(s, 'Neu laden').click();
-      await da(knopf(s, 'Erste Messung'));
-      await k.close();
-    }
-  });
+  // Eigene Profile, deshalb gleichzeitig.
+  await Promise.all([
+    schritt('stummer Datenbank-Worker: ein frischer springt ein', async () => {
+      const q = await browserStarten('b');
+      try {
+        const s = q.pages()[0] ?? await q.newPage();
+        // Wie manchmal nach einem Fassungswechsel: Der gemeinsame Worker antwortet nie.
+        await s.addInitScript(() => {
+          const Echt = window.SharedWorker;
+          window.SharedWorker = function (url, name) {
+            return String(url).includes('?') ? new Echt(url, name) : { port: new MessageChannel().port1 };
+          };
+        });
+        await s.goto(server.url);
+        await da(knopf(s, 'Erste Messung'));
+      } finally {
+        await q.close();
+      }
+    }),
+    schritt('Übernahme von einem Tab, dessen Datenbank-Worker hängt: nichts geht verloren', async () => {
+      const q = await browserStarten('c');
+      try {
+        const eins = q.pages()[0] ?? await q.newPage();
+        await eins.goto(server.url);
+        await knopf(eins, 'Erste Messung').click();
+        await da(eins.getByRole('textbox'));
+        await eins.getByRole('textbox').click();
+        await eins.keyboard.type('Lesen');
+        await eins.getByText('als neues Ereignis anlegen').click();
+        await da(knopf(eins, /Stopp/));
+        await eins.waitForTimeout(1000);
+        await workerAnhalten(q, 10000);
+        await knopf(eins, /Stopp/).click(); // wartet jetzt im Worker
+        const zwei = await q.newPage();
+        await zwei.goto(server.url);
+        await da(zwei.getByText('Schon woanders offen'));
+        await knopf(zwei, 'Hier weitermachen').click();
+        await da(knopf(zwei, 'Nächste Messung'));
+        assert.equal((await zwei.evaluate(() => navigator.locks.query())).held
+          .filter((l) => l.name.startsWith('stoppapp-worker:')).length, 1, 'zwei Datenbank-Worker');
+        await knopf(zwei, 'Nächste Messung').click();
+        await zwei.getByText('Lesen').last().click();
+        await da(knopf(zwei, /Stopp/));
+        await zwei.waitForTimeout(500);
+        await eins.close();
+        await zwei.reload();
+        await da(knopf(zwei, /Stopp/));
+        await knopf(zwei, 'Zeitleiste').click();
+        await da(zwei.getByText(/^Lesen\s*\d\d:\d\d–\d\d:\d\d|\d\d:\d\d–\d\d:\d\d/));
+      } finally {
+        await q.close();
+      }
+    }),
+    ...['main.dart.js', 'canvaskit.wasm'].map((datei) =>
+      schritt(`abgebrochenes erstes Laden (${datei}): Meldung, „Neu laden“ hilft`, async () => {
+        const k = await browser.newContext({ serviceWorkers: 'block' });
+        const s = await k.newPage();
+        await s.route('**/' + datei, (r) => r.abort());
+        await s.goto(server.url);
+        await da(knopf(s, 'Neu laden'));
+        await s.unroute('**/' + datei);
+        await knopf(s, 'Neu laden').click();
+        await da(knopf(s, 'Erste Messung'));
+        await k.close();
+      })),
+  ]);
   await schritt('offline neu laden', async () => {
     await c.setOffline(true);
     await server.schliessen();

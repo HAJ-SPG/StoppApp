@@ -109,28 +109,61 @@ class _Browser implements WebUmgebung {
     return GeoeffneteDatenbank(db, dauerhaft: dauerhaft);
   }
 
+  static const _worker = 'drift_worker.js';
+
   /// Kurz nach einem Fassungswechsel bleibt der gemeinsame Worker von drift in
   /// Chromium manchmal stumm, und drift wartet ohne Ende. Deshalb zuerst
   /// anklopfen. Antwortet er nicht, startet eine andere Adresse einen frischen.
+  ///
+  /// Hat der stumme Worker aber die Datenbank offen, hängt er nur und schreibt
+  /// vielleicht noch. Dann warten: Zwei Worker überschrieben einander.
   static Future<Uri> _workerAdresse() async {
-    const datei = 'drift_worker.js';
-    if (!globalContext.has('SharedWorker')) return Uri.parse(datei);
+    if (!globalContext.has('SharedWorker')) return Uri.parse(_worker);
+    final ende = DateTime.now().add(const Duration(seconds: 55));
+    while (true) {
+      final belegt = await _belegterWorker();
+      final adresse = belegt ?? _worker;
+      if (await _anklopfen(adresse)) return Uri.parse(adresse);
+      if (belegt == null && await _belegterWorker() == null) {
+        return Uri.parse('$_worker?${DateTime.now().millisecondsSinceEpoch}');
+      }
+      if (DateTime.now().isAfter(ende)) throw TimeoutException('Datenbank-Worker hängt');
+    }
+  }
+
+  /// Adresse des Workers, der die Datenbank offen hat (tool/drift_worker.dart).
+  static Future<String?> _belegterWorker() async {
+    const praefix = 'stoppapp-worker:';
+    final locks = (web.window.navigator as JSObject).getProperty<web.LockManager?>('locks'.toJS);
+    if (locks == null) return null;
+    try {
+      final stand = await locks.query().toDart;
+      for (final l in stand.held.toDart) {
+        if (l.name.startsWith(praefix)) return l.name.substring(praefix.length);
+      }
+    } catch (_) {
+      // Nicht abfragbar: wie ohne Sperren.
+    }
+    return null;
+  }
+
+  static Future<bool> _anklopfen(String adresse) async {
     web.MessagePort? port;
     try {
       // Name und Anfrage wie in drift (wasm_setup.dart), damit es derselbe Worker ist.
-      port = web.SharedWorker(datei.toJS, 'drift worker'.toJS).port;
+      port = web.SharedWorker(adresse.toJS, 'drift worker'.toJS).port;
       final antwort = Completer<void>();
       port.onmessage = ((JSAny _) {
         if (!antwort.isCompleted) antwort.complete();
       }).toJS;
       port.postMessage({'type': 'RequestCompatibilityCheck', 'payload': 'stoppapp'}.jsify());
       await antwort.future.timeout(const Duration(seconds: 3));
-      return Uri.parse(datei);
+      return true;
     } on TimeoutException {
-      return Uri.parse('$datei?${DateTime.now().millisecondsSinceEpoch}');
+      return false;
     } catch (_) {
       // Keine Worker erlaubt: Damit kommt drift selbst zurecht.
-      return Uri.parse(datei);
+      return true;
     } finally {
       port?.close();
     }
