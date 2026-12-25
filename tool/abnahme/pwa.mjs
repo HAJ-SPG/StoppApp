@@ -27,7 +27,7 @@ async function browserStarten(profil) {
   return c;
 }
 function beobachten(p) {
-  p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) fehler.push(`${m.type()}: ${m.text()}`); });
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message')) fehler.push(`${m.type()}: ${m.text()}`); });
   p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
 }
 const knopf = (p, name) => p.getByRole('button', { name });

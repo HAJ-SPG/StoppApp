@@ -1,8 +1,8 @@
 # StoppApp – Spezifikation v1
 
-Eine mobile Ein-Knopf-Stoppuhr für Ereignisketten, für Android und iPhone, für den persönlichen Gebrauch. Begriffe wie in [`GLOSSARY.md`](GLOSSARY.md), Architektur wie in [`docs/adr/`](docs/adr/).
+Eine Ein-Knopf-Stoppuhr für Ereignisketten, für Android und iPhone und als installierbare Web-App (PWA) auch für Windows und Mac, für den persönlichen Gebrauch. Begriffe wie in [`GLOSSARY.md`](GLOSSARY.md), Architektur wie in [`docs/adr/`](docs/adr/).
 
-**Stand:** 6. Nov 2026. Alles ist entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
+**Stand:** 25. Dez 2026. Auf Wunsch der Eigentümerin kamen die Web-Plattform (Abschnitt 13) und ein neues Aussehen (Abschnitt 8) dazu; beides geht älteren Aussagen vor. Davor, am 6. Nov 2026, war alles entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
 
 Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt diese Spec, der Prototyp zeigt Aussehen und Verhalten im Detail:
 
@@ -23,7 +23,7 @@ Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt 
 - Eine **Messung** speichert Ereignis, Start, Stopp und den *Namen* der Tageskette, unter der sie entstand (nur zur Information). Ändert oder löscht man später Ketten oder Zuweisungen, ändert das **nie** bestehende Messungen.
 - **Tageswechsel:** einstellbar, Standard 04:00. Ein Tag läuft vom Tageswechsel bis zum nächsten Tageswechsel. Eine Messung zählt zum Tag, an dem sie gestartet wurde. Eine unfertige Kette verfällt beim Tageswechsel, und gezählt wird nur, was gemessen wurde.
 - Alle Daten liegen nur lokal auf dem Gerät. Es gibt kein Konto und keinen Sync.
-- Die App ist durchgehend Deutsch. Sie ist nur für Smartphones gebaut, im Hochformat.
+- Die App ist durchgehend Deutsch. Unter Android und iOS läuft sie im Hochformat. Die Web-App ist auch auf Tablet und Rechner gut bedienbar, mit Maus und Tastatur.
 
 ## 2. Navigation
 
@@ -178,6 +178,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 ## 7. Einstellungen
 
 - **Tageswechsel**: Uhrzeit 00:00–06:00 in 15-Minuten-Schritten, Standard 04:00. Eine Änderung gilt ab sofort für die Zuordnung neuer Messungen und für die Frage, welcher Tag heute ist. Bestehende Messungen behalten ihren Tag, ein bestehender Tageslauf bleibt unverändert.
+- **App installieren** (nur im Browser): siehe Abschnitt 13.
 - **Info**: App-Version.
 - Es gibt keinen Export, keinen Import und keine Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Wer die App löscht oder das Gerät wechselt, verliert die Daten. Das ist bewusst so.
 
@@ -219,7 +220,7 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
 
 ## 10. Architektur
 
-- Flutter (Dart), iOS 17+ / Android 10+, Riverpod, drift ([ADR 0001](docs/adr/0001-flutter-stack.md)).
+- Flutter (Dart), iOS 17+ / Android 10+ / aktuelle Browser, Riverpod, drift ([ADR 0001](docs/adr/0001-flutter-stack.md), [ADR 0003](docs/adr/0003-web-plattform.md)).
 - Die **Fachlogik** liegt in reinem Dart ohne Flutter-Abhängigkeit, mit Unit-Tests: Tageskette auflösen, Tag aus Zeitpunkt + Tageswechsel, Tageslauf und Schrittstatus, Start/Stopp/Überspringen/Einschieben/Nächstes wählen, Korrekturen, Überschneidungsprüfung, Kette löschen mit Ersatz, Ereignis archivieren/löschen, Statistik (Ø, Median, Min, Max, Summe, Buckets, Histogramm, Wochentage, Tagesverteilung).
 - **Uhr** über eine injizierbare Zeitquelle, damit Tests feste Zeiten nutzen.
 - **Bundle-ID** / applicationId: `com.hajspg.stoppapp`. Sie bleibt stabil, weil iOS-Installationen mit kostenloser Apple-ID daran hängen.
@@ -253,6 +254,18 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 
 ## 12. Nicht in v1
 
-- Cloud-Sync, Konto, Veröffentlichung in Stores, Ziele/Streaks, Tablet und Web.
+- Cloud-Sync, Konto, Veröffentlichung in Stores, Ziele/Streaks.
 - Export, Import und Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)).
 - Mittleres Widget, „Weiter“ (stoppen und nächsten Schritt sofort starten) und Überspringen außerhalb der App (Variante B aus [#10](https://github.com/HAJ-SPG/StoppApp/issues/10), verworfen).
+
+## 13. Web-App (PWA)
+
+Architektur und Begründung: [ADR 0003](docs/adr/0003-web-plattform.md). Bauen und Ausliefern: [`docs/pwa.md`](docs/pwa.md).
+
+- Dieselbe App mit denselben Funktionen, installierbar auf Android, iPhone, Windows und Mac. Widget, Live Activity und Notification (Abschnitt 11) gibt es im Browser nicht.
+- **Daten** liegen im Browser auf dem Gerät und überstehen Neuladen und Neustart. Die App bittet nach der ersten Änderung um dauerhaften Speicher. Kann ein Browser nichts speichern (z. B. privates Fenster), steht das deutlich über allen Tabs.
+- **Ein Tab arbeitet:** Ist die App schon in einem anderen Tab oder Fenster offen, zeigt der neue „Schon woanders offen“ und den Knopf „Hier weitermachen“. Der andere Tab schreibt dann fertig und gibt ab. Wird er geschlossen, macht der wartende von selbst weiter.
+- **Offline:** Nach dem ersten Laden braucht die App kein Netz. Sie lädt nichts von fremden Servern.
+- **Neue Versionen** werden im Hintergrund geladen. Die App zeigt dann „Neu laden“, sonst kommt die neue Version beim nächsten Öffnen. Eine laufende Messung läuft in jedem Fall weiter.
+- **App installieren** in den Einstellungen: ein Knopf, wo der Browser ihn anbietet, sonst eine kurze Anleitung. In der installierten App fehlt der Bereich.
+- **Speicherfehler:** Schlägt das Speichern fehl (auf jeder Plattform), steht das über allen Tabs mit „Erneut speichern“. Der nächste erfolgreiche Versuch holt alles nach.

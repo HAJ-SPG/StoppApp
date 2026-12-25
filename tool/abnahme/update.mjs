@@ -1,0 +1,101 @@
+// Prüft, wie eine neue Fassung ankommt. Vorher bauen wie bei pwa.mjs.
+//   node tool/abnahme/update.mjs
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { serverStarten } from './server.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const build = path.resolve('build/web');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
+
+/// Kopie des Builds mit geänderter version.json, als wäre neu gebaut worden.
+function fassung(name, { kaputt = false } = {}) {
+  const ziel = path.join(tmp, name);
+  fs.cpSync(build, ziel, { recursive: true });
+  const inhalt = JSON.stringify({ app_name: 'stoppapp', version: name, build_number: '1', package_name: 'stoppapp' });
+  fs.writeFileSync(path.join(ziel, 'version.json'), inhalt);
+  const summe = crypto.createHash('sha256').update(inhalt).digest('hex').slice(0, 16);
+  const sw = path.join(ziel, 'sw.js');
+  fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
+    .replace(/VERSION = '[^']*'/, `VERSION = '${name}'`)
+    .replace(/"version\.json":"[^"]*"/, `"version.json":"${summe}"`));
+  if (kaputt) fs.rmSync(path.join(ziel, 'version.json'));
+  return ziel;
+}
+
+const server = await serverStarten({ ordner: fassung('1.0.1'), basis: '/StoppApp/' });
+const c = await chromium.launchPersistentContext(path.join(tmp, 'profil'), { viewport: { width: 390, height: 844 } });
+const p = c.pages()[0] ?? await c.newPage();
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
+const version = (q) => q.evaluate(async () => (await (await fetch('version.json')).json()).version);
+const nachsehen = (q) => q.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+const ok = (t) => console.log('ok ', t);
+let code = 0;
+try {
+  await p.goto(server.url);
+  await da(p.getByRole('button', { name: 'Einschieben' }));
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.getByRole('button', { name: 'Einschieben' }).click();
+  await p.getByRole('textbox').click();
+  await p.keyboard.type('Lesen');
+  await p.getByText('als neues Ereignis anlegen').click();
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.1');
+
+  server.ordner = fassung('1.0.2', { kaputt: true });
+  await nachsehen(p).catch(() => {});
+  await p.waitForTimeout(1500);
+  await p.reload();
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.1');
+  ok('unvollständige Fassung wird nicht übernommen');
+
+  server.ordner = fassung('1.0.3');
+  server.anfragen.length = 0;
+  await nachsehen(p);
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.1');
+  assert.ok(!server.anfragen.some((a) => a.endsWith('canvaskit.wasm')), 'Unverändertes neu geladen');
+  ok('neue Fassung meldet sich, Messung läuft ungestört weiter, nur Geändertes geladen');
+
+  await p.getByRole('button', { name: 'Neu laden' }).click();
+  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.3');
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal((await p.evaluate(() => caches.keys())).length, 1);
+  ok('nach „Neu laden“ neue Fassung, Messung läuft noch, alter Cache weg');
+
+  server.ordner = fassung('1.0.4');
+  await nachsehen(p);
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  await p.reload();
+  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.4');
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  await p.waitForTimeout(500);
+  assert.equal(await p.getByRole('button', { name: 'Neu laden' }).count(), 0);
+  ok('beim nächsten Öffnen kommt die neue Fassung von selbst');
+
+  server.ordner = fassung('1.0.5');
+  const q = await c.newPage();
+  await q.goto(server.url);
+  await da(q.getByText('Schon woanders offen'));
+  await da(p.getByRole('button', { name: 'Neu laden' }));
+  assert.equal(await version(p), '1.0.4');
+  await q.reload();
+  await da(q.getByText('Schon woanders offen'));
+  assert.equal(await version(p), '1.0.4');
+  ok('bei zwei offenen Tabs wird keinem die Fassung ausgetauscht');
+} catch (e) {
+  code = 1;
+  console.error('FEHLGESCHLAGEN:', e.message);
+  await p.screenshot({ path: '/tmp/update.png' }).catch(() => {});
+} finally {
+  await c.close();
+  await server.schliessen();
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+process.exit(code);
