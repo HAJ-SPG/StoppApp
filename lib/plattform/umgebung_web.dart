@@ -3,7 +3,6 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:drift/wasm.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
@@ -35,11 +34,11 @@ class _Browser implements WebUmgebung {
   }
 
   @override
-  final installWeg = ValueNotifier(InstallWeg.rechner);
+  final ValueNotifier<InstallWeg> installWeg = ValueNotifier(InstallWeg.rechner);
   @override
-  final neueVersion = ValueNotifier(false);
+  final ValueNotifier<bool> neueVersion = ValueNotifier(false);
   @override
-  final sichereRaender = ValueNotifier(EdgeInsets.zero);
+  final ValueNotifier<EdgeInsets> sichereRaender = ValueNotifier(EdgeInsets.zero);
   @override
   final TabSperre sperre = _WebSperre();
 

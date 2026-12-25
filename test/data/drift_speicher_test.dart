@@ -73,6 +73,19 @@ void main() {
     expect(geladen.wochenregel, s.daten.wochenregel);
   });
 
+  test('zwei Ereignisse tauschen ihre Namen in einem Schritt', () async {
+    final alt = beispielDaten();
+    await speicher.speichern(const Datenbestand(), alt);
+    final [a, b, ...] = alt.ereignisse.values.toList();
+    final neu = alt.kopie(ereignisse: {
+      ...alt.ereignisse,
+      a.id: a.kopie(name: b.name),
+      b.id: b.kopie(name: a.name),
+    });
+    await speicher.speichern(alt, neu);
+    expect((await speicher.laden()).ereignisse, neu.ereignisse);
+  });
+
   test('Datenbank erlaubt höchstens eine laufende Messung', () async {
     await db.into(db.messungen).insert(
         MessungenCompanion.insert(ereignisId: 1, start: 1, tag: '2026-11-06'));

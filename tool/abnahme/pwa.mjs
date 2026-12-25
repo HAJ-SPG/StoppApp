@@ -1,0 +1,131 @@
+// Abnahme des Release-Builds im echten Browser. Vorher bauen:
+//   dart run tool/pwa_bauen.dart --base-href /StoppApp/
+//   node tool/abnahme/pwa.mjs
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { serverStarten } from './server.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const build = path.resolve('build/web');
+const basis = '/StoppApp/';
+const server = await serverStarten({ ordner: build, basis });
+const herkunft = new URL(server.url).origin;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
+const fehler = [];
+const fremd = [];
+
+async function browserStarten(profil) {
+  const c = await chromium.launchPersistentContext(path.join(tmp, profil), {
+    viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
+  });
+  c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
+  c.on('page', beobachten);
+  c.pages().forEach(beobachten);
+  return c;
+}
+function beobachten(p) {
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) fehler.push(`${m.type()}: ${m.text()}`); });
+  p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
+}
+const knopf = (p, name) => p.getByRole('button', { name });
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
+async function schritt(name, f) {
+  const t = Date.now();
+  await f();
+  console.log(`ok  ${name} (${Date.now() - t} ms)`);
+}
+
+let c = await browserStarten('a');
+let p = c.pages()[0] ?? await c.newPage();
+let code = 0;
+try {
+  await schritt('erster Start ohne Kette', async () => {
+    await p.goto(server.url);
+    await da(p.getByText('Heute ist keine Kette geplant'));
+  });
+  await schritt('Service Worker aktiv, alle Dateien im Cache', async () => {
+    await p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+    const n = await p.evaluate(async () => {
+      const namen = await caches.keys();
+      return [namen.length, (await (await caches.open(namen[0])).keys()).length];
+    });
+    assert.equal(n[0], 1);
+    assert.ok(n[1] > 20, `nur ${n[1]} Dateien`);
+  });
+  await schritt('Manifest gültig', async () => {
+    const m = await p.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+    assert.equal(m.lang, 'de');
+    assert.equal(m.display, 'standalone');
+    assert.equal(new URL(m.start_url, server.url + 'manifest.json').href, server.url);
+    assert.equal(new URL(m.scope, server.url + 'manifest.json').href, server.url);
+    for (const i of m.icons) assert.ok(fs.existsSync(path.join(build, i.src)), i.src);
+    const cdp = await c.newCDPSession(p);
+    const { errors } = await cdp.send('Page.getAppManifest');
+    assert.deepEqual(errors, []);
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
+  });
+  await schritt('Messung über Einschieben starten', async () => {
+    await knopf(p, 'Einschieben').click();
+    await da(p.getByRole('textbox'));
+    await p.getByRole('textbox').click();
+    await p.keyboard.type('Lesen');
+    await p.getByText('als neues Ereignis anlegen').click();
+    await da(knopf(p, /Stopp/));
+  });
+  await schritt('neu laden: läuft noch', async () => {
+    await p.reload();
+    await da(knopf(p, /Stopp/));
+    await da(p.getByText('Lesen'));
+  });
+  await schritt('zweiter Tab wird erkannt und übernimmt', async () => {
+    const q = await c.newPage();
+    await q.goto(server.url);
+    await da(q.getByText('Schon woanders offen'));
+    await knopf(q, 'Hier weitermachen').click();
+    await da(knopf(q, /Stopp/));
+    await da(p.getByText('Schon woanders offen'));
+    await q.close();
+    await da(knopf(p, /Stopp/)); // rückt von selbst nach
+  });
+  await schritt('stoppen, neu laden, noch da', async () => {
+    await knopf(p, /Stopp/).click();
+    await da(p.getByText('Heute ist keine Kette geplant'));
+    await p.reload();
+    await da(p.getByText('Heute ist keine Kette geplant'));
+    await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
+    await da(p.getByText(/Lesen/));
+  });
+  await schritt('Browser-Neustart: Daten noch da', async () => {
+    await c.close();
+    c = await browserStarten('a');
+    p = c.pages()[0] ?? await c.newPage();
+    await p.goto(server.url);
+    await da(p.getByText('Heute ist keine Kette geplant'));
+    await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
+    await da(p.getByText(/Lesen/));
+  });
+  await schritt('offline neu laden', async () => {
+    await c.setOffline(true);
+    await server.schliessen();
+    await p.reload();
+    await da(p.getByText('Heute ist keine Kette geplant'));
+    await c.setOffline(false);
+  });
+  assert.deepEqual(fremd, [], 'fremde Server');
+  assert.deepEqual(fehler, [], 'Konsole');
+  console.log('Abnahme bestanden, keine Konsolenmeldungen, keine fremden Server.');
+} catch (e) {
+  code = 1;
+  console.error('FEHLGESCHLAGEN:', e.message);
+  console.error('Konsole:', fehler, 'Fremd:', fremd);
+  await p.screenshot({ path: path.join(tmp, 'fehler.png') }).catch(() => {});
+  console.error('Bild:', path.join(tmp, 'fehler.png'));
+} finally {
+  await c.close();
+  await server.schliessen().catch(() => {});
+}
+process.exit(code);
