@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+import 'package:stoppapp/domain/domain.dart';
+import 'package:stoppapp/state/providers.dart';
+import 'package:stoppapp/ui/app.dart';
+
+import 'domain/hilfen.dart';
+
+/// Abläufe in der Oberfläche, die in den Prüfrunden fehlerhaft waren.
+void main() {
+  setUpAll(() async {
+    Intl.defaultLocale = 'de_AT';
+    await initializeDateFormatting('de_AT');
+  });
+  late FesteUhr uhr;
+
+  Future<StoppDienst> starteApp(WidgetTester t, {Datenbestand? daten}) async {
+    t.view.physicalSize = const Size(1500, 6000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final (d, u, _) = dienstMitUhr(daten: daten);
+    uhr = u;
+    await t.pumpWidget(ProviderScope(overrides: [dienstProvider.overrideWithValue(d)], child: const StoppApp()));
+    await t.pump();
+    return d;
+  }
+
+  Future<void> tippe(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('Statistik „Frei“ beginnt mit dem laufenden Jahr', (t) async {
+    await starteApp(t);
+    await tippe(t, find.text('Statistik').last);
+    await tippe(t, find.text('Frei'));
+    await tippe(t, find.byType(CloseButton).last);
+    expect(find.text('1. 1. 2026 – 31. 12. 2026'), findsOneWidget);
+  });
+
+  testWidgets('ein Hinweis mit „Rückgängig“ verschwindet mit der nächsten Aktion', (t) async {
+    await starteApp(t);
+    await tippe(t, find.text('Überspringen'));
+    expect(find.text('Rückgängig'), findsOneWidget);
+    await tippe(t, find.text('Start'));
+    expect(find.text('Rückgängig'), findsNothing);
+  });
+
+  testWidgets('Kalender und Statistik gehen mit dem Tageswechsel mit', (t) async {
+    await starteApp(t);
+    await tippe(t, find.text('Statistik').last);
+    await tippe(t, find.text('Kalender'));
+    expect(find.textContaining('6. November'), findsOneWidget);
+    uhr.stellen(um(9, 0, tag: freitag.plusTage(3)));
+    await t.pump(const Duration(minutes: 1));
+    await t.pumpAndSettle();
+    expect(find.textContaining('9. November'), findsOneWidget);
+    await tippe(t, find.text('Statistik').last);
+    expect(find.textContaining('KW 46'), findsOneWidget);
+  });
+
+  testWidgets('ein Kettenfilter ohne Messungen bleibt sichtbar', (t) async {
+    Messung m(int id, String k) => Messung(
+        id: id, ereignisId: id, start: um(5, id * 10), stopp: um(5, id * 10 + 5), tag: freitag, ketteName: k);
+    final d = await starteApp(t, daten: beispielDaten().kopie(messungen: {1: m(1, 'Alt'), 2: m(2, 'Neu')}));
+    await tippe(t, find.text('Statistik').last);
+    await tippe(t, find.text('Alle Ketten'));
+    await tippe(t, find.text('Alt').last);
+    d.messungLoeschen(1);
+    await t.pumpAndSettle();
+    expect(t.widget<DropdownButton<String?>>(find.byType(DropdownButton<String?>)).value, 'Alt');
+  });
+
+  testWidgets('Einschieben erklärt ein archiviertes Ereignis', (t) async {
+    final b = beispielDaten();
+    await starteApp(t,
+        daten: b.kopie(ereignisse: {...b.ereignisse, 5: const Ereignis(id: 5, name: 'Yoga', archiviert: true)}));
+    await tippe(t, find.text('Einschieben'));
+    await t.enterText(find.byType(TextField), 'yoga');
+    await t.pumpAndSettle();
+    expect(find.textContaining('„Yoga“ ist archiviert'), findsOneWidget);
+  });
+
+  testWidgets('neues Ereignis im Messungs-Sheet entsteht erst beim Speichern', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.text('Kalender'));
+    for (final knopf in ['Abbrechen', 'Speichern']) {
+      await tippe(t, find.text('Messung nachtragen'));
+      await tippe(t, find.text('Ereignis wählen'));
+      await t.enterText(find.byType(TextField), 'Yoga');
+      await t.pumpAndSettle();
+      await tippe(t, find.textContaining('als neues Ereignis'));
+      expect(find.text('Yoga'), findsOneWidget);
+      await tippe(t, find.text(knopf));
+      expect(d.daten.ereignisse.length, knopf == 'Speichern' ? 5 : 4);
+    }
+    await tippe(t, find.text('Rückgängig'));
+    expect(d.daten.ereignisse.length, 4);
+    expect(d.daten.messungen, isEmpty);
+  });
+}
