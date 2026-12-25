@@ -44,7 +44,10 @@ async function uebernehmen(cache, pfad, summe, alte) {
   for (const { cache: alt, liste } of alte) {
     if (liste[pfad] !== summe) continue;
     const treffer = await alt.match(url(pfad));
-    if (treffer) return cache.put(url(pfad), treffer);
+    // Nachrechnen: Eine beschädigte Datei bliebe sonst für immer.
+    if (treffer && await pruefsumme(await treffer.clone().arrayBuffer()) === summe) {
+      return cache.put(url(pfad), treffer);
+    }
   }
   return cache.put(url(pfad), await laden(pfad, summe));
 }
@@ -54,7 +57,9 @@ async function einrichten() {
   for (const name of await alteCaches()) {
     const cache = await caches.open(name);
     const liste = await cache.match(LISTE);
-    if (liste) alte.push({ cache, liste: await liste.json() });
+    // Unlesbar: dann kommt alles aus dem Netz.
+    const summen = liste && await liste.json().catch(() => null);
+    if (summen) alte.push({ cache, liste: summen });
   }
   const cache = await caches.open(CACHE);
   await Promise.all(Object.entries(DATEIEN.kern).map(([p, s]) => uebernehmen(cache, p, s, alte)));

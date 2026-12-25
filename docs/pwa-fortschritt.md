@@ -55,10 +55,23 @@ Kein hoher oder mittlerer Befund, 800 Zufallsläufe ohne Fehler.
 
 ### Runde 4, Sicherheit App und Web (4f)
 Einschleusen nicht möglich, keine fremden Server, CSP greift (nicht für Worker, das ginge nur mit HTTP-Headern).
-- [ ] 4f1 mittel: Beschädigte oder ausgetauschte Datei im Cache wird in jede neue Fassung übernommen, die App startet dann nie wieder (`web/sw.js`, `uebernehmen`).
-- [ ] 4f2 niedrig: Unlesbare Prüfsummenliste im Cache verhindert Updates (`web/sw.js`, `einrichten`).
+- [x] 4f1 mittel: Beschädigte oder ausgetauschte Datei im Cache wird in jede neue Fassung übernommen, die App startet dann nie wieder (`web/sw.js`, `uebernehmen`).
+- [x] 4f2 niedrig: Unlesbare Prüfsummenliste im Cache verhindert Updates (`web/sw.js`, `einrichten`).
 - [x] 4f3 niedrig: Hat etwas anderes die Datenbank gelöscht, startet die App leer ohne Hinweis. Bleibt so: Die App kann das nicht sicher vom ersten Start unterscheiden und löscht selbst nichts.
-- [ ] 4f4 niedrig: `docs/pwa.md`, Abschnitt „Sicherheit“ ungenau.
+- [x] 4f4 niedrig: `docs/pwa.md`, Abschnitt „Sicherheit“ ungenau.
+
+### Runde 4, PWA (4c)
+Kein hoher oder mittlerer Befund. Pages-Lauf und Job „live“ für `2ae4a0c` grün.
+- [ ] 4c1 niedrig: Bricht das allererste Laden ab, bleibt nur das App-Symbol stehen, ohne Meldung (`web/flutter_bootstrap.js`).
+
+### Runde 4, Design und Barrierefreiheit (4e)
+- [ ] 4e1 mittel: Fokusring in der rollenden Zeitleiste abgeschnitten, teils unsichtbar (Folge von 3e1; `band.dart`, `heute_screen.dart`).
+- [ ] 4e2 mittel: Kalender „Auswählen“: Fokus sieht aus wie gewählt (`kalender_screen.dart`).
+- [ ] 4e3 niedrig: Fokusrahmen schneidet „Ü“ in der unteren Leiste und das Plus an (`heute_screen.dart`, `PlusKnopf`).
+- [ ] 4e4 niedrig: 200 %: Umbruch mitten im Wort in der Leiste der Zeitleiste, im Titel von `textEingeben` und an der Achse „Uhrzeit“.
+- [ ] 4e5 niedrig: 200 %: Zahlen in der Uhrzeit-Auswahl überlagern sich.
+- [ ] 4e6 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ abgeschnitten.
+- [ ] 4e7 niedrig: Aufklappmenüs reagieren nicht auf Pfeiltasten (Tab und Eingabe gehen). Standardverhalten von Flutter, bleibt so.
 
 ## Befunde Runde 3
 
