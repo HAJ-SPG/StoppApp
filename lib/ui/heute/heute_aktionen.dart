@@ -13,20 +13,21 @@ bool ohneKetten(Datenbestand d) => d.ketten.isEmpty;
 /// „Erste Messung“ bzw. „Nächste Messung“, solange es keine Kette gibt.
 String messungOhneKette(Datenbestand d) => d.messungen.isEmpty ? 'Erste Messung' : 'Nächste Messung';
 
+/// Wann der große Button zuletzt gestartet oder gestoppt hat.
+final _geschaltet = Expando<DateTime>();
+
 /// Der große Button je nach Zustand.
 void grosserKnopf(BuildContext context, WidgetRef ref) {
   final dienst = ref.read(dienstProvider);
   final z = dienst.heuteZustand;
   // Der zweite Klick eines Doppelklicks soll nicht gleich wieder umschalten.
-  final zuletzt = z.laufend?.start ?? z.messungen.lastOrNull?.stopp;
-  if (zuletzt != null) {
-    final seit = dienst.jetzt.difference(zuletzt);
-    if (!seit.isNegative && seit < const Duration(milliseconds: 500)) return;
-  }
+  final zuletzt = _geschaltet[dienst];
+  if (zuletzt != null && dienst.jetzt.difference(zuletzt).abs() < const Duration(milliseconds: 500)) return;
   switch (z.modus) {
     case HeuteModus.bereit:
     case HeuteModus.laeuft:
       if (aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false)) {
+        _geschaltet[dienst] = dienst.jetzt;
         ansagen(context, _ansage(z, dienst));
       }
     case HeuteModus.keineKette:
@@ -81,6 +82,8 @@ void ueberspringen(BuildContext context, WidgetRef ref) {
   final dienst = ref.read(dienstProvider);
   final z = dienst.heuteZustand;
   final name = z.naechstesEreignisId == null ? '' : dienst.daten.ereignisName(z.naechstesEreignisId!);
+  // Der nächste Schritt steht gleich an derselben Stelle.
+  KlickPause.jetzt();
   aktion(context, dienst, dienst.ueberspringen, meldung: '„$name“ übersprungen');
 }
 

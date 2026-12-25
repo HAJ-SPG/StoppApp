@@ -46,11 +46,11 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 ## Befunde Nachprüfung (Stand `ad45f8b`)
 
 ### Bedienung und Fachlogik (N-a)
-- [ ] Na1 mittel: Gehaltene Eingabetaste schaltet den großen Knopf immer weiter (`heute_aktionen.dart`), übergeht auch die Rückfrage beim Löschen (`messung_sheet.dart`).
-- [ ] Na2 niedrig: Doppelklick auf „Stopp“ nach dem Tageswechsel oder nach zurückgestellter Uhr schaltet doch zweimal (Rest von 4d1).
-- [ ] Na3 niedrig: Doppelklick auf „Überspringen“ überspringt zwei Schritte.
+- [x] Na1 mittel: Gehaltene Eingabetaste schaltet den großen Knopf immer weiter (`heute_aktionen.dart`), übergeht auch die Rückfrage beim Löschen (`messung_sheet.dart`).
+- [x] Na2 niedrig: Doppelklick auf „Stopp“ nach dem Tageswechsel oder nach zurückgestellter Uhr schaltet doch zweimal (Rest von 4d1).
+- [x] Na3 niedrig: Doppelklick auf „Überspringen“ überspringt zwei Schritte.
 - [x] Na4 niedrig: Klicks innerhalb von 300 ms nach einem Seitenwechsel gehen verloren (`KlickPause`). Bleibt so, Preis für 4d6.
-- [ ] Na5 niedrig: Anfangs leere Kette wächst nach einer Nachtragung weiter (Rest von 4a2, `messungNachtragen`).
+- [x] Na5 niedrig: Anfangs leere Kette wächst nach einer Nachtragung weiter (Rest von 4a2, `messungNachtragen`).
 
 ### README, Repo, native Teile (N-d)
 - [x] Nd1 mittel: CI rot. Ursache: Meldet der Browser eine ungültige Sprache (`en-US@posix`, Linux ohne Spracheinstellung), startete die App nie (`web/flutter_bootstrap.js`).

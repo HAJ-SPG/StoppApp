@@ -334,15 +334,18 @@ class StoppDienst {
     });
   }
 
+  /// Mit der ersten Messung steht der Tageslauf fest (SPEC Abschnitt 9).
+  static Datenbestand _tageslaufFest(Datenbestand d, Tag tag) {
+    final lauf = d.tageslaeufe[tag];
+    if (lauf == null || !lauf.waechstMit || lauf.schritte.isEmpty) return d;
+    return d.kopie(tageslaeufe: {...d.tageslaeufe, tag: lauf.kopie(naechsterLoeschen: true)});
+  }
+
   Datenbestand _einschiebenIn(Datenbestand d, int ereignisId) {
     final tag = heute;
     final lauf = d.tageslaeufe[tag];
-    // Mit der ersten Messung steht der Tageslauf fest (SPEC Abschnitt 9).
-    if (lauf != null && lauf.waechstMit && lauf.schritte.isNotEmpty) {
-      d = d.kopie(tageslaeufe: {...d.tageslaeufe, tag: lauf.kopie(naechsterLoeschen: true)});
-    }
     return _mitMessung(
-      d,
+      _tageslaufFest(d, tag),
       Messung(
         id: naechsteId(d.messungen.keys),
         ereignisId: ereignisId,
@@ -465,7 +468,7 @@ class StoppDienst {
     tagesSicherstellen();
     final position = nachtragungsSchritt(_daten, tag, ereignisId, heute: heute);
     return _aendern((d) => _mitMessung(
-          d,
+          _tageslaufFest(d, tag),
           Messung(
             id: naechsteId(d.messungen.keys),
             ereignisId: ereignisId,

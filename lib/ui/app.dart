@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,8 +21,21 @@ import 'theme.dart';
 class StoppApp extends StatelessWidget {
   const StoppApp({super.key});
 
+  /// Eine gehaltene Eingabe- oder Leertaste drückt einen Knopf nur einmal, sonst
+  /// startete und stoppte der große Knopf im Wechsel.
+  static final _tasten = {
+    for (final MapEntry(:key, :value) in WidgetsApp.defaultShortcuts.entries)
+      if (key is SingleActivator &&
+          const [LogicalKeyboardKey.enter, LogicalKeyboardKey.numpadEnter, LogicalKeyboardKey.space]
+              .contains(key.trigger))
+        SingleActivator(key.trigger, includeRepeats: false): value
+      else
+        key: value,
+  };
+
   @override
   Widget build(BuildContext context) => MaterialApp(
+        shortcuts: _tasten,
         title: 'StoppApp',
         debugShowCheckedModeBanner: false,
         theme: stoppTheme(Brightness.light),

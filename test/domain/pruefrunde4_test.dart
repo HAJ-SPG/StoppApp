@@ -43,4 +43,14 @@ void main() {
     expect(s.heuteZustand.erledigt, 0);
     expect(s.heuteZustand.naechstesEreignisId, 1);
   });
+
+  test('anfangs leere Kette wächst auch nach einer Nachtragung nicht mehr mit', () {
+    final (s, _, _) = dienst(daten: beispielDaten().kopie(wochenregel: {}));
+    final (_, k) = s.ketteAnlegen('Neu', 0);
+    s.ketteFuerTageSetzen([freitag], k);
+    s.schrittHinzufuegen(k, 1);
+    s.messungNachtragen(tag: freitag, ereignisId: 2, start: um(5, 0), stopp: um(5, 10));
+    s.schrittHinzufuegen(k, 2);
+    expect(s.heuteZustand.schritte.length, 1);
+  });
 }

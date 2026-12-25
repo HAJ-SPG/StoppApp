@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:stoppapp/domain/domain.dart';
 import 'package:stoppapp/state/providers.dart';
 import 'package:stoppapp/ui/app.dart';
+import 'package:stoppapp/ui/band.dart';
 
 import 'domain/hilfen.dart';
 
@@ -188,6 +189,49 @@ void main() {
       uhr.vor(const Duration(milliseconds: 400));
       await tippe(t, find.text('Start'));
       expect(d.daten.laufendeMessung, isNotNull);
+    });
+
+    testWidgets('auf „Stopp“ nach dem Tageswechsel startet nichts', (t) async {
+      final d = await starteApp(t);
+      uhr.stellen(um(3, 55, tag: freitag.plusTage(1)));
+      await tippe(t, find.text('Start'));
+      uhr.stellen(um(4, 1, tag: freitag.plusTage(1)));
+      await t.pump(const Duration(minutes: 1));
+      await tippe(t, find.text('Stopp'));
+      final ort = t.getCenter(find.byType(Messgeraet));
+      uhr.vor(const Duration(milliseconds: 150));
+      await t.tapAt(ort);
+      await t.pumpAndSettle();
+      expect(d.daten.laufendeMessung, isNull);
+      expect(d.daten.messungen.length, 1);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('auf „Überspringen“ überspringt nur einen Schritt', (t) async {
+      final d = await starteApp(t);
+      final ort = t.getCenter(find.text('Überspringen'));
+      await t.tapAt(ort);
+      await t.pump(const Duration(milliseconds: 150));
+      await t.tapAt(ort);
+      await t.pumpAndSettle();
+      expect(d.heuteZustand.schritte.where((s) => s.status == SchrittStatus.uebersprungen).length, 1);
+    });
+
+    testWidgets('gehaltene Eingabe- oder Leertaste schaltet nur einmal', (t) async {
+      for (final taste in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+        await t.pumpWidget(const SizedBox());
+        final d = await starteApp(t);
+        await t.pumpAndSettle();
+        await t.sendKeyDownEvent(taste);
+        for (var i = 0; i < 5; i++) {
+          uhr.vor(const Duration(seconds: 1));
+          await t.sendKeyRepeatEvent(taste);
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        await t.sendKeyUpEvent(taste);
+        expect(d.daten.messungen.length, 1);
+        expect(d.daten.laufendeMessung, isNotNull);
+      }
     });
 
     testWidgets('auf × entfernt nur einen Schritt', (t) async {
