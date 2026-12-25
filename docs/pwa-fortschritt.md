@@ -49,6 +49,18 @@ Phase 3, Runde 1 läuft (Lauf ab 07:38Z): neun unabhängige Subagents prüfen (F
 
 - [x] Erster Start ohne Ketten: „Kette wählen“ öffnet ein Sheet, das nur „Keine Kette“ bietet (Sackgasse). Dort „Neue Kette“ anbieten.
 
+### Runde 1, Sicherheit Repo und Lieferkette (i)
+Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwachstellen in den Paketen.
+- [ ] i1 mittel: Android sichert Daten über das System-Backup, SPEC sagt „keine Sicherung“ (`AndroidManifest.xml`: `allowBackup`, `dataExtractionRules`). iOS: Dokumentenordner landet im iCloud-Backup.
+- [ ] i2 mittel (Datenschutz): persönliche Angabe in den Autor-Feldern älterer Commits. Historie bleibt; Einstellung kann nur die Eigentümerin ändern.
+- [ ] i3 niedrig: Android-Release mit Debug-Schlüssel signiert, APKs aus der CI evtl. nicht übereinander installierbar. Hinweis in `docs/build-notes.md`.
+- [ ] i4 niedrig: keine Branch-Regeln, Dependabot aus (nur Eigentümerin).
+- [ ] i5 niedrig: `pages.yml` führt npm-Pakete vor dem Hochladen des Artefakts aus. Zuerst hochladen, dann testen.
+- [ ] i6 niedrig: `persist-credentials: false` fehlt in `android.yml`, `ios.yml`, `web.yml`.
+- [ ] i7 niedrig: `build/v1` hat alte Workflows (dort wird nicht gepusht, erledigt sich mit dem Merge).
+- [ ] i8 niedrig: Gradle-Wrapper ohne `distributionSha256Sum`.
+- [ ] i9 niedrig: Copyright-Zeilen in `web/schriften/OFL.txt` ungenau.
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
