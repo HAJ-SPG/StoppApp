@@ -15,10 +15,9 @@ Future<void> messungSheet(
   DateTime? vorbelegtVon,
   DateTime? vorbelegtBis,
 }) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => _MessungSheet(
+    sheetZeigen<void>(
+      context,
+      (c) => _MessungSheet(
         tag: tag,
         messung: messung,
         von: vorbelegtVon,
@@ -47,7 +46,7 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
   late DateTime _start;
   late DateTime _stopp;
   String? _fehler;
-  bool _loeschenBestaetigen = false;
+  DateTime? _loeschenGefragt;
 
   @override
   void initState() {
@@ -141,10 +140,13 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
   }
 
   void _loeschen() {
-    if (!_loeschenBestaetigen) {
-      setState(() => _loeschenBestaetigen = true);
+    final gefragt = _loeschenGefragt;
+    if (gefragt == null) {
+      setState(() => _loeschenGefragt = DateTime.now());
       return;
     }
+    // Ein Doppelklick ist keine Bestätigung.
+    if (DateTime.now().difference(gefragt).abs() < const Duration(milliseconds: 600)) return;
     final dienst = ref.read(dienstProvider);
     final a = dienst.messungLoeschen(widget.messung!.id);
     Navigator.pop(context);
@@ -196,7 +198,7 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: f.stop),
                   onPressed: _loeschen,
-                  child: Text(_loeschenBestaetigen ? 'Wirklich löschen?' : 'Löschen'),
+                  child: Text(_loeschenGefragt != null ? 'Wirklich löschen?' : 'Löschen'),
                 ),
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
               FilledButton(onPressed: _speichern, child: const Text('Speichern')),

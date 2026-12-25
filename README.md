@@ -35,7 +35,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 ## Erste Schritte
 
-**Sofort ausprobieren:** Tippe auf „Erste Messung“, gib einen Namen ein, zum Beispiel „Lesen“, und tippe auf „als neues Ereignis anlegen“. Die Messung läuft sofort. Mit „Stopp“ beendest du sie. Später geht das über „Einschieben“, sobald keine Messung läuft.
+**Sofort ausprobieren:** Tippe auf „Erste Messung“, gib einen Namen ein, zum Beispiel „Lesen“, und tippe auf „als neues Ereignis anlegen“. Die Messung läuft sofort. Mit „Stopp“ beendest du sie. Weitere startest du mit „Nächste Messung“. Hast du schon eine Kette, heißt der Knopf dafür „Einschieben“.
 
 **Richtig einrichten**, das dauert etwa fünf Minuten:
 

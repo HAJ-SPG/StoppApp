@@ -7,14 +7,29 @@ import 'theme.dart';
 
 /// Leiste über allen Tabs, wenn etwas Aufmerksamkeit braucht: Speichern
 /// fehlgeschlagen, Browser speichert nichts, neue Fassung bereit.
-class Hinweisleiste extends ConsumerWidget {
-  const Hinweisleiste({super.key});
+class MitHinweisleiste extends ConsumerWidget {
+  const MitHinweisleiste({super.key, required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final web = ref.watch(webUmgebungProvider);
+    if (web == null) return _aufbau(context, _streifen(context, ref, web, false));
+    return ValueListenableBuilder(
+      valueListenable: web.neueVersion,
+      builder: (context, neu, _) => _aufbau(context, _streifen(context, ref, web, neu)),
+    );
+  }
+
+  /// Unter dem Streifen ist der obere Rand schon verbraucht.
+  Widget _aufbau(BuildContext context, Widget? streifen) => Column(children: [
+        streifen ?? const SizedBox.shrink(),
+        Expanded(child: MediaQuery.removePadding(context: context, removeTop: streifen != null, child: child)),
+      ]);
+
+  Widget? _streifen(BuildContext context, WidgetRef ref, WebUmgebung? web, bool neueVersion) {
     final f = context.farben;
     final dienst = ref.watch(dienstProvider);
-    final web = ref.watch(webUmgebungProvider);
     if (ref.watch(speicherFehlerProvider)) {
       return _Streifen(
         text: 'Die letzte Änderung ist noch nicht gespeichert.',
@@ -30,17 +45,12 @@ class Hinweisleiste extends ConsumerWidget {
         farbe: f.bandLeise,
       );
     }
-    if (web == null) return const SizedBox.shrink();
-    return ValueListenableBuilder(
-      valueListenable: web.neueVersion,
-      builder: (context, neu, _) => neu
-          ? _Streifen(
-              text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
-              knopf: 'Neu laden',
-              onTap: () => neueVersionLaden(dienst.gespeichert, web),
-              farbe: f.bandLeise,
-            )
-          : const SizedBox.shrink(),
+    if (web == null || !neueVersion) return null;
+    return _Streifen(
+      text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
+      knopf: 'Neu laden',
+      onTap: () => neueVersionLaden(dienst.gespeichert, web),
+      farbe: f.bandLeise,
     );
   }
 }

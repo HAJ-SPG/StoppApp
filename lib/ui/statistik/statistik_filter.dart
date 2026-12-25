@@ -76,7 +76,7 @@ class StatistikFilterKopf extends ConsumerWidget {
       Row(children: [
         if (a.zeitraum != Zeitraum.frei)
           IconButton(
-              tooltip: 'Zurück', icon: const Icon(Icons.chevron_left), onPressed: () => notifier.blaettern(-1)),
+              tooltip: 'Voriger Zeitraum', icon: const Icon(Icons.chevron_left), onPressed: () => notifier.blaettern(-1)),
         Expanded(
           child: a.zeitraum == Zeitraum.frei
               ? TextButton(onPressed: () => _freiWaehlen(context, ref, a), child: Text(zeitraumText(a)))
@@ -84,16 +84,19 @@ class StatistikFilterKopf extends ConsumerWidget {
         ),
         if (a.zeitraum != Zeitraum.frei)
           IconButton(
-            tooltip: 'Weiter',
+            tooltip: 'Nächster Zeitraum',
             icon: const Icon(Icons.chevron_right),
             onPressed: notifier.kannVor ? () => notifier.blaettern(1) : null,
           ),
       ]),
       Row(children: [
-        Text('Tageskette', style: TextStyle(color: f.muted)),
+        ExcludeSemantics(child: Text('Tageskette', style: TextStyle(color: f.muted))),
         const SizedBox(width: 12),
         Expanded(
-          child: DropdownButton<String?>(
+          child: MergeSemantics(
+            child: Semantics(
+              label: 'Tageskette',
+              child: DropdownButton<String?>(
             isExpanded: true,
             value: a.ketteName,
             underline: const SizedBox(),
@@ -103,6 +106,8 @@ class StatistikFilterKopf extends ConsumerWidget {
               for (final n in {...namen, ?a.ketteName}) DropdownMenuItem(value: n, child: Text(n)),
             ],
             onChanged: notifier.ketteSetzen,
+              ),
+            ),
           ),
         ),
       ]),
@@ -123,6 +128,7 @@ class StatistikFilterKopf extends ConsumerWidget {
                   child: Druckflaeche(
                     farbe: a.wochentage.contains(w) ? f.band : Colors.transparent,
                     radius: gehaeuse(16),
+                    rahmen: 2,
                     semantik: _tagNamen[w - 1],
                     an: a.wochentage.contains(w),
                     onTap: () => notifier.wochentagUmschalten(w),

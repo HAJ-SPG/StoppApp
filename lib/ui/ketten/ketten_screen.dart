@@ -56,10 +56,9 @@ Future<void> neueKetteAnlegen(BuildContext context, WidgetRef ref) async {
 Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neue Kette', String name = '', int farbe = 0}) {
   final ctrl = TextEditingController(text: name);
   var gewaehlt = farbe;
-  return showModalBottomSheet<(String, int)>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) => StatefulBuilder(
+  return sheetZeigen<(String, int)>(
+    context,
+    (c) => StatefulBuilder(
       builder: (c, setState) {
         final f = c.farben;
         return Padding(
@@ -97,6 +96,7 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
                         child: Druckflaeche(
                           farbe: f.kette(i),
                           radius: gehaeuse(24),
+                          rahmen: 4,
                           gewaehlt: gewaehlt == i,
                           semantik: kettenFarbNamen[i],
                           onTap: () => setState(() => gewaehlt = i),
@@ -178,12 +178,10 @@ class _EreignisseTab extends ConsumerWidget {
 
   Future<void> _bearbeiten(BuildContext context, WidgetRef ref, Ereignis e) async {
     final dienst = ref.read(dienstProvider);
-    final f = context.farben;
     final archivieren = dienst.wirdArchiviert(e.id);
-    final wahl = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
+    final wahl = await sheetZeigen<String>(
+      context,
+      (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           SheetTitel(e.name, untertitel: ereignisVerwendung(dienst.daten, e.id)),
           ListTile(
@@ -191,10 +189,10 @@ class _EreignisseTab extends ConsumerWidget {
             title: const Text('Umbenennen'),
             onTap: () => Navigator.pop(c, 'umbenennen'),
           ),
-          ListTile(
-            leading: Icon(archivieren ? Icons.archive_outlined : Icons.delete_outline, color: f.stop),
-            title: Text(archivieren ? 'Archivieren' : 'Löschen', style: TextStyle(color: f.stop)),
-            subtitle: Text(archivieren
+          GefahrZeile(
+            icon: archivieren ? Icons.archive_outlined : Icons.delete_outline,
+            text: archivieren ? 'Archivieren' : 'Löschen',
+            unten: (archivieren
                 ? '${dienst.hatMessungen(e.id) ? 'Hat Messungen' : 'Steht im Ablauf eines Tages'}: '
                     'wird archiviert und aus allen Ketten entfernt.'
                 : 'Keine Messungen: wird gelöscht.'),

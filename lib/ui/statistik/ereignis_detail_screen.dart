@@ -152,21 +152,53 @@ FlGridData _raster(BuildContext context, {double? abstand}) => FlGridData(
 
 AxisTitles _keine() => const AxisTitles();
 
-double _datumsIntervall(StatistikFilter f) => math.max(1, (f.anzahlTage / 4).floorToDouble());
-
-/// Datumslabel nur auf Vielfachen des Intervalls (sonst überlappt das letzte).
-Widget _datumsLabel(BuildContext context, StatistikFilter f, double v) {
-  final i = v.round();
-  if (i % _datumsIntervall(f).round() != 0) return const SizedBox();
-  return Text(datumKurz(f.von.plusTage(i)), style: achsenStil(context));
+/// So viele Tage liegen zwischen zwei Datumsangaben, damit sie in [breite] passen.
+double _datumsIntervall(BuildContext context, StatistikFilter f, double breite) {
+  final platz = MediaQuery.textScalerOf(context).scale(74);
+  final stuecke = math.max(1, ((breite - 48) / platz).floor());
+  return math.max(1, ((f.anzahlTage - 1) / stuecke).ceil()).toDouble();
 }
 
-AxisTitles _minutenAchse(BuildContext context) => AxisTitles(
+AxisTitles _datumsAchse(BuildContext context, StatistikFilter f, double breite) {
+  final abstand = _datumsIntervall(context, f, breite);
+  return AxisTitles(
+    sideTitles: SideTitles(
+      showTitles: true,
+      reservedSize: 26,
+      interval: abstand,
+      // Nur auf Vielfachen des Abstands (sonst überlappt das letzte), und am
+      // Rand nach innen gerückt.
+      getTitlesWidget: (v, meta) => v.round() % abstand.round() != 0
+          ? const SizedBox()
+          : SideTitleWidget(
+              meta: meta,
+              space: 4,
+              fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
+              child: Text(datumKurz(f.von.plusTage(v.round())), style: achsenStil(context)),
+            ),
+    ),
+  );
+}
+
+/// Abstand der Linien an der Minutenachse, bei kurzen Dauern in Sekunden.
+double _minutenSchritt(double max) => const [
+      5 / 60, 10 / 60, 15 / 60, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 240.0,
+    ].firstWhere((s) => max / s <= 5, orElse: () => (max / 5 / 60).ceil() * 60);
+
+/// Oberes Ende der Achse, über dem höchsten Wert.
+double _achsenEnde(double max, double schritt) => ((max / schritt + 1e-6).floor() + 1) * schritt;
+
+AxisTitles _minutenAchse(BuildContext context, double schritt) => AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
         reservedSize: 38,
-        getTitlesWidget: (v, meta) =>
-            v == meta.max ? const SizedBox() : Text(v.round().toString(), style: achsenStil(context)),
+        interval: schritt,
+        getTitlesWidget: (v, meta) {
+          if (v == meta.max) return const SizedBox();
+          final s = (v * 60).round();
+          return Text(schritt < 1 ? '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}' : '${s ~/ 60}',
+              style: achsenStil(context));
+        },
       ),
     );
 
@@ -189,24 +221,20 @@ class _VerlaufDiagramm extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = context.farben;
     double x(Tag t) => t.tageSeit(filter.von).toDouble();
-    return LineChart(LineChartData(
+    final hoechster = [median, for (final p in punkte) p.durchschnitt].map(minuten).reduce(math.max);
+    final schritt = _minutenSchritt(hoechster);
+    return LayoutBuilder(builder: (context, c) => LineChart(LineChartData(
       minX: 0,
       maxX: math.max(1, filter.anzahlTage - 1).toDouble(),
       minY: 0,
-      gridData: _raster(context),
+      maxY: _achsenEnde(hoechster, schritt),
+      gridData: _raster(context, abstand: schritt),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: _keine(),
         rightTitles: _keine(),
-        leftTitles: _minutenAchse(context),
-        bottomTitles: AxisTitles(
-          sideTitles: SideTitles(
-            showTitles: true,
-            reservedSize: 26,
-            interval: _datumsIntervall(filter),
-            getTitlesWidget: (v, meta) => _datumsLabel(context, filter, v),
-          ),
-        ),
+        leftTitles: _minutenAchse(context, schritt),
+        bottomTitles: _datumsAchse(context, filter, c.maxWidth),
       ),
       extraLinesData: ExtraLinesData(horizontalLines: [
         HorizontalLine(y: minuten(median), color: f.muted, strokeWidth: 1, dashArray: const [5, 4]),
@@ -229,7 +257,7 @@ class _VerlaufDiagramm extends StatelessWidget {
           ),
         ),
       ],
-    ));
+    )));
   }
 }
 
@@ -246,7 +274,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
     final minY = (ys.reduce(math.min) / 60).floor() * 60.0;
     final maxY = math.max(minY + 60, (ys.reduce(math.max) / 60).ceil() * 60.0);
     final schrittweite = maxY - minY <= 120 ? 30.0 : ((maxY - minY) / 4 / 60).ceil() * 60.0;
-    return ScatterChart(ScatterChartData(
+    return LayoutBuilder(builder: (context, c) => ScatterChart(ScatterChartData(
       minX: 0,
       maxX: math.max(1, filter.anzahlTage - 1).toDouble(),
       minY: minY,
@@ -266,14 +294,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
                 : Text(uhrzeitAusMinuten(v.round(), tageswechsel), style: achsenStil(context)),
           ),
         ),
-        bottomTitles: AxisTitles(
-          sideTitles: SideTitles(
-            showTitles: true,
-            reservedSize: 26,
-            interval: _datumsIntervall(filter),
-            getTitlesWidget: (v, meta) => _datumsLabel(context, filter, v),
-          ),
-        ),
+        bottomTitles: _datumsAchse(context, filter, c.maxWidth),
       ),
       scatterSpots: [
         for (final p in u.punkte)
@@ -293,7 +314,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
         ),
       ),
     ), duration: Duration.zero)
-        .withDurchschnitt(context, u.durchschnitt, tageswechsel);
+        .withDurchschnitt(context, u.durchschnitt, tageswechsel));
   }
 }
 
@@ -332,8 +353,11 @@ class _Histogramm extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = context.farben;
     String bereich(HistogrammKlasse k) => '${formatDauer(k.von)}–${formatDauer(k.bis)}';
+    final meiste = klassen.map((k) => k.anzahl).reduce(math.max);
+    final schritt = math.max(1, (meiste / 4).ceil()).toDouble();
     return BarChart(BarChartData(
-      gridData: _raster(context),
+      maxY: _achsenEnde(meiste.toDouble(), schritt),
+      gridData: _raster(context, abstand: schritt),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: _keine(),
@@ -342,7 +366,8 @@ class _Histogramm extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 28,
-            getTitlesWidget: (v, meta) => v == meta.max || v != v.roundToDouble()
+            interval: schritt,
+            getTitlesWidget: (v, meta) => v == meta.max
                 ? const SizedBox()
                 : Text(v.round().toString(), style: achsenStil(context)),
           ),
@@ -354,7 +379,7 @@ class _Histogramm extends StatelessWidget {
             getTitlesWidget: (v, meta) {
               final i = v.round();
               if (i != 0 && i != klassen.length - 1 && i != klassen.length ~/ 2) return const SizedBox();
-              return Text('${minuten(klassen[i].von).round()}′', style: achsenStil(context));
+              return Text(formatDauer(klassen[i].von), style: achsenStil(context));
             },
           ),
         ),
@@ -382,13 +407,16 @@ class _Wochentage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = context.farben;
+    final hoechster = werte.nonNulls.map(minuten).fold(0.0, math.max);
+    final schritt = _minutenSchritt(hoechster);
     return BarChart(BarChartData(
-      gridData: _raster(context),
+      maxY: _achsenEnde(hoechster, schritt),
+      gridData: _raster(context, abstand: schritt),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: _keine(),
         rightTitles: _keine(),
-        leftTitles: _minutenAchse(context),
+        leftTitles: _minutenAchse(context, schritt),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,

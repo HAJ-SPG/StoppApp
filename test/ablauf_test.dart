@@ -129,7 +129,7 @@ void main() {
     final d = await starteApp(t);
     await tippe(t, find.text('Ketten').last);
     await tippe(t, find.text('Arbeitstag'));
-    await tippe(t, find.bySemanticsLabel('Schritt 2 verschieben'));
+    await tippe(t, find.bySemanticsLabel(RegExp('Schritt 2, .*verschieben')));
     await tippe(t, find.text('Nach oben'));
     expect(d.daten.ketten[1]!.schritte, [2, 1, 3]);
   });

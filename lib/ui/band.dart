@@ -188,15 +188,35 @@ class BandZeile extends StatelessWidget {
       semantik: semantik,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: hoehe),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 34, child: CustomPaint(painter: _ZeilenMaler(art, f))),
-            const SizedBox(width: 14),
-            Expanded(child: Align(alignment: Alignment.centerLeft, child: child)),
-          ]),
-        ),
+        child: Stack(fit: StackFit.passthrough, children: [
+          Positioned(
+              left: 0, top: 0, bottom: 0, width: 34, child: CustomPaint(painter: _ZeilenMaler(art, f))),
+          Padding(
+            padding: const EdgeInsets.only(left: 48),
+            child: Align(alignment: Alignment.centerLeft, child: child),
+          ),
+        ]),
       ),
     );
+  }
+}
+
+/// Name links, Wert rechts; bei großer Schrift untereinander.
+class NameUndWert extends StatelessWidget {
+  const NameUndWert({super.key, required this.name, this.wert});
+  final Widget name;
+  final Widget? wert;
+  @override
+  Widget build(BuildContext context) {
+    final w = wert;
+    if (w == null) return SizedBox(width: double.infinity, child: name);
+    if (context.grosseSchrift) {
+      return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [name, const SizedBox(height: 4), w]);
+    }
+    return Row(children: [Expanded(child: name), const SizedBox(width: 10), w]);
   }
 }
 
@@ -232,6 +252,7 @@ class Druckflaeche extends StatefulWidget {
     required this.onTap,
     this.radius = const BorderRadius.all(Radius.circular(4)),
     this.farbe = Colors.transparent,
+    this.rahmen = 0,
     this.semantik,
     this.gewaehlt,
     this.an,
@@ -240,6 +261,10 @@ class Druckflaeche extends StatefulWidget {
   final VoidCallback? onTap;
   final BorderRadius radius;
   final Color farbe;
+
+  /// Breite des Rahmens, den die Fläche schon hat. Der Fokusring liegt innerhalb,
+  /// sonst wäre er von diesem Rahmen nicht zu unterscheiden.
+  final double rahmen;
 
   /// Ersetzt die Beschriftung aus dem Inhalt.
   final String? semantik;
@@ -264,20 +289,16 @@ class _DruckflaecheState extends State<Druckflaeche> {
         selected: widget.gewaehlt,
         toggled: widget.an,
         label: widget.semantik,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: widget.radius,
-            border: _fokus ? Border.all(color: f.ink, width: 3.5) : null,
-          ),
+        child: CustomPaint(
+          foregroundPainter: _fokus ? _FokusMaler(widget.radius, widget.rahmen, f) : null,
           child: Material(
             color: widget.farbe,
             borderRadius: widget.radius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: widget.onTap,
-              // Den Fokus zeigt hier die Kante.
-              focusColor: f.ink.withValues(alpha: 0.18),
+              // Den Fokus zeigt der Ring.
+              focusColor: Colors.transparent,
               onFocusChange: (an) =>
                   setState(() => _fokus = an && FocusManager.instance.highlightMode == FocusHighlightMode.traditional),
               child: widget.semantik == null ? widget.child : ExcludeSemantics(child: widget.child),
@@ -287,6 +308,35 @@ class _DruckflaecheState extends State<Druckflaeche> {
       ),
     );
   }
+}
+
+/// Doppelter Ring, hell und dunkel: auf jeder Farbe zu sehen.
+class _FokusMaler extends CustomPainter {
+  const _FokusMaler(this.radius, this.rahmen, this.f);
+  final BorderRadius radius;
+  final double rahmen;
+  final StoppFarben f;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final aussen = radius.toRRect(Offset.zero & size);
+    void ring(double abstand, double breite, Color farbe) => canvas.drawRRect(
+        aussen.deflate(abstand + breite / 2),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = breite
+          ..color = farbe);
+    if (rahmen > 0) {
+      ring(rahmen, 2, f.paper);
+      ring(rahmen + 2, 3, f.ink);
+    } else {
+      ring(0, 3.5, f.ink);
+      ring(3.5, 1.5, f.paper);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FokusMaler alt) => alt.radius != radius || alt.rahmen != rahmen || alt.f != f;
 }
 
 /// Seitentitel mit Skala darunter.
@@ -420,6 +470,7 @@ class SkalenNavigation extends StatelessWidget {
           child: Druckflaeche(
             gewaehlt: i == gewaehlt,
             radius: gehaeuse(16),
+            rahmen: 2,
             onTap: () => onWahl(i),
             child: Center(
               child: Padding(
@@ -464,20 +515,26 @@ class SkalenNavigation extends StatelessWidget {
             width: 148,
             child: Row(children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 24, 6, 24),
+                child: LayoutBuilder(builder: (context, c) {
+                // Flache Fenster: ohne Zeichen und enger, notfalls rollend.
+                final flach = c.maxHeight < 384;
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(14, flach ? 8 : 24, 6, flach ? 8 : 24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(padding: EdgeInsets.only(left: 6), child: StoppZeichen(groesse: 52)),
-                    const SizedBox(height: 28),
+                    if (!flach) ...const [
+                      Padding(padding: EdgeInsets.only(left: 6), child: StoppZeichen(groesse: 52)),
+                      SizedBox(height: 28),
+                    ],
                     SizedBox(
-                      height: 4 * 64,
+                      height: flach ? (c.maxHeight - 16).clamp(4 * 48, 4 * 64) : 4 * 64,
                       child: Stack(children: [
                         Positioned.fill(child: marke),
                         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: namen),
                       ]),
                     ),
                   ]),
-                ),
+                );
+                }),
               ),
               const Skala(senkrecht: true, hoehe: 12, abstand: 8),
             ]),

@@ -1,5 +1,10 @@
+import 'dart:math' as math;
+import 'dart:ui' show SemanticsHitTestBehavior;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/semantics.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../domain/domain.dart';
 import 'band.dart';
@@ -45,11 +50,14 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
   final f = context.farben;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
+  // Im Browser ist der Semantik-Baum immer an, auch ohne Screenreader.
+  final vorgelesen = !kIsWeb && MediaQuery.accessibleNavigationOf(context);
   messenger.showSnackBar(SnackBar(
-    duration: Duration(seconds: MediaQuery.accessibleNavigationOf(context) ? 20 : 5),
-    padding: EdgeInsets.fromLTRB(20, 4, rueckgaengig == null ? 20 : 8, 4),
-    content: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+    duration: Duration(seconds: vorgelesen ? 20 : 5),
+    margin: _hinweisRand(),
+    padding: EdgeInsets.zero,
+    content: _Dicht(
+      rand: EdgeInsets.fromLTRB(20, 4, rueckgaengig == null ? 20 : 8, 4),
       child: Row(children: [
         Expanded(child: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis)),
         if (rueckgaengig != null)
@@ -124,6 +132,154 @@ Future<String?> textEingeben(BuildContext context,
   );
 }
 
+/// Der Hinweis fängt Tipps ab. Sonst träfen sie im Browser den Knopf darunter.
+class _Dicht extends StatelessWidget {
+  const _Dicht({required this.rand, required this.child});
+  final EdgeInsets rand;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        explicitChildNodes: true,
+        hitTestBehavior: SemanticsHitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(padding: rand, child: child),
+        ),
+      );
+}
+
+/// Eine Leiste am unteren Rand, die der Hinweis nicht verdecken darf.
+class HinweisAbstand extends StatefulWidget {
+  const HinweisAbstand({super.key, this.mindestens = 0, required this.child});
+  final Widget child;
+
+  /// Platz, der frei bleibt, auch wenn die Leiste erst später erscheint.
+  final double mindestens;
+
+  @override
+  State<HinweisAbstand> createState() => _HinweisAbstandState();
+}
+
+class _HinweisAbstandState extends State<HinweisAbstand> {
+  static final _alle = <_HinweisAbstandState>{};
+  bool _sichtbar = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _alle.add(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Verdeckte Tabs und Seiten zählen nicht.
+    _sichtbar = TickerMode.valuesOf(context).enabled;
+  }
+
+  @override
+  void dispose() {
+    _alle.remove(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+EdgeInsets _hinweisRand() {
+  var hoehe = 0.0;
+  for (final a in _HinweisAbstandState._alle.where((a) => a.mounted && a._sichtbar)) {
+    hoehe = math.max(hoehe, math.max(a.widget.mindestens, a.context.size?.height ?? 0));
+  }
+  return EdgeInsets.fromLTRB(15, 5, 15, 10 + hoehe);
+}
+
+/// Sagt Screenreadern [text] an, wenn sich etwas nur sichtbar ändert.
+void ansagen(BuildContext context, String text) =>
+    SemanticsService.sendAnnouncement(View.of(context), text, TextDirection.ltr);
+
+/// Öffnet ein Sheet, das nie unter der Statusleiste liegt und oben Platz zum
+/// Schließen lässt.
+Future<T?> sheetZeigen<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(context).height * 0.92),
+      builder: builder,
+    );
+
+/// Rote Zeile in einem Sheet. Der Fokus ist ein Rahmen, ein Schleier machte
+/// die rote Schrift unlesbar.
+class GefahrZeile extends StatelessWidget {
+  const GefahrZeile({super.key, required this.icon, required this.text, this.unten, required this.onTap});
+  final IconData icon;
+  final String text;
+  final String? unten;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final f = context.farben;
+    return Druckflaeche(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Row(children: [
+            Icon(icon, color: f.stop),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(text, style: TextStyle(color: f.stop, fontSize: 16, fontWeight: FontWeight.w700)),
+                if (unten != null) Text(unten!, style: TextStyle(color: f.muted, fontSize: 14)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Text, der nicht mitten im Wort umbricht: Passt das längste Wort nicht in die
+/// Breite, wird die Schrift kleiner.
+class WortText extends StatelessWidget {
+  const WortText(this.text, {super.key, required this.stil});
+  final String text;
+  final TextStyle stil;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => Text(text,
+            style: stil.copyWith(
+                fontSize: wortGroesse(context, text, stil.fontSize!, c.maxWidth, (g) => stil.copyWith(fontSize: g)))),
+      );
+}
+
+/// Die größte Schriftgröße bis [hoechstens], bei der jedes Wort in [breite] passt.
+double wortGroesse(
+    BuildContext context, String text, double hoechstens, double breite, TextStyle Function(double) stil) {
+  final skala = MediaQuery.textScalerOf(context);
+  var groesse = hoechstens;
+  for (final wort in text.split(RegExp(r'\s+'))) {
+    // Die Schrift wird in kleinen Größen verhältnismäßig breiter, deshalb
+    // mit jeder neuen Größe nachmessen.
+    for (var i = 0; i < 8 && groesse > 14; i++) {
+      final m = TextPainter(
+        text: TextSpan(text: wort, style: stil(groesse)),
+        textScaler: skala,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final passt = m.width <= breite - 1;
+      if (!passt) groesse = groesse * (breite - 1) / m.width * 0.99;
+      m.dispose();
+      if (passt) break;
+    }
+  }
+  return math.max(math.min(14, hoechstens), groesse);
+}
+
 ButtonStyle gefahrKnopf(StoppFarben f) =>
     FilledButton.styleFrom(backgroundColor: f.stop, foregroundColor: f.aufStop).copyWith(
       side: WidgetStateProperty.resolveWith(
@@ -167,9 +323,21 @@ class SheetTitel extends StatelessWidget {
         children: [
           const Padding(padding: EdgeInsets.only(left: 38), child: Skala(hoehe: 12, abstand: 8)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+            padding: const EdgeInsets.fromLTRB(20, 6, 8, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Semantics(header: true, child: Text(titel, style: ueberschrift(28))),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Semantics(header: true, child: WortText(titel, stil: ueberschrift(28))),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Schließen',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ]),
               if (untertitel != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -208,6 +376,8 @@ class KettenChip extends StatelessWidget {
     final punkt = farbe;
     return Druckflaeche(
       radius: gehaeuse(22),
+      rahmen: 2,
+      semantik: 'Kette: ${name ?? 'keine'}. Ändern',
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
@@ -268,10 +438,9 @@ Future<KettenWahl?> kettenSheet(
   int? aktuell,
   int? ausser,
 }) {
-  return showModalBottomSheet<KettenWahl>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) {
+  return sheetZeigen<KettenWahl>(
+    context,
+    (c) {
       final f = c.farben;
       return SafeArea(
         child: ConstrainedBox(
@@ -344,10 +513,9 @@ Future<EreignisWahl?> ereignisSucheSheet(
   bool neuAnbieten = true,
   bool wiederherstellenAnbieten = false,
 }) {
-  return showModalBottomSheet<EreignisWahl>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) => _EreignisSuche(
+  return sheetZeigen<EreignisWahl>(
+    context,
+    (c) => _EreignisSuche(
       daten: daten,
       titel: titel,
       neuAnbieten: neuAnbieten,

@@ -190,8 +190,22 @@ class StoppDienst {
     if (alt == null && k == null) return d;
     final laeufe = Map.of(d.tageslaeufe)..remove(tag);
     final neu = _tageslaufAus(d, tag);
-    if (neu != null) laeufe[tag] = neu;
-    return d.kopie(tageslaeufe: laeufe);
+    if (neu == null) return d.kopie(tageslaeufe: laeufe);
+    laeufe[tag] = neu;
+    return d.kopie(tageslaeufe: laeufe, messungen: {...d.messungen, ..._zugeordnet(d.messungenAm(tag), neu)});
+  }
+
+  /// Ordnet das schon Gemessene den Schritten der neuen Kette zu. Die alten
+  /// Positionen stammen aus einer anderen Kette und meinen andere Ereignisse.
+  static Map<int, Messung> _zugeordnet(List<Messung> messungen, Tageslauf lauf) {
+    final frei = {for (var p = 0; p < lauf.schritte.length; p++) p};
+    final ergebnis = <int, Messung>{};
+    for (final m in messungen) {
+      final p = frei.where((p) => lauf.schritte[p] == m.ereignisId).firstOrNull;
+      frei.remove(p);
+      ergebnis[m.id] = m.kopie(schrittPosition: p, schrittPositionLoeschen: p == null);
+    }
+    return ergebnis;
   }
 
   // ---------------------------------------------------------------- Heute

@@ -107,4 +107,42 @@ void main() {
     expect(() => s.messungBearbeiten(id: 1, ereignisId: 99, start: m.start, stopp: m.stopp!),
         throwsA(isA<FachFehler>()));
   });
+
+  group('Kettenwechsel am selben Tag', () {
+    Datenbestand daten() {
+      final d = beispielDaten();
+      return d.kopie(ketten: {
+        1: d.ketten[1]!.kopie(schritte: [1, 2]),
+        2: d.ketten[2]!.kopie(schritte: [3, 2, 4]),
+      });
+    }
+
+    test('nur wirklich Gemessenes gilt als erledigt', () {
+      final (s, uhr, _) = dienst(daten: daten());
+      s.starten();
+      uhr.vor(const Duration(minutes: 1));
+      s.stoppen();
+      s.starten();
+      final a = s.ketteFuerTageSetzen([freitag], 2);
+      uhr.vor(const Duration(minutes: 1));
+      expect(s.heuteZustand.laufend!.schrittPosition, 1);
+      expect(s.rueckgaengig(a), isTrue);
+      expect(s.heuteZustand.erledigt, 1);
+      s.ketteFuerTageSetzen([freitag], 2);
+      s.stoppen();
+      expect(s.heuteZustand.erledigt, 1);
+      expect(s.heuteZustand.naechstesEreignisId, 3);
+    });
+
+    test('zurück zur ersten Kette: der Fortschritt ist wieder da', () {
+      final (s, uhr, _) = dienst(daten: daten());
+      s.starten();
+      uhr.vor(const Duration(minutes: 1));
+      s.stoppen();
+      s.ketteFuerTageSetzen([freitag], 2);
+      s.ketteFuerTageSetzen([freitag], 1);
+      expect(s.heuteZustand.naechstesEreignisId, 2);
+      expect(s.heuteZustand.erledigt, 1);
+    });
+  });
 }

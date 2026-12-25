@@ -22,12 +22,26 @@ void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
       // Ein versehentlicher Doppeltipp auf Start soll nicht gleich wieder stoppen.
       final seit = z.laufend?.dauer(dienst.jetzt);
       if (seit != null && !seit.isNegative && seit < const Duration(milliseconds: 500)) return;
-      aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false);
+      if (aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false)) {
+        ansagen(context, _ansage(z, dienst));
+      }
     case HeuteModus.keineKette:
       ohneKetten(dienst.daten) ? einschieben(context, ref) : ketteFuerHeuteWaehlen(context, ref);
     case HeuteModus.erledigt:
       einschieben(context, ref);
   }
+}
+
+String _ansage(HeuteZustand vorher, StoppDienst dienst) {
+  final d = dienst.daten;
+  final gestoppt = vorher.laufend;
+  if (gestoppt == null) return '${d.ereignisName(d.laufendeMessung!.ereignisId)} läuft';
+  final m = d.messungen[gestoppt.id]!;
+  final naechstes = dienst.heuteZustand.naechstesEreignisId;
+  return [
+    '${d.ereignisName(m.ereignisId)} gestoppt, ${formatDauer(m.stopp!.difference(m.start))}.',
+    if (naechstes != null) 'Als Nächstes: ${d.ereignisName(naechstes)}',
+  ].join(' ');
 }
 
 /// „Kette für heute wählen“: legt eine Tagesausnahme für heute an.
@@ -83,10 +97,9 @@ Future<void> einschieben(BuildContext context, WidgetRef ref) async {
 Future<void> naechstesWaehlen(BuildContext context, WidgetRef ref, HeuteZustand z) async {
   final dienst = ref.read(dienstProvider);
   final d = dienst.daten;
-  final pos = await showModalBottomSheet<int>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) {
+  final pos = await sheetZeigen<int>(
+    context,
+    (c) {
       final f = c.farben;
       return SafeArea(
         child: ConstrainedBox(
@@ -135,11 +148,9 @@ const _korrekturMinuten = [2, 5, 10, 15, 30];
 
 Future<void> zeitKorrigieren(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) {
-      final f = c.farben;
+  await sheetZeigen<void>(
+    context,
+    (c) {
       Widget reihe(String titel, bool Function(Duration) moeglich, void Function(Duration) los) => Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -170,9 +181,9 @@ Future<void> zeitKorrigieren(BuildContext context, WidgetRef ref) async {
             reihe('Begonnen vor', (_) => true, (d) {
               aktion(context, dienst, () => dienst.begonnenVor(d), meldung: 'Start korrigiert');
             }),
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: f.stop),
-              title: Text('Messung verwerfen', style: TextStyle(color: f.stop, fontWeight: FontWeight.w700)),
+            GefahrZeile(
+              icon: Icons.delete_outline,
+              text: 'Messung verwerfen',
               onTap: () {
                 Navigator.pop(c);
                 aktion(context, dienst, dienst.verwerfen, meldung: 'Messung verworfen');

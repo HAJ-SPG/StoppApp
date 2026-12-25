@@ -117,7 +117,9 @@ class KetteDetailScreen extends ConsumerWidget {
                 child: Row(children: [
                   KettenPunkt(k.farbe, groesse: 34),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(k.name, style: ueberschrift(40, breite: 76))),
+                  Expanded(
+                    child: Semantics(header: true, child: WortText(k.name, stil: ueberschrift(40, breite: 76))),
+                  ),
                   const SizedBox(width: 8),
                   Icon(Icons.edit_outlined, color: f.ink, semanticLabel: 'Name und Farbe ändern'),
                 ]),
@@ -230,7 +232,8 @@ class _Schritt extends StatelessWidget {
                   child: Druckflaeche(
                     farbe: farbe,
                     radius: BorderRadius.circular(3),
-                    semantik: 'Schritt ${index + 1} verschieben',
+                    rahmen: 2,
+                    semantik: 'Schritt ${index + 1}, $name, verschieben',
                     onTap: () => _menue(context),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -262,7 +265,7 @@ class _Schritt extends StatelessWidget {
             ),
             Center(
               child: IconButton(
-                tooltip: 'Schritt entfernen',
+                tooltip: 'Schritt ${index + 1}, $name, entfernen',
                 icon: const Icon(Icons.close),
                 onPressed: onEntfernen,
               ),

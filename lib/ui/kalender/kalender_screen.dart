@@ -160,8 +160,10 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                     ),
             ),
           ),
-          if (_modus != _Auswahlmodus.tag && _mehrere.isNotEmpty)
-            Container(
+          if (_modus != _Auswahlmodus.tag)
+            HinweisAbstand(
+              mindestens: 72,
+              child: _mehrere.isEmpty ? const SizedBox(width: double.infinity) : Container(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               decoration: BoxDecoration(color: f.surface, border: Border(top: BorderSide(color: f.ink, width: 2))),
               child: SizedBox(
@@ -179,6 +181,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                   ],
                 ),
               ),
+            ),
             ),
         ],
       ),
@@ -317,6 +320,7 @@ class _Zelle extends StatelessWidget {
           child: Druckflaeche(
             farbe: hintergrund,
             radius: form,
+            rahmen: 3,
             gewaehlt: gewaehlt,
             semantik: semantik,
             onTap: () => onTap(tag),
@@ -459,10 +463,9 @@ Future<void> wochenregelSheet(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
   final daten = dienst.daten;
   final regel = <int, int?>{for (var w = 1; w <= 7; w++) w: daten.wochenregel[w]};
-  final speichern = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) => StatefulBuilder(
+  final speichern = await sheetZeigen<bool>(
+    context,
+    (c) => StatefulBuilder(
       builder: (c, setState) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           const SheetTitel('Wochenregel', untertitel: 'Tagesausnahmen bleiben bestehen.'),

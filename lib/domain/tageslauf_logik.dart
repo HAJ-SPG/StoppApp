@@ -29,7 +29,7 @@ List<SchrittAnzeige> schrittStatus(Tageslauf lauf, List<Messung> messungenDesTag
     Messung? fertig;
     Messung? laufend;
     for (final m in messungenDesTages) {
-      if (m.schrittPosition != p) continue;
+      if (m.schrittPosition != p || m.ereignisId != lauf.schritte[p]) continue;
       if (m.laeuft) {
         laufend = m;
       } else {

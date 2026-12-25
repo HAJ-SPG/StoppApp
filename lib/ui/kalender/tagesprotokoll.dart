@@ -124,24 +124,20 @@ class _MessungZeile extends ConsumerWidget {
           : () => messungSheet(context, ref, tag: tag, messung: m),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(daten.ereignisName(m.ereignisId) + (archiviert ? ' (archiviert)' : ''),
-                  style: ueberschrift(20, breite: 88)),
+        child: NameUndWert(
+          name: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              WortText(daten.ereignisName(m.ereignisId) + (archiviert ? ' (archiviert)' : ''),
+                  stil: ueberschrift(20, breite: 88)),
               const SizedBox(height: 3),
               Text(m.laeuft ? '${formatUhrzeit(m.start)}–… läuft' : '${formatUhrzeit(m.start)}–${formatUhrzeit(m.stopp!)}',
                   style: zahl(13, farbe: f.muted)),
               if (anderemKettennamen)
                 Text('gemessen unter ${m.ketteName}', style: TextStyle(fontSize: 14, color: f.muted)),
             ]),
-          ),
-          const SizedBox(width: 10),
-          if (m.laeuft)
-            LiveZeit(m, stil: ueberschrift(22, farbe: f.stop))
-          else
-            Text(formatDauer(m.stopp!.difference(m.start)), style: zahl(15, gewicht: FontWeight.w600)),
-        ]),
+          wert: m.laeuft
+              ? LiveZeit(m, stil: ueberschrift(22, farbe: f.stop))
+              : Text(formatDauer(m.stopp!.difference(m.start)), style: zahl(15, gewicht: FontWeight.w600)),
+        ),
       ),
     );
   }
@@ -158,14 +154,14 @@ class _LueckeZeile extends ConsumerWidget {
       Expanded(
         child: BandZeile(
           art: null,
-          child: Row(children: [
-            Expanded(
-                child: Text('Lücke ${formatDauer(luecke.dauer)}', style: TextStyle(color: f.muted, fontSize: 15))),
-            TextButton(
+          child: NameUndWert(
+            name: Text('Lücke ${formatDauer(luecke.dauer)}', style: TextStyle(color: f.muted, fontSize: 15)),
+            wert: TextButton(
+              style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
               onPressed: () => messungSheet(context, ref, tag: tag, vorbelegtVon: luecke.von, vorbelegtBis: luecke.bis),
               child: const Text('+ nachtragen'),
             ),
-          ]),
+          ),
         ),
       ),
     ]);

@@ -128,6 +128,8 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
 
   @override
   Widget build(BuildContext context) {
+    // Der Tageswechsel gilt auch, wenn „Heute“ gerade verdeckt ist.
+    ref.listen(minutenProvider, (_, _) {});
     final seitlich = MediaQuery.sizeOf(context).width >= breitAb;
     final navigation = SkalenNavigation(
       ziele: const ['Heute', 'Kalender', 'Statistik', 'Ketten'],
@@ -135,26 +137,34 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
       seitlich: seitlich,
       onWahl: (i) => setState(() => _tab = i),
     );
-    final inhalt = MediaQuery.removePadding(
-      context: context,
-      removeLeft: seitlich,
-      removeBottom: !seitlich,
+    final inhalt = _OhneRand(
+      seitlich: seitlich,
       child: IndexedStack(
         key: _tabs,
         index: _tab,
-        children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
+        children: [
+          // Verdeckte Tabs zeichnen nicht weiter.
+          for (final (i, seite)
+              in const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()].indexed)
+            TickerMode(enabled: i == _tab, child: seite),
+        ],
       ),
     );
     return Scaffold(
-      body: Column(children: [
-        const Hinweisleiste(),
-        Expanded(
-          child: seitlich
-              ? Row(children: [navigation, Expanded(child: inhalt)])
-              : inhalt,
-        ),
-      ]),
+      body: MitHinweisleiste(
+        child: seitlich ? Row(children: [navigation, Expanded(child: inhalt)]) : inhalt,
+      ),
       bottomNavigationBar: seitlich ? null : navigation,
     );
   }
+}
+
+/// Den Rand neben bzw. unter dem Inhalt nimmt schon die Navigation ein.
+class _OhneRand extends StatelessWidget {
+  const _OhneRand({required this.seitlich, required this.child});
+  final bool seitlich;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => MediaQuery.removePadding(
+      context: context, removeLeft: seitlich, removeBottom: !seitlich, child: child);
 }

@@ -68,7 +68,14 @@ class _Kopf extends ConsumerWidget {
     final lauf = z.tageslauf;
     final farbe = lauf?.ketteId == null ? null : daten.ketten[lauf!.ketteId]?.farbe;
     final fokus = ansicht == HeuteAnsicht.fokus;
-    return Row(
+    final gross = context.grosseSchrift;
+    final chip = KettenChip(
+      name: z.ketteName,
+      farbe: farbe,
+      warnung: z.modus == HeuteModus.keineKette,
+      onTap: () => ketteFuerHeuteWaehlen(context, ref),
+    );
+    final zeile = Row(
       children: [
         Expanded(
           child: FittedBox(
@@ -78,18 +85,7 @@ class _Kopf extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Flexible(
-          flex: 2,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: KettenChip(
-              name: z.ketteName,
-              farbe: farbe,
-              warnung: z.modus == HeuteModus.keineKette,
-              onTap: () => ketteFuerHeuteWaehlen(context, ref),
-            ),
-          ),
-        ),
+        if (!gross) Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: chip)),
         if (ansicht != null)
           IconButton(
             tooltip: fokus ? 'Zeitleiste' : 'Fokus',
@@ -104,6 +100,8 @@ class _Kopf extends ConsumerWidget {
         ),
       ],
     );
+    if (!gross) return zeile;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [zeile, chip]);
   }
 }
 
@@ -167,6 +165,50 @@ class _FokusState extends ConsumerState<_Fokus> {
         builder: (context, c) {
           final breite = c.maxWidth - 2 * rand;
           final groesse = math.min(breite * 0.72, c.maxHeight * 0.44).clamp(168.0, 340.0);
+          final band = z.schritte.isEmpty
+              ? null
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _KettenBand(z: z),
+                  const SizedBox(height: 8),
+                  Text(_fortschritt(z, daten), style: TextStyle(color: f.muted, fontSize: 15)),
+                ]);
+          List<Widget> titel(double breite) => [
+                if (vorspann != null)
+                  Text(vorspann,
+                      style: zahl(14,
+                          gewicht: FontWeight.w600, farbe: z.modus == HeuteModus.laeuft ? f.stop : f.muted)),
+                const SizedBox(height: 4),
+                _GrosserName(name, breite: breite),
+              ];
+          // Querformat am Handy: Der Knopf steht neben dem Namen, nicht darunter.
+          if (c.maxHeight < 380 && breite >= 420) {
+            final seite = math.min(c.maxHeight - 24, breite * 0.42).clamp(140.0, 300.0);
+            final links = breite - seite - 28;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(rand, 8, rand, 8),
+              child: Row(children: [
+                SizedBox(
+                  width: links,
+                  child: SingleChildScrollView(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      ?band,
+                      const SizedBox(height: 10),
+                      ...titel(links),
+                      const SizedBox(height: 12),
+                      _Aktionen(z: z),
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: 28),
+                Expanded(
+                  child: SingleChildScrollView(
+                    clipBehavior: Clip.none,
+                    child: _GrosserKnopf(z: z, name: name, groesse: seite, rechtsFrei: rand),
+                  ),
+                ),
+              ]),
+            );
+          }
           return NotificationListener<ScrollNotification>(
             onNotification: _gerollt,
             child: SingleChildScrollView(
@@ -181,23 +223,11 @@ class _FokusState extends ConsumerState<_Fokus> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (z.schritte.isEmpty)
-                      const SizedBox()
-                    else
-                      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        _KettenBand(z: z),
-                        const SizedBox(height: 8),
-                        Text(_fortschritt(z, daten), style: TextStyle(color: f.muted, fontSize: 15)),
-                      ]),
+                    band ?? const SizedBox(),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        if (vorspann != null)
-                          Text(vorspann,
-                              style: zahl(14,
-                                  gewicht: FontWeight.w600, farbe: z.modus == HeuteModus.laeuft ? f.stop : f.muted)),
-                        const SizedBox(height: 4),
-                        _GrosserName(name, breite: breite),
+                        ...titel(breite),
                         const SizedBox(height: 22),
                         _GrosserKnopf(z: z, name: name, groesse: groesse, rechtsFrei: rand),
                       ]),
@@ -223,24 +253,8 @@ class _GrosserName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skala = MediaQuery.textScalerOf(context);
     final hoechstens = name.length > 28 ? 38.0 : (name.length > 16 ? 48.0 : 64.0);
-    var groesse = hoechstens;
-    for (final wort in name.split(RegExp(r'\s+'))) {
-      // Die Schrift wird in kleinen Größen verhältnismäßig breiter, deshalb
-      // mit jeder neuen Größe nachmessen.
-      for (var i = 0; i < 8 && groesse > 14; i++) {
-        final m = TextPainter(
-          text: TextSpan(text: wort, style: ueberschrift(groesse, breite: 75)),
-          textScaler: skala,
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final passt = m.width <= breite - 1;
-        if (!passt) groesse = groesse * (breite - 1) / m.width * 0.99;
-        m.dispose();
-        if (passt) break;
-      }
-    }
+    final groesse = wortGroesse(context, name, hoechstens, breite, (g) => ueberschrift(g, breite: 75));
     return AnimatedSwitcher(
       duration: context.ruhig ? Duration.zero : const Duration(milliseconds: 220),
       layoutBuilder: (kind, alte) => Stack(alignment: Alignment.bottomLeft, children: [...alte, ?kind]),
@@ -250,7 +264,7 @@ class _GrosserName extends StatelessWidget {
         child: Text(name,
             maxLines: context.grosseSchrift ? null : 3,
             overflow: context.grosseSchrift ? null : TextOverflow.ellipsis,
-            style: ueberschrift(math.max(14, groesse), breite: 75)),
+            style: ueberschrift(groesse, breite: 75)),
       ),
     );
   }
@@ -462,7 +476,7 @@ class _Zeitleiste extends ConsumerWidget {
                 )
               : ListView(padding: const EdgeInsets.only(bottom: 16), children: zeilen),
         ),
-        if (mitKnopf) _Leiste(z: z),
+        if (mitKnopf) HinweisAbstand(child: _Leiste(z: z)),
       ],
     );
   }
@@ -496,20 +510,18 @@ class _Zeile extends StatelessWidget {
     final f = context.farben;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(name,
-                style: ueberschrift(21, breite: 88, gewicht: leise ? FontWeight.w600 : FontWeight.w800,
+      child: NameUndWert(
+        name: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            WortText(name,
+                stil: ueberschrift(21, breite: 88, gewicht: leise ? FontWeight.w600 : FontWeight.w800,
                         farbe: leise ? f.muted : f.ink)
                     .copyWith(decoration: durchgestrichen ? TextDecoration.lineThrough : null)),
             if (unten != null)
               Padding(
                   padding: const EdgeInsets.only(top: 3), child: Text(unten!, style: zahl(13, farbe: f.muted))),
           ]),
-        ),
-        if (rechts != null) ...[const SizedBox(width: 10), rechts!],
-      ]),
+        wert: rechts,
+      ),
     );
   }
 }
@@ -543,6 +555,7 @@ class _Leiste extends ConsumerWidget {
           child: Druckflaeche(
             farbe: flaeche,
             radius: gehaeuse(44),
+            rahmen: 3,
             semantik: titel,
             onTap: () {
               if (art != GeraetArt.ruht) HapticFeedback.mediumImpact();
