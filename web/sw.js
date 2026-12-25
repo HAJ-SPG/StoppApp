@@ -66,17 +66,21 @@ async function einrichten() {
 
 self.addEventListener('install', (e) => e.waitUntil(einrichten()));
 
+/// Löscht die Caches anderer Fassungen. Lädt oder wartet schon die nächste,
+/// bleibt ihrer stehen; dann räumt sie auf oder der nächste Start der App.
+async function aufraeumen() {
+  if (self.registration.installing || self.registration.waiting) return;
+  for (const name of await alteCaches()) await caches.delete(name);
+}
+
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  // Lädt oder wartet schon die nächste Fassung, bleibt ihr Cache stehen. Sie
-  // räumt selbst auf, wenn sie an der Reihe ist.
-  if (!self.registration.installing && !self.registration.waiting) {
-    for (const name of await alteCaches()) await caches.delete(name);
-  }
+  await aufraeumen();
   await self.clients.claim();
 })()));
 
 self.addEventListener('message', (e) => {
   if (e.data === 'aktivieren') self.skipWaiting();
+  if (e.data === 'aufraeumen') e.waitUntil(aufraeumen());
   if (e.data === 'fenster') {
     const port = e.ports[0];
     // Andere Seiten unter derselben Herkunft zählen nicht.

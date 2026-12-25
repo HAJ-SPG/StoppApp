@@ -25,6 +25,8 @@ Jeder statische Webspace genügt. Nötig sind nur:
 
 Besondere Header (COOP/COEP) braucht die App nicht. **Die Adresse sollte dauerhaft sein:** Der Browser bindet die Daten daran. Auf einer neuen Adresse beginnt die App leer.
 
+**Zurück auf eine ältere Fassung:** den Commit mit `git revert` zurücknehmen und pushen. Einen alten Lauf erneut zu starten genügt nicht, er überschreibt keinen neueren.
+
 ## Ausprobieren
 
 ```sh

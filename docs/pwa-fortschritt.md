@@ -42,6 +42,14 @@ Runde 2 ist ausgewertet und behoben. Runde 3: frische Subagents prüfen die Fixe
 - [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
 - [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
 
+## Befunde Runde 3
+
+### Runde 3, PWA und Lieferkette (3c)
+Kein hoher oder mittlerer Befund.
+- [x] 3c1 niedrig: Nach einer gescheiterten Installation bleiben alte Caches bis zur nächsten Fassung liegen.
+- [x] 3c2 niedrig: Job „live“ wird rot, wenn kurz danach ein neuerer Lauf veröffentlicht.
+- [x] 3c3 niedrig: Bei drei fast gleichzeitigen Läufen kann der neueste verdrängt werden. Bleibt so, der abgebrochene Lauf ist sichtbar.
+
 ## Befunde Runde 2
 
 ### Runde 2, Fachlogik (2a)

@@ -12,6 +12,9 @@ if (erwartet) {
   for (let i = 0; ; i++) {
     const t = await (await fetch(new URL(`sw.js?pruefung=${Date.now()}`, adresse))).text();
     if (t.includes(`VERSION = '${erwartet}'`)) break;
+    // Hat inzwischen ein neuerer Lauf veröffentlicht, prüft der selbst.
+    const lauf = await (await fetch(new URL(`lauf.txt?pruefung=${Date.now()}`, adresse))).text();
+    if (Number(lauf) > Number(process.env.GITHUB_RUN_NUMBER)) { console.log('ok  überholt von Lauf', lauf.trim()); process.exit(0); }
     if (i === 20) { console.error('FEHLGESCHLAGEN: Fassung', erwartet, 'wird nicht ausgeliefert'); process.exit(1); }
     await new Promise((f) => setTimeout(f, 15000));
   }

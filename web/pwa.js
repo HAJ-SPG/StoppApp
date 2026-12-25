@@ -112,6 +112,10 @@
       beobachten(registrierung.installing);
       registrierung.addEventListener('updatefound', () => beobachten(registrierung.installing));
       melden();
+      // Reste einer gescheiterten Fassung, nur im aktiven Service Worker.
+      if (registrierung.active && registrierung.active.state === 'activated') {
+        registrierung.active.postMessage('aufraeumen');
+      }
     } catch (e) {
       // Ohne Service Worker (z. B. „flutter run“) läuft die App nur online.
       console.info('Kein Service Worker:', e.message);

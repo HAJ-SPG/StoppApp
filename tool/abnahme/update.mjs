@@ -150,6 +150,17 @@ try {
   await da(p.getByRole('button', { name: /Stopp/ }));
   assert.equal(await version(p), '1.0.8');
   ok('nach hartem Neuladen wirkt „Neu laden“ auch');
+
+  await p.evaluate(async () => {
+    const [name] = await caches.keys();
+    await (await caches.open(name + '-rest')).put('/x', new Response('x'));
+    await caches.open('fremd');
+  });
+  await p.reload();
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  await p.waitForFunction(async () => (await caches.keys()).length === 2);
+  assert.ok(await p.evaluate(() => caches.has('fremd')));
+  ok('Reste einer gescheiterten Fassung verschwinden, fremde Caches bleiben');
 } catch (e) {
   code = 1;
   console.error('FEHLGESCHLAGEN:', e.message);
