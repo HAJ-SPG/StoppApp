@@ -136,6 +136,14 @@ Kein Einschleusen von HTML, Script oder SQL möglich. Schriften (d1) und Prüfsu
 - [x] h5 niedrig: gemeinsame Herkunft `haj-spg.github.io` nicht dokumentiert. Sperrnamen nicht ändern (`docs/pwa.md`).
 - [x] h6 Content-Security-Policy als Meta-Tag, beim Bauen eingesetzt (`tool/pwa_bauen.dart`).
 
+### Runde 1, Datenspeicherung (b)
+Doppelte IDs siehe a1 und a2. Diff-Schreiben, Tabwechsel und Schema sind in Ordnung (Zufallsläufe).
+- [ ] b1 hoch: Nach einem Schreibfehler im Browser (Speicher voll) meldet „Erneut speichern“ Erfolg, die Änderung fehlt aber nach dem Neuladen, die Datei kann beschädigt werden. Nach einem Fehler Datenbank neu öffnen und gegen den echten Stand schreiben (`drift_speicher.dart`).
+- [ ] b2 mittel: Fehlerstreifen bleibt nach „Rückgängig“ hängen (`stopp_dienst.dart`).
+- [ ] b3 niedrig: Antippen und innerhalb von etwa 0,1 s neu laden verliert die Änderung. Transaktion als ein `batch`.
+- [ ] b4 niedrig: unsinniger Tageswechsel wird übernommen. Unlesbare Zeilen sperren die App absichtlich mit Meldung (nichts wird überschrieben).
+- [ ] b5 niedrig: Übergabe an einen anderen Tab bei offenem Schreibfehler versucht nicht noch einmal zu speichern.
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
