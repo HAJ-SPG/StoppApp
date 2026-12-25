@@ -50,8 +50,8 @@ Kein Befund. Prüfsummen, Nachbau von `drift_worker.js`, Actions, Historie, Scre
 
 ### Runde 4, Fachlogik, Android und iOS (4a)
 Kein hoher oder mittlerer Befund, 800 Zufallsläufe ohne Fehler.
-- [ ] 4a1 niedrig: „Begonnen vor“ über den Tageswechsel hinweg lässt die Messung am falschen Tag (`stopp_dienst.dart`, `begonnenVor`).
-- [ ] 4a2 niedrig: Anfangs leere Kette wächst auch nach einer eingeschobenen Messung weiter, der Einschub erledigt dann einen Schritt (`_mitSchritten`).
+- [x] 4a1 niedrig: „Begonnen vor“ über den Tageswechsel hinweg lässt die Messung am falschen Tag (`stopp_dienst.dart`, `begonnenVor`).
+- [x] 4a2 niedrig: Anfangs leere Kette wächst auch nach einer eingeschobenen Messung weiter, der Einschub erledigt dann einen Schritt (`_mitSchritten`).
 
 ## Befunde Runde 3
 

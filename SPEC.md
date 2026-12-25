@@ -69,7 +69,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 - **Nächstes wählen** zeigt die offenen und die übersprungenen Schritte. Der gewählte Schritt wird zum nächsten, und der große Button macht immer diesen Standardschritt. Die Wahl gilt für **einen** Start, danach ist wieder der erste offene Schritt dran. Wer den gewählten Schritt überspringt, hebt die Wahl auf.
 - **Zeit korrigieren** öffnet ein Sheet bei laufender Messung:
   - „Gestoppt vor 2 / 5 / 10 / 15 / 30 Min“ stoppt mit Stopp = jetzt − X. Eine Stufe wird nur angeboten, wenn die Messung schon länger als X läuft.
-  - „Begonnen vor 2 / 5 / 10 / 15 / 30 Min“ setzt Start = jetzt − X. Das darf den Start auch nach vorne schieben.
+  - „Begonnen vor 2 / 5 / 10 / 15 / 30 Min“ setzt Start = jetzt − X. Das darf den Start auch nach vorne schieben. Liegt der neue Start jenseits des Tageswechsels, zählt die Messung zum anderen Tag.
   - „Messung verwerfen“ löscht die Messung, und der Schritt ist wieder offen.
   - Korrekturen dürfen keine Überschneidung mit der vorigen Messung erzeugen. „Vorige Messung“ ist jede abgeschlossene Messung, die vor der laufenden begann. Start wird höchstens bis zu deren spätestem Stopp zurückgesetzt.
 - **Rückgängig** (Hinweis ca. 5 s) gibt es nach Überspringen, Einschieben, Korrekturen und Kettenwahl. Start, Stopp und Nächstes wählen zeigen keinen Hinweis: Dort reicht der Button bzw. „Messung verwerfen“.

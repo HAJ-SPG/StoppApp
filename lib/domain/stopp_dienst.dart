@@ -336,6 +336,11 @@ class StoppDienst {
 
   Datenbestand _einschiebenIn(Datenbestand d, int ereignisId) {
     final tag = heute;
+    final lauf = d.tageslaeufe[tag];
+    // Mit der ersten Messung steht der Tageslauf fest (SPEC Abschnitt 9).
+    if (lauf != null && lauf.waechstMit && lauf.schritte.isNotEmpty) {
+      d = d.kopie(tageslaeufe: {...d.tageslaeufe, tag: lauf.kopie(naechsterLoeschen: true)});
+    }
     return _mitMessung(
       d,
       Messung(
@@ -343,7 +348,7 @@ class StoppDienst {
         ereignisId: ereignisId,
         start: _startJetzt(),
         tag: tag,
-        ketteName: d.tageslaeufe[tag]?.ketteName,
+        ketteName: lauf?.ketteName,
       ),
     );
   }
@@ -382,7 +387,28 @@ class StoppDienst {
     }
     // Nach einer zurückgestellten Uhr kann dort auch eine spätere liegen.
     start = _nachFertigen(start);
-    return _aendern((d) => _mitMessung(d, m.kopie(start: start)));
+    return _aendern((d) => _mitMessung(d, _begonnenAm(d, m, start)));
+  }
+
+  /// [m] mit neuem Start. Liegt er jenseits des Tageswechsels, zählt die
+  /// Messung zum anderen Tag und misst dort dessen offenen Schritt, falls es ihn gibt.
+  static Messung _begonnenAm(Datenbestand d, Messung m, DateTime start) {
+    final tag = tagFuer(start, d.tageswechsel);
+    if (tag == tagFuer(m.start, d.tageswechsel) || tag == m.tag) return m.kopie(start: start);
+    final lauf = d.tageslaeufe[tag];
+    final schritt = lauf == null || m.schrittPosition == null
+        ? null
+        : schrittStatus(lauf, d.messungenAm(tag))
+            .where((s) => s.waehlbar && s.ereignisId == m.ereignisId)
+            .firstOrNull;
+    return Messung(
+      id: m.id,
+      ereignisId: m.ereignisId,
+      start: start,
+      tag: tag,
+      ketteName: lauf?.ketteName ?? tageskette(d, tag).kette?.name,
+      schrittPosition: schritt?.position,
+    );
   }
 
   /// Löscht die laufende Messung; ihr Schritt ist wieder offen.
