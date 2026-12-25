@@ -113,7 +113,8 @@ class AppInstallieren extends StatelessWidget {
         InstallWeg.knopf => 'Eigenes Symbol, eigenes Fenster, funktioniert ohne Internet.',
         InstallWeg.iphone => 'In Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“ wählen. '
             'Die installierte App hat ihren eigenen Speicher: Am besten zuerst installieren, dann messen.',
-        InstallWeg.macSafari => 'In der Menüleiste „Ablage“ öffnen und „Zum Dock hinzufügen“ wählen.',
+        InstallWeg.macSafari => 'In der Menüleiste „Ablage“ öffnen und „Zum Dock hinzufügen“ wählen. '
+            'Die installierte App hat ihren eigenen Speicher: Am besten zuerst installieren, dann messen.',
         InstallWeg.androidMenue => 'Das Menü des Browsers öffnen und „App installieren“ oder '
             '„Zum Startbildschirm hinzufügen“ wählen.',
         InstallWeg.rechner => 'Diese Seite in Chrome oder Edge öffnen und in der Adresszeile auf '

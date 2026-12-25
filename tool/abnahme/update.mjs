@@ -13,7 +13,7 @@ const build = path.resolve('build/web');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
 
 /// Kopie des Builds mit geänderter version.json, als wäre neu gebaut worden.
-function fassung(name, { kaputt = false } = {}) {
+function fassung(name, { kaputt = false, veraltet = false } = {}) {
   const ziel = path.join(tmp, name);
   fs.cpSync(build, ziel, { recursive: true });
   const inhalt = JSON.stringify({ app_name: 'stoppapp', version: name, build_number: '1', package_name: 'stoppapp' });
@@ -23,6 +23,8 @@ function fassung(name, { kaputt = false } = {}) {
   fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
     .replace(/VERSION = '[^']*'/, `VERSION = '${name}'`)
     .replace(/"version\.json":"[^"]*"/, `"version.json":"${summe}"`));
+  // Der Zwischenspeicher liefert noch die alte Datei zur neuen Prüfsumme.
+  if (veraltet) fs.copyFileSync(path.join(build, 'version.json'), path.join(ziel, 'version.json'));
   if (kaputt) fs.rmSync(path.join(ziel, 'version.json'));
   return ziel;
 }
@@ -61,6 +63,14 @@ try {
   assert.equal(await version(p), '1.0.1');
   ok('unvollständige Fassung wird nicht übernommen');
 
+  server.ordner = fassung('1.0.2b', { veraltet: true });
+  await nachsehen(p).catch(() => {});
+  await p.waitForTimeout(1500);
+  await p.reload();
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.1');
+  ok('eine Fassung mit veralteter Datei wird nicht übernommen');
+
   server.ordner = fassung('1.0.3');
   server.anfragen.length = 0;
   await nachsehen(p);
@@ -73,7 +83,7 @@ try {
   await p.getByRole('button', { name: 'Neu laden' }).click();
   await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.3');
   await da(p.getByRole('button', { name: /Stopp/ }));
-  assert.equal((await p.evaluate(() => caches.keys())).length, 1);
+  await p.waitForFunction(async () => (await caches.keys()).length === 1);
   ok('nach „Neu laden“ neue Fassung, Messung läuft noch, alter Cache weg');
 
   server.ordner = fassung('1.0.4');
@@ -96,6 +106,15 @@ try {
   await da(q.getByText('Schon woanders offen'));
   assert.equal(await version(p), '1.0.4');
   ok('bei zwei offenen Tabs wird keinem die Fassung ausgetauscht');
+
+  await p.getByRole('button', { name: 'Neu laden' }).click();
+  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.5');
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  await q.waitForEvent('load', { timeout: 10000 });
+  await da(q.getByText('Schon woanders offen'));
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await p.getByText('Schon woanders offen').count(), 0);
+  ok('„Neu laden“ behält die App im selben Tab, der wartende lädt danach neu');
 } catch (e) {
   code = 1;
   console.error('FEHLGESCHLAGEN:', e.message);

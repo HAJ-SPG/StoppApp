@@ -17,6 +17,8 @@ extension type _Pwa(JSObject _) implements JSObject {
   external bool get installBereit;
   external bool get neueVersion;
   external set beiAenderung(JSFunction f);
+  external set haeltDaten(JSFunction f);
+  external set wartenAbbrechen(JSFunction f);
   external JSPromise<JSAny?> installieren();
   external void neueVersionLaden();
 }
@@ -25,7 +27,10 @@ _Pwa? get _pwa => globalContext.getProperty<JSObject?>('stoppappPwa'.toJS) as _P
 
 class _Browser implements WebUmgebung {
   _Browser() {
-    _pwa?.beiAenderung = _aktualisieren.toJS;
+    _pwa
+      ?..beiAenderung = _aktualisieren.toJS
+      ..haeltDaten = (() => sperre._gehalten != null).toJS
+      ..wartenAbbrechen = sperre._wartenAbbrechen.toJS;
     web.window.matchMedia('(display-mode: standalone)').addEventListener('change', ((JSAny _) => _aktualisieren()).toJS);
     web.window.addEventListener('resize', ((JSAny _) => _raenderLesen()).toJS);
     // Flutter setzt beim Start ein eigenes viewport-Meta-Tag ohne viewport-fit.
@@ -40,7 +45,7 @@ class _Browser implements WebUmgebung {
   @override
   final ValueNotifier<EdgeInsets> sichereRaender = ValueNotifier(EdgeInsets.zero);
   @override
-  final TabSperre sperre = _WebSperre();
+  final _WebSperre sperre = _WebSperre();
 
   void _aktualisieren() {
     installWeg.value = _wegErmitteln();
@@ -197,10 +202,14 @@ class _WebSperre implements TabSperre {
     if (identical(_wartend, abbruch)) _wartend = null;
   }
 
-  @override
-  Future<void> uebernehmen() async {
+  void _wartenAbbrechen() {
     _wartend?.abort();
     _wartend = null;
+  }
+
+  @override
+  Future<void> uebernehmen() async {
+    _wartenAbbrechen();
     final abgegeben = _abgegeben = Completer<void>();
     _kanal?.postMessage('uebernehmen'.toJS);
     // Ein eingefrorener Tab antwortet nicht, dann wird ohne ihn übernommen.

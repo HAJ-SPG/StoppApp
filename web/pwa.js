@@ -7,6 +7,11 @@
   let registrierung = null;
   let ladeNeu = false;
   let beiAenderung = null;
+  // Eine neue Fassung ist aktiv, dieser Tab läuft aber noch mit der alten.
+  let veraltet = false;
+  // Hält dieser Tab die Sperre, also die Daten? Setzt umgebung_web.dart.
+  let haeltDaten = () => false;
+  let wartenAbbrechen = () => {};
   const melden = () => { if (beiAenderung) beiAenderung(); };
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -18,8 +23,10 @@
 
   window.stoppappPwa = {
     get installBereit() { return angebot !== null; },
-    get neueVersion() { return !!(registrierung && registrierung.waiting); },
+    get neueVersion() { return veraltet || !!(registrierung && registrierung.waiting); },
     set beiAenderung(f) { beiAenderung = f; },
+    set haeltDaten(f) { haeltDaten = f; },
+    set wartenAbbrechen(f) { wartenAbbrechen = f; },
     async installieren() {
       if (!angebot) return;
       const a = angebot;
@@ -36,7 +43,23 @@
 
   if (!('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
-  sw.addEventListener('controllerchange', () => { if (ladeNeu) { ladeNeu = false; location.reload(); } });
+  let gesteuert = sw.controller !== null;
+  sw.addEventListener('controllerchange', () => {
+    // Der allererste Service Worker ersetzt nichts.
+    if (!gesteuert) { gesteuert = true; return; }
+    if (ladeNeu) {
+      ladeNeu = false;
+      // Kurz warten, damit sich kein anderer Tab die Daten holt (siehe unten).
+      setTimeout(() => location.reload(), 500);
+      return;
+    }
+    if (haeltDaten()) { veraltet = true; melden(); return; }
+    // Ein wartender Tab stellt sich hinten an und kommt mit der neuen Fassung wieder.
+    wartenAbbrechen();
+    setTimeout(() => {
+      if (haeltDaten()) { veraltet = true; melden(); } else location.reload();
+    }, 4000);
+  });
 
   const beobachten = (arbeiter) => {
     if (arbeiter) arbeiter.addEventListener('statechange', melden);
@@ -61,8 +84,13 @@
     // Anderen Tabs nicht die Dateien unter den Füßen wegziehen.
     if (!(await alleine(r.active))) return;
     await new Promise((fertig) => {
-      const ende = setTimeout(fertig, 3000);
-      sw.addEventListener('controllerchange', () => { clearTimeout(ende); location.reload(); }, { once: true });
+      const uebernommen = () => { clearTimeout(ende); location.reload(); };
+      const ende = setTimeout(() => {
+        // Ab jetzt läuft die App, dann nicht mehr ungefragt neu laden.
+        sw.removeEventListener('controllerchange', uebernommen);
+        fertig();
+      }, 3000);
+      sw.addEventListener('controllerchange', uebernommen, { once: true });
       r.waiting.postMessage('aktivieren');
     });
   })().catch(() => {});

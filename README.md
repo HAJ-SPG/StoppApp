@@ -18,7 +18,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **iPhone und iPad** (Safari)
 1. Tippe auf „Teilen“ (Quadrat mit Pfeil nach oben, je nach iOS-Version hinter den drei Punkten).
-2. Wähle „Zum Home-Bildschirm“ und bestätige.
+2. Wähle „Zum Home-Bildschirm“ (eventuell nach unten scrollen) und bestätige.
 3. Öffne die App ab jetzt über das neue Symbol. **Installiere zuerst und miss dann:** Die installierte App hat einen eigenen Speicher und übernimmt keine Messungen aus Safari.
 
 **Android** (Chrome)
@@ -31,24 +31,25 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Mac**
 - Chrome oder Edge: wie unter Windows.
-- Safari: in der Menüleiste „Ablage“ → „Zum Dock hinzufügen“.
+- Safari ab macOS Sonoma (14): in der Menüleiste „Ablage“ → „Zum Dock hinzufügen“. Auch hier gilt: **zuerst installieren, dann messen.** Messungen aus Safari werden nicht übernommen.
 
 ## Erste Schritte
 
-**Sofort ausprobieren:** Tippe auf „Erste Messung“, gib einen Namen ein, zum Beispiel „Lesen“, und tippe auf „als neues Ereignis anlegen“. Die Messung läuft sofort. Mit „Stopp“ beendest du sie. Später geht das jederzeit über „Einschieben“.
+**Sofort ausprobieren:** Tippe auf „Erste Messung“, gib einen Namen ein, zum Beispiel „Lesen“, und tippe auf „als neues Ereignis anlegen“. Die Messung läuft sofort. Mit „Stopp“ beendest du sie. Später geht das über „Einschieben“, sobald keine Messung läuft.
 
 **Richtig einrichten**, das dauert etwa fünf Minuten:
 
-1. **Kette anlegen:** Öffne unten „Ketten“ und tippe auf „Neue Kette“. Gib ihr einen Namen, etwa „Arbeitstag“, und eine Farbe.
+1. **Kette anlegen:** Öffne unten (am Computer links) „Ketten“ und tippe auf „Neue Kette“. Gib ihr einen Namen, etwa „Arbeitstag“, und eine Farbe. Nach dem Speichern öffnet sich die Kette.
 2. **Schritte hinzufügen:** Tippe auf „Schritt hinzufügen“ und gib den Namen ein, etwa „Aufstehen“. Gibt es das Ereignis noch nicht, legst du es hier gleich an. Wiederhole das für jeden Schritt. Am Griff links sortierst du um.
-3. **Wochenregel setzen:** Öffne „Kalender“ → „Wochenregel“ und wähle für jeden Wochentag eine Kette, zum Beispiel Montag bis Freitag „Arbeitstag“. Speichern.
-4. **Messen:** Unter „Heute“ steht jetzt der erste Schritt. Ein Klick auf den großen Knopf startet, der nächste stoppt, dann ist der nächste Schritt dran.
+3. **Wochenregel setzen:** Gehe mit dem Pfeil oben links zurück. Öffne „Kalender“ → „Wochenregel“ und wähle für jeden Wochentag eine Kette, zum Beispiel Montag bis Freitag „Arbeitstag“. Speichern.
+4. **Messen:** Unter „Heute“ steht jetzt der erste Schritt. Ein Klick auf den großen Knopf startet, der nächste stoppt, dann ist der nächste Schritt dran. Hat heute keine Kette, etwa am Wochenende, tippe auf „Kette wählen“. Das gilt nur für heute.
 
 **Gut zu wissen**
 
 - Nicht dran heute? „Überspringen“. Etwas dazwischengekommen? „Einschieben“. Andere Reihenfolge? „Nächstes wählen“.
 - Zu spät gestoppt? Während der Messung hilft „Zeit korrigieren“, zum Beispiel „Gestoppt vor 5 Min“.
-- Ganz vergessen? Im „Kalender“ den Tag antippen und „Messung nachtragen“ wählen. Dort lassen sich Messungen auch ändern und löschen.
+- Ganz vergessen? Im „Kalender“ den Tag antippen und „Messung nachtragen“ wählen. Ist es ein Schritt von heute, der noch offen ist, tippe vorher auf „Überspringen“. Im Kalender lassen sich Messungen auch ändern und löschen.
+- Wie lange dauert was? Unter „Statistik“ stehen die Durchschnitte. Tippe auf ein Ereignis für Einzelheiten.
 - Fast jede Änderung lässt sich einige Sekunden lang mit „Rückgängig“ zurücknehmen.
 
 ## Begriffe
@@ -60,16 +61,16 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 | Schritt | Eine Position in einer Kette |
 | Messung | Ein Zeitraum von Start bis Stopp für ein Ereignis |
 | Wochenregel | Welche Kette an welchem Wochentag gilt |
-| Tagesausnahme | Eine andere Kette für ein bestimmtes Datum, z. B. an einem Urlaubstag |
-| Tagesprotokoll | Alle Messungen eines Tages, im Kalender unter dem Monat |
-| Tageswechsel | Uhrzeit, zu der für die App ein neuer Tag beginnt. Standard ist 04:00, damit ein langer Abend noch zum selben Tag zählt. |
+| Tagesausnahme | Eine andere Kette für ein bestimmtes Datum, z. B. an einem Urlaubstag. Tippe auf „Heute“ oben auf den Namen der Kette oder wähle im Kalender den Tag. |
+| Tagesprotokoll | Alle Messungen eines Tages, im Kalender unter oder neben dem Monat |
+| Tageswechsel | Uhrzeit, zu der für die App ein neuer Tag beginnt. Standard ist 04:00, damit ein langer Abend noch zum selben Tag zählt. Änderbar in den Einstellungen (Zahnrad auf „Heute“). |
 
 ## Deine Daten
 
 - Messungen bleiben **nur im Browser dieses Geräts**. Es gibt kein Konto, keine Werbung und keine Auswertung durch andere. Beim Laden der Seite sieht der Anbieter GitHub wie bei jeder Website technische Daten wie die IP-Adresse, aber nie deine Messungen.
 - Es gibt **keinen Abgleich** zwischen Geräten oder Browsern. Handy und Computer führen getrennte Daten.
-- Es gibt **noch keinen Export und keine Sicherung**. Wer die Websitedaten löscht, die App samt Daten entfernt oder das Gerät verliert, verliert alle Messungen.
-- Safari kann Daten von Websites löschen, die man länger als sieben Tage nicht besucht. Deshalb am iPhone die App installieren. In einem privaten Fenster wird nichts dauerhaft gespeichert.
+- Es gibt **keinen Export und keine Sicherung**. Wer die Websitedaten löscht, die App samt Daten entfernt oder das Gerät verliert, verliert alle Messungen.
+- Safari kann Daten von Websites löschen, die man länger als sieben Tage nicht besucht. Deshalb am iPhone und in Safari am Mac die App installieren. In einem privaten Fenster wird nichts dauerhaft gespeichert.
 
 ## Häufige Fragen
 
@@ -81,11 +82,11 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Wie bekomme ich eine neue Version?** Von selbst. Es erscheint „Neu laden“, sonst kommt sie beim nächsten Öffnen. Deine Daten bleiben.
 
-**Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen.
+**Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen, ebenso eine geänderte Wochenregel. Nur für heute wechselst du die Kette oben auf „Heute“ über ihren Namen.
 
 **Erinnert mich die App?** Nein. Die Web-App schickt keine Benachrichtigungen.
 
-**Was ist noch nicht geprüft?** Die Web-App ist automatisch in Chromium getestet, aber noch nicht ausführlich auf echten iPhones, in Safari oder in Firefox.
+**Was ist noch nicht geprüft?** Die Web-App ist automatisch in Chromium getestet, aber noch nicht auf echten Geräten und nicht in Safari oder Firefox.
 
 ## Für Entwickler
 
@@ -98,7 +99,7 @@ git clone -b claude/pwa https://github.com/HAJ-SPG/StoppApp.git
 cd StoppApp
 flutter pub get
 flutter run -d chrome          # starten
-flutter analyze && flutter test   # prüfen
+flutter analyze && TZ=Europe/Vienna flutter test   # prüfen
 dart run tool/pwa_bauen.dart --base-href /StoppApp/   # Web-Build nach build/web
 ```
 

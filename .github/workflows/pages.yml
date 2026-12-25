@@ -11,10 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   # Auf main liegt noch kein App-Code: Dort endet der Lauf hier ohne Fehler.
   vorab:
@@ -63,6 +59,8 @@ jobs:
     if: needs.vorab.outputs.app == 'ja'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      version: ${{ steps.bauen.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +72,10 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - name: PWA bauen
-        run: dart run tool/pwa_bauen.dart --base-href /StoppApp/
+        id: bauen
+        run: |
+          dart run tool/pwa_bauen.dart --base-href /StoppApp/
+          echo "version=$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" build/web/sw.js)" >> "$GITHUB_OUTPUT"
       # Vor den Browsertests hochladen: Was npm nachlädt, soll die Seite nicht
       # verändern können. Veröffentlicht wird erst, wenn auch die Tests grün sind.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -93,6 +94,10 @@ jobs:
 
   veroeffentlichen:
     needs: [pruefen, bauen]
+    # Nur hier: Läufe ohne Veröffentlichung (WIP, main) sollen keine wartende verdrängen.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -107,7 +112,7 @@ jobs:
 
   # Prüft die veröffentlichte Adresse mit einem frischen Browser.
   live:
-    needs: veroeffentlichen
+    needs: [bauen, veroeffentlichen]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -118,6 +123,8 @@ jobs:
           npm install --global playwright@1.56.1
           playwright install --with-deps chromium
       - name: Veröffentlichte App prüfen
+        env:
+          VERSION: ${{ needs.bauen.outputs.version }}
         run: |
           export NODE_PATH="$(npm root -g)"
-          node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/
+          node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/ "$VERSION"

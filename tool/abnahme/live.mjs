@@ -1,11 +1,22 @@
 // Prüft eine bereits ausgelieferte App in einem frischen Browser:
-//   node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/
+//   node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/ [Fassung]
+// Mit [Fassung] (VERSION aus sw.js) wartet die Prüfung, bis genau diese ausgeliefert wird.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const adresse = process.argv[2];
 if (!adresse) throw new Error('Adresse fehlt');
+const erwartet = process.argv[3];
+if (erwartet) {
+  for (let i = 0; ; i++) {
+    const t = await (await fetch(new URL(`sw.js?pruefung=${Date.now()}`, adresse))).text();
+    if (t.includes(`VERSION = '${erwartet}'`)) break;
+    if (i === 20) { console.error('FEHLGESCHLAGEN: Fassung', erwartet, 'wird nicht ausgeliefert'); process.exit(1); }
+    await new Promise((f) => setTimeout(f, 15000));
+  }
+  console.log('ok  Fassung', erwartet);
+}
 const herkunft = new URL(adresse).origin;
 const fehler = [];
 const fremd = [];

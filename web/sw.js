@@ -10,12 +10,33 @@ const DATEIEN = /*DATEIEN*/{ kern: {}, zusatz: {} }/*ENDE*/;
 
 const PRAEFIX = 'stoppapp:' + self.registration.scope + ':';
 const CACHE = PRAEFIX + VERSION;
-const LISTE = new URL('__dateien', self.registration.scope).href;
-const START = new URL('index.html', self.registration.scope).href;
+const LISTE = new URL('__pruefsummen', self.registration.scope).href;
 const url = (pfad) => new URL(pfad, self.registration.scope).href;
 
 async function alteCaches() {
   return (await caches.keys()).filter((n) => n.startsWith(PRAEFIX) && n !== CACHE);
+}
+
+async function pruefsumme(daten) {
+  const summe = new Uint8Array(await crypto.subtle.digest('SHA-256', daten));
+  return Array.from(summe, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+/// Lädt eine Datei und nimmt sie nur an, wenn ihr Inhalt zu dieser Fassung
+/// gehört. Kurz nach einer Veröffentlichung kann ein Zwischenspeicher noch
+/// die alte Datei liefern.
+async function laden(pfad, summe) {
+  for (const cache of ['no-cache', 'reload']) {
+    const antwort = await fetch(new Request(url(pfad), { cache }));
+    if (!antwort.ok) throw new Error(pfad + ': ' + antwort.status);
+    const daten = await antwort.arrayBuffer();
+    if (await pruefsumme(daten) !== summe) continue;
+    // Neu verpackt: Eine umgeleitete Antwort darf keine Seitenaufrufe beantworten.
+    return new Response(daten, {
+      headers: { 'content-type': antwort.headers.get('content-type') || 'application/octet-stream' },
+    });
+  }
+  throw new Error(pfad + ': Inhalt gehört zu einer anderen Fassung');
 }
 
 /// Holt eine Datei: unverändert aus der vorigen Fassung, sonst aus dem Netz.
@@ -25,13 +46,7 @@ async function uebernehmen(cache, pfad, summe, alte) {
     const treffer = await alt.match(url(pfad));
     if (treffer) return cache.put(url(pfad), treffer);
   }
-  const antwort = await fetch(new Request(url(pfad), { cache: 'no-cache' }));
-  if (!antwort.ok) throw new Error(pfad + ': ' + antwort.status);
-  // Eine umgeleitete Antwort darf keine Seitenaufrufe beantworten.
-  const rein = antwort.redirected
-    ? new Response(await antwort.blob(), { headers: antwort.headers })
-    : antwort;
-  return cache.put(url(pfad), rein);
+  return cache.put(url(pfad), await laden(pfad, summe));
 }
 
 async function einrichten() {
@@ -58,8 +73,9 @@ self.addEventListener('message', (e) => {
   if (e.data === 'aktivieren') self.skipWaiting();
   if (e.data === 'fenster') {
     const port = e.ports[0];
+    // Andere Seiten unter derselben Herkunft zählen nicht.
     e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((c) => port.postMessage(c.length)));
+      .then((c) => port.postMessage(c.filter((f) => f.url.startsWith(self.registration.scope)).length)));
   }
 });
 
@@ -74,18 +90,22 @@ self.addEventListener('fetch', (e) => {
   if (r.mode === 'navigate') {
     // Nur die App selbst; andere Dateien im selben Verzeichnis bleiben erreichbar.
     if (pfad !== '' && pfad !== 'index.html') return;
-    e.respondWith(antworten(START, r));
+    e.respondWith(antworten('index.html', r));
     return;
   }
   if (!(pfad in DATEIEN.kern) && !(pfad in DATEIEN.zusatz)) return;
-  e.respondWith(antworten(ziel.href, r));
+  e.respondWith(antworten(pfad, r));
 });
 
-async function antworten(schluessel, anfrage) {
+async function antworten(pfad, anfrage) {
   const cache = await caches.open(CACHE);
-  const treffer = await cache.match(schluessel);
+  const treffer = await cache.match(url(pfad));
   if (treffer) return treffer;
-  const antwort = await fetch(anfrage);
-  if (antwort.ok && !antwort.redirected) await cache.put(schluessel, antwort.clone());
-  return antwort;
+  try {
+    const antwort = await laden(pfad, DATEIEN.kern[pfad] ?? DATEIEN.zusatz[pfad]);
+    await cache.put(url(pfad), antwort.clone());
+    return antwort;
+  } catch (_) {
+    return fetch(anfrage);
+  }
 }

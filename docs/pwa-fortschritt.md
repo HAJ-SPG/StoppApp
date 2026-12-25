@@ -95,6 +95,12 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [ ] c6 niedrig: Job „live“ prüft nicht, ob die neue Fassung ausgeliefert wird.
 - [ ] c7 niedrig: Spätes Neuladen nach Ablauf der 3 Sekunden (`pwa.js`).
 
+### Runde 1, README (g)
+- [x] g1 mittel: „Heute“ nach der Wochenregel bis zu 1 Min ohne Kette (gleich a4).
+- [x] g2 mittel: Mac mit Safari: Hinweis „zuerst installieren, dann messen“ fehlt (README und App).
+- [x] g3 bis g14 niedrig: ungenaue oder fehlende Stellen im README (Zurück nach dem Anlegen, Navigation links am Computer, Kette am Wochenende, Nachtragen, Statistik, Tageswechsel, Export, `TZ` für Tests).
+- [ ] g9 niedrig: Statistik-Bild zeigt „Mein Tag“ statt „Ereignisse“, Kalenderbild ohne Protokoll. Mit den nächsten Bildern ersetzen.
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.
