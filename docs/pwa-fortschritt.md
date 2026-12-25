@@ -9,6 +9,16 @@ Draft-PR: #13
 ## Woran gerade gearbeitet wird
 Phase 2: Umsetzung der Richtung „Maßband“ (`docs/design.md`): zuerst `theme.dart`, `ui/band.dart`, Navigation, Heute, danach Kalender, Statistik, Ketten, Einstellungen, Icon.
 
+## Übergabe vom Lauf 02:20 UTC (beendet um 02:40 UTC)
+Der Lauf von 02:20 hatte seine Sperrzeile versehentlich geleert, deshalb liefen kurz zwei Läufe. Er hat aufgehört, der Lauf ab 02:37 arbeitet allein weiter.
+- **Redesign nicht neu anfangen:** Es liegt halbfertig auf `claude/pwa-redesign` (abgezweigt von `056bc5d`). Nach Phase 1b mit `git merge origin/claude/pwa-redesign` übernehmen.
+  - Umgestellt, aber noch nie angesehen und ohne Testlauf: `theme.dart`, `ui/band.dart`, Navigation, Heute, Kalender, Protokoll, Messungs-Sheet, Ketten, Einstellungen.
+  - **Baut noch nicht:** `lib/ui/statistik/` nutzt alte Farbnamen (`go`, `goSoft`, 10 Fehler), dazu ein Typfehler in `band.dart` (`math.max` in `BandLaenge`).
+  - Danach offen: Widget-Tests an neue Texte anpassen, `StatistikScreen` umbauen, Icon, Manifest- und `index.html`-Farben, SPEC Abschnitt 8, Screenshots prüfen.
+  - Für die vier Befunde unten steht dort schon Code (`uhrzeitBearbeiten`, `uhrzeiten`, `messung_sheet.dart`), die Tests dazu fehlen.
+- **CI „Web“ ist rot:** `playwright@1.56.1` kennt ubuntu-26.04 nicht („does not support chromium on ubuntu26.04-x64“). Neuere Playwright-Version oder `runs-on: ubuntu-24.04`. Die Abnahme lief in der CI also noch nie, nur lokal (grün). Android und iOS sind auf `e062fac` grün.
+- `docs/pwa.md`, ADR 0003 und `web.yml` sagen noch, dass nichts veröffentlicht wird. Das ist durch Phase 1b überholt.
+
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
 - [x] Datenbank im Browser, dauerhafter Speicher, Tab-Sperre (`lib/ui/web_start.dart`)
