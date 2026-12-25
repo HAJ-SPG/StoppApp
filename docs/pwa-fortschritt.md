@@ -51,15 +51,23 @@ Phase 3, Runde 1 läuft (Lauf ab 07:38Z): neun unabhängige Subagents prüfen (F
 
 ### Runde 1, Sicherheit Repo und Lieferkette (i)
 Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwachstellen in den Paketen.
-- [ ] i1 mittel: Android sichert Daten über das System-Backup, SPEC sagt „keine Sicherung“ (`AndroidManifest.xml`: `allowBackup`, `dataExtractionRules`). iOS: Dokumentenordner landet im iCloud-Backup.
+- [x] i1 mittel: Android sichert Daten über das System-Backup, SPEC sagt „keine Sicherung“ (`AndroidManifest.xml`: `allowBackup`, `dataExtractionRules`). iOS: Dokumentenordner landet im iCloud-Backup.
 - [ ] i2 mittel (Datenschutz): persönliche Angabe in den Autor-Feldern älterer Commits. Historie bleibt; Einstellung kann nur die Eigentümerin ändern.
-- [ ] i3 niedrig: Android-Release mit Debug-Schlüssel signiert, APKs aus der CI evtl. nicht übereinander installierbar. Hinweis in `docs/build-notes.md`.
+- [x] i3 niedrig: Android-Release mit Debug-Schlüssel signiert, APKs aus der CI evtl. nicht übereinander installierbar. Hinweis in `docs/build-notes.md`.
 - [ ] i4 niedrig: keine Branch-Regeln, Dependabot aus (nur Eigentümerin).
-- [ ] i5 niedrig: `pages.yml` führt npm-Pakete vor dem Hochladen des Artefakts aus. Zuerst hochladen, dann testen.
-- [ ] i6 niedrig: `persist-credentials: false` fehlt in `android.yml`, `ios.yml`, `web.yml`.
+- [x] i5 niedrig: `pages.yml` führt npm-Pakete vor dem Hochladen des Artefakts aus. Zuerst hochladen, dann testen.
+- [x] i6 niedrig: `persist-credentials: false` fehlt in `android.yml`, `ios.yml`, `web.yml`.
 - [ ] i7 niedrig: `build/v1` hat alte Workflows (dort wird nicht gepusht, erledigt sich mit dem Merge).
-- [ ] i8 niedrig: Gradle-Wrapper ohne `distributionSha256Sum`.
-- [ ] i9 niedrig: Copyright-Zeilen in `web/schriften/OFL.txt` ungenau.
+- [ ] i8 niedrig: Gradle-Wrapper ohne `distributionSha256Sum`. Prüfsumme aus der Sandbox nicht abrufbar (gradle.org gesperrt), bleibt offen.
+- [x] i9 niedrig: Copyright-Zeilen in `web/schriften/OFL.txt` ungenau.
+
+### Runde 1, Android und iOS (f)
+- [ ] f1 hoch (nur bei Schreibfehler): `Aussen.abarbeiten` leert die Warteschlange vor dem Speichern, ein Tipp im Widget geht verloren.
+- [ ] f2 mittel: Android, „+“ und „Wählen“ im Widget bei laufender App: Flutter-Deep-Link legt eine zweite Hauptnavigation über das Sheet. `flutter_deeplinking_enabled=false`.
+- [ ] f3 niedrig: Wechsel über 840 px Breite verwirft den Zustand aller Tabs (`app.dart`, `GlobalKey`).
+- [ ] f4 niedrig: Android-Widget, Knopfschrift nach Hell/Dunkel-Wechsel unlesbar (`Aussen.kt`).
+- [ ] f5 niedrig: iOS, weiße Schrift auf hellem Rot im Dunkelmodus.
+- [ ] f6 niedrig: `ios-einrichtung.md` nennt `build/v1`; ADR 0001 und SPEC 11 nennen andere Bausteine als der Code.
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).

@@ -108,6 +108,6 @@ Die App hält den ganzen Datenbestand im Speicher. `StoppDienst` rechnet ihn bei
 
 ## Nächste Schritte
 
-1. Debug-APK aus GitHub Actions auf dem Android-Handy installieren und testen (Widget, Notification, Gesten).
+1. Debug-APK aus GitHub Actions auf dem Android-Handy installieren und testen (Widget, Notification, Gesten). Vorsicht: Jeder CI-Lauf signiert wahrscheinlich mit einem anderen Debug-Schlüssel. Dann lässt sich eine neuere APK nicht über die alte installieren, und Deinstallieren löscht alle Messungen. Für den dauerhaften Gebrauch immer auf demselben Rechner bauen oder einen eigenen Schlüssel außerhalb des Repos anlegen.
 2. iOS am Mac nach [`ios-einrichtung.md`](ios-einrichtung.md) einrichten und testen.
 3. Bei sehr vielen Messungen (mehrere Jahre) die Ladezeit messen. Falls nötig, Messungen gezielt laden statt alles in den Speicher.

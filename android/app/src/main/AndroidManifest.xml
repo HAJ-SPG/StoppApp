@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Daten bleiben nur auf dem Gerät (Spec Abschnitt 1 und 7): weder
+         Google-Backup noch Übertragung auf ein neues Gerät. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/keine_sicherung"
         android:label="StoppApp"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

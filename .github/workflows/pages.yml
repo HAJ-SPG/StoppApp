@@ -75,6 +75,11 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: PWA bauen
         run: dart run tool/pwa_bauen.dart --base-href /StoppApp/
+      # Vor den Browsertests hochladen: Was npm nachlädt, soll die Seite nicht
+      # verändern können. Veröffentlicht wird erst, wenn auch die Tests grün sind.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/web
       - name: Playwright
         run: |
           npm install --global playwright@1.56.1
@@ -85,9 +90,6 @@ jobs:
           node tool/abnahme/pwa.mjs & a=$!
           node tool/abnahme/update.mjs & b=$!
           wait $a; wait $b
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: build/web
 
   veroeffentlichen:
     needs: [pruefen, bauen]
