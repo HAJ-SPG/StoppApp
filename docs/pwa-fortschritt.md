@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T07:37Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Phase 3, Runde 1 läuft (Lauf ab 07:38Z): neun unabhängige Subagents prüfen (Fachlogik, Daten, PWA, Oberfläche, Design, Android und iOS, README, zweimal Sicherheit). Befunde kommen unten in die Liste. Danach: nachprüfen, Test, Fix, Runde 2.
+Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den ganzen Stand. Danach Fixes, Runde 3 falls nötig, Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -33,7 +33,7 @@ Phase 3, Runde 1 läuft (Lauf ab 07:38Z): neun unabhängige Subagents prüfen (F
 - [x] Screenshots geprüft und ersetzt
 
 ## Phase 3: Prüfung
-- [ ] Runde 1
+- [x] Runde 1 (Befunde unten, behoben bis auf d7, i2, i4, i7, i8)
 - [ ] Runde 2
 - [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
 - [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
@@ -138,11 +138,11 @@ Kein Einschleusen von HTML, Script oder SQL möglich. Schriften (d1) und Prüfsu
 
 ### Runde 1, Datenspeicherung (b)
 Doppelte IDs siehe a1 und a2. Diff-Schreiben, Tabwechsel und Schema sind in Ordnung (Zufallsläufe).
-- [ ] b1 hoch: Nach einem Schreibfehler im Browser (Speicher voll) meldet „Erneut speichern“ Erfolg, die Änderung fehlt aber nach dem Neuladen, die Datei kann beschädigt werden. Nach einem Fehler Datenbank neu öffnen und gegen den echten Stand schreiben (`drift_speicher.dart`).
-- [ ] b2 mittel: Fehlerstreifen bleibt nach „Rückgängig“ hängen (`stopp_dienst.dart`).
-- [ ] b3 niedrig: Antippen und innerhalb von etwa 0,1 s neu laden verliert die Änderung. Transaktion als ein `batch`.
-- [ ] b4 niedrig: unsinniger Tageswechsel wird übernommen. Unlesbare Zeilen sperren die App absichtlich mit Meldung (nichts wird überschrieben).
-- [ ] b5 niedrig: Übergabe an einen anderen Tab bei offenem Schreibfehler versucht nicht noch einmal zu speichern.
+- [x] b1 hoch: Nach einem Schreibfehler im Browser (Speicher voll) meldet „Erneut speichern“ Erfolg, die Änderung fehlt aber nach dem Neuladen, die Datei kann beschädigt werden. Nach einem Fehler Datenbank neu öffnen und gegen den echten Stand schreiben (`drift_speicher.dart`).
+- [x] b2 mittel: Fehlerstreifen bleibt nach „Rückgängig“ hängen (`stopp_dienst.dart`).
+- [x] b3 niedrig: Antippen und innerhalb von etwa 0,1 s neu laden verliert die Änderung. Transaktion als ein `batch`.
+- [x] b4 niedrig: unsinniger Tageswechsel wird übernommen. Unlesbare Zeilen sperren die App absichtlich mit Meldung (nichts wird überschrieben).
+- [x] b5 niedrig: Übergabe an einen anderen Tab bei offenem Schreibfehler versucht nicht noch einmal zu speichern.
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).

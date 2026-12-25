@@ -1,6 +1,6 @@
 # Prüfbericht StoppApp
 
-**Stand: in Arbeit.** Runde 1 ist bis auf den Bereich Datenspeicherung ausgewertet, Runde 2 und die Schlussprüfung gegen den Endstand stehen aus. Alle Einzelbefunde mit Status stehen in [`pwa-fortschritt.md`](pwa-fortschritt.md).
+**Stand: in Arbeit.** Runde 1 ist ausgewertet und behoben, Runde 2 und die Schlussprüfung gegen den Endstand stehen aus. Alle Einzelbefunde mit Status stehen in [`pwa-fortschritt.md`](pwa-fortschritt.md).
 
 ## Wie geprüft wurde
 
@@ -11,6 +11,7 @@ Neun unabhängige Prüfer mit getrennten Kopien des Projekts: Fachlogik gegen di
 | Bereich | Wichtigste Fehler, alle behoben |
 |---|---|
 | Fachlogik | Ein gelöschtes Ereignis ließ im heutigen Ablauf einen Schritt „?“ zurück, ein neues konnte dessen Platz erben. Ebenso galt eine neue Kette als eine gelöschte. |
+| Daten | War der Speicher des Browsers voll, meldete „Erneut speichern“ Erfolg, obwohl die Änderung fehlte. |
 | Sicherheit | Emojis luden Schriften von Google-Servern. Jetzt kommt alles von der eigenen Adresse, eine Content-Security-Policy erzwingt das. |
 | Updates | Eine veraltete Datei konnte dauerhaft im Cache bleiben. „Neu laden“ gab bei zwei Tabs die App an den alten Tab ab. |
 | Android | Ein Tipp im Widget ging verloren, wenn das Speichern fehlschlug. „+“ im Widget öffnete die App an der falschen Stelle. Daten gelangten in das System-Backup. |
