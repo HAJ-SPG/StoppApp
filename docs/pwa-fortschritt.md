@@ -45,7 +45,13 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 
 ## Befunde Nachprüfung (Stand `ad45f8b`)
 
-Noch keine Ergebnisse.
+### README, Repo, native Teile (N-d)
+- [ ] Nd1 mittel: CI rot, Schritt „abgebrochenes erstes Laden“ in `pwa.mjs` (nur mit Playwright 1.56 in der CI, lokal grün), dadurch keine Veröffentlichung.
+- [ ] Nd2 niedrig: Zwischen 840 und 900 px Fensterbreite wieder einspaltig (`heute_screen.dart`, `kalender_screen.dart`: Grenze 760 ohne die seitliche Navigation gerechnet).
+- [ ] Nd3 niedrig: Zwei Widget-Tipps stapeln zwei Sheets (`app.dart`, `_zielOeffnen`; schon in `build/v1`).
+- [ ] Nd4 niedrig: `docs/pruefbericht.md` überholt.
+- [ ] Nd5 niedrig: ADR 0001 (`table_calendar`, Glance) und SPEC Abschnitt 2/3 (Fortschritt unter dem Button, breite Ansicht) stimmen nicht mit dem Code überein.
+- [ ] Nd6 niedrig: README auf `main` veraltet (wird am Ende angeglichen).
 
 ## Befunde Runde 4 (Schlussprüfung, Stand `2ae4a0c`)
 
