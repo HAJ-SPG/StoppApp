@@ -142,7 +142,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
       child: Column(
         children: [
           Expanded(
-            child: LayoutBuilder(
+            child: FocusTraversalGroup(child: LayoutBuilder(
               builder: (context, c) => c.maxWidth >= 760
                   ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
@@ -158,12 +158,12 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                       padding: EdgeInsets.fromLTRB(schmalerRand(c.maxWidth), 8, schmalerRand(c.maxWidth), 24),
                       children: [...raster, const SizedBox(height: 28), unten],
                     ),
-            ),
+            )),
           ),
           if (_modus != _Auswahlmodus.tag)
             HinweisAbstand(
               mindestens: 72,
-              child: _mehrere.isEmpty ? const SizedBox(width: double.infinity) : Container(
+              child: _mehrere.isEmpty ? const SizedBox(width: double.infinity) : FocusTraversalGroup(child: Container(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               decoration: BoxDecoration(color: f.surface, border: Border(top: BorderSide(color: f.ink, width: 2))),
               child: SizedBox(
@@ -181,7 +181,7 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                   ],
                 ),
               ),
-            ),
+            )),
             ),
         ],
       ),
@@ -227,7 +227,10 @@ class _Monatsraster extends StatelessWidget {
       Row(children: [
         IconButton(tooltip: 'Voriger Monat', icon: const Icon(Icons.chevron_left), onPressed: () => onMonat(-1)),
         Expanded(
-          child: Text(monatJahr(monat), textAlign: TextAlign.center, style: ueberschrift(24)),
+          child: Semantics(
+              container: true,
+              header: true,
+              child: Text(monatJahr(monat), textAlign: TextAlign.center, style: ueberschrift(24))),
         ),
         IconButton(tooltip: 'Nächster Monat', icon: const Icon(Icons.chevron_right), onPressed: () => onMonat(1)),
       ]),
@@ -320,7 +323,8 @@ class _Zelle extends StatelessWidget {
           child: Druckflaeche(
             farbe: hintergrund,
             radius: form,
-            rahmen: 3,
+            rahmen: gewaehlt ? 3 : 0,
+            ringInnen: true,
             gewaehlt: gewaehlt,
             semantik: semantik,
             onTap: () => onTap(tag),

@@ -52,7 +52,7 @@ class Tagesprotokoll extends ConsumerWidget {
         spacing: 12,
         runSpacing: 8,
         children: [
-          Semantics(header: true, child: Text(datumLang(tag), style: ueberschrift(28))),
+          Semantics(container: true, header: true, child: Text(datumLang(tag), style: ueberschrift(28))),
           KettenChip(
             name: k?.name ?? (p.kette.hatAusnahme ? 'Keine Kette' : null),
             farbe: k?.farbe,

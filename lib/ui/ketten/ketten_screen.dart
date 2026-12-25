@@ -138,7 +138,7 @@ class _KettenTab extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(k.name, style: ueberschrift(30, breite: 78)),
+              WortText(k.name, stil: ueberschrift(30, breite: 78)),
               const SizedBox(height: 4),
               Text('${schritteText(k.schritte.length)} · ${kettenVerwendung(daten, k.id)}',
                   style: TextStyle(color: f.muted, fontSize: 15)),
@@ -238,7 +238,7 @@ class _EreignisseTab extends ConsumerWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.name, style: ueberschrift(21, breite: 88)),
+                  WortText(e.name, stil: ueberschrift(21, breite: 88)),
                   const SizedBox(height: 3),
                   Text(ereignisVerwendung(daten, e.id), style: TextStyle(color: f.muted, fontSize: 14)),
                 ]),

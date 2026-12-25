@@ -10,6 +10,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:stoppapp/domain/domain.dart';
 import 'package:stoppapp/state/providers.dart';
 import 'package:stoppapp/ui/app.dart';
+import 'package:stoppapp/ui/band.dart';
 
 import 'domain/hilfen.dart';
 
@@ -133,4 +134,40 @@ void main() {
     expect(find.text('30:00'), findsOneWidget);
     await t.pumpAndSettle();
   });
+
+  testWidgets('Tab geht erst durch den Inhalt, dann in die Navigation, und rollt mit', (t) async {
+    await starteApp(t, const Size(390, 600));
+    await tippe(t, find.text('Kalender'));
+    final navi = <bool>[];
+    for (var i = 0; i < 120; i++) {
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pumpAndSettle();
+      final fokus = FocusManager.instance.primaryFocus!;
+      navi.add(fokus.context!.findAncestorWidgetOfExactType<SkalenNavigation>() != null);
+      expect(fokus.rect.center.dy, inInclusiveRange(0, 600), reason: 'Schritt $i');
+    }
+    final erste = navi.indexOf(true);
+    expect(navi.sublist(erste, erste + 4), everyElement(isTrue));
+    expect(navi.sublist(erste + 4, erste + 30), everyElement(isFalse));
+  });
+
+  testWidgets('Hinweisstreifen lässt bei großer Schrift Platz für den Startknopf', (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final d = StoppDienst(daten: beispielDaten(), uhr: FesteUhr(um(7, 0)), speicher: _Scheitert());
+    await t.pumpWidget(ProviderScope(overrides: [dienstProvider.overrideWithValue(d)], child: const StoppApp()));
+    d.tagesSicherstellen();
+    await t.pumpAndSettle();
+    expect(t.getRect(find.text('Erneut speichern')).bottom, lessThan(260));
+  });
+}
+
+class _Scheitert implements Speicher {
+  @override
+  Future<Datenbestand> laden() async => const Datenbestand();
+  @override
+  Future<void> speichern(Datenbestand alt, Datenbestand neu) async => throw StateError('voll');
 }

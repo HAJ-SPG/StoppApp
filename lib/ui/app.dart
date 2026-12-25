@@ -131,12 +131,14 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
     // Der Tageswechsel gilt auch, wenn „Heute“ gerade verdeckt ist.
     ref.listen(minutenProvider, (_, _) {});
     final seitlich = MediaQuery.sizeOf(context).width >= breitAb;
-    final navigation = SkalenNavigation(
+    // Eigene Gruppen: Sonst springt die Tab-Taste zwischen Zeilen am unteren
+    // Rand und der Navigation hin und her.
+    final navigation = FocusTraversalGroup(child: SkalenNavigation(
       ziele: const ['Heute', 'Kalender', 'Statistik', 'Ketten'],
       gewaehlt: _tab,
       seitlich: seitlich,
       onWahl: (i) => setState(() => _tab = i),
-    );
+    ));
     final inhalt = _OhneRand(
       seitlich: seitlich,
       child: IndexedStack(
@@ -146,7 +148,7 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
           // Verdeckte Tabs zeichnen nicht weiter.
           for (final (i, seite)
               in const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()].indexed)
-            TickerMode(enabled: i == _tab, child: seite),
+            TickerMode(enabled: i == _tab, child: FocusTraversalGroup(child: seite)),
         ],
       ),
     );

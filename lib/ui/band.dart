@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'gemeinsam.dart' show WortText;
 import 'theme.dart';
 
 /// Bausteine des Leitmotivs „Maßband“ (docs/design.md).
@@ -253,6 +254,7 @@ class Druckflaeche extends StatefulWidget {
     this.radius = const BorderRadius.all(Radius.circular(4)),
     this.farbe = Colors.transparent,
     this.rahmen = 0,
+    this.ringInnen = false,
     this.semantik,
     this.gewaehlt,
     this.an,
@@ -265,6 +267,10 @@ class Druckflaeche extends StatefulWidget {
   /// Breite des Rahmens, den die Fläche schon hat. Der Fokusring liegt innerhalb,
   /// sonst wäre er von diesem Rahmen nicht zu unterscheiden.
   final double rahmen;
+
+  /// Der Fokusring einer Fläche ohne Rahmen liegt außen. Innen, wo dort kein
+  /// Platz ist oder abgeschnitten wird.
+  final bool ringInnen;
 
   /// Ersetzt die Beschriftung aus dem Inhalt.
   final String? semantik;
@@ -280,6 +286,17 @@ class Druckflaeche extends StatefulWidget {
 class _DruckflaecheState extends State<Druckflaeche> {
   bool _fokus = false;
 
+  void _fokusGeaendert(bool an) {
+    setState(() => _fokus = an && FocusManager.instance.highlightMode == FocusHighlightMode.traditional);
+    if (!_fokus) return;
+    // Flutter rollt mit der Tab-Taste nur nach unten mit, nicht nach oben.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_fokus) return;
+      Scrollable.ensureVisible(context, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      Scrollable.ensureVisible(context, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = context.farben;
@@ -290,7 +307,7 @@ class _DruckflaecheState extends State<Druckflaeche> {
         toggled: widget.an,
         label: widget.semantik,
         child: CustomPaint(
-          foregroundPainter: _fokus ? _FokusMaler(widget.radius, widget.rahmen, f) : null,
+          foregroundPainter: _fokus ? _FokusMaler(widget.radius, widget.rahmen, widget.ringInnen, f) : null,
           child: Material(
             color: widget.farbe,
             borderRadius: widget.radius,
@@ -299,8 +316,7 @@ class _DruckflaecheState extends State<Druckflaeche> {
               onTap: widget.onTap,
               // Den Fokus zeigt der Ring.
               focusColor: Colors.transparent,
-              onFocusChange: (an) =>
-                  setState(() => _fokus = an && FocusManager.instance.highlightMode == FocusHighlightMode.traditional),
+              onFocusChange: _fokusGeaendert,
               child: widget.semantik == null ? widget.child : ExcludeSemantics(child: widget.child),
             ),
           ),
@@ -312,9 +328,10 @@ class _DruckflaecheState extends State<Druckflaeche> {
 
 /// Doppelter Ring, hell und dunkel: auf jeder Farbe zu sehen.
 class _FokusMaler extends CustomPainter {
-  const _FokusMaler(this.radius, this.rahmen, this.f);
+  const _FokusMaler(this.radius, this.rahmen, this.innen, this.f);
   final BorderRadius radius;
   final double rahmen;
+  final bool innen;
   final StoppFarben f;
 
   @override
@@ -327,16 +344,19 @@ class _FokusMaler extends CustomPainter {
           ..strokeWidth = breite
           ..color = farbe);
     if (rahmen > 0) {
-      ring(rahmen, 2, f.paper);
-      ring(rahmen + 2, 3, f.ink);
+      ring(rahmen, 1.5, f.paper);
+      ring(rahmen + 1.5, 2, f.ink);
+    } else if (innen) {
+      ring(0, 3, f.ink);
+      ring(3, 1, f.paper);
     } else {
-      ring(0, 3.5, f.ink);
-      ring(3.5, 1.5, f.paper);
+      // Außerhalb: Zeilen ohne Rahmen haben innen keinen Platz neben dem Text.
+      ring(-4, 3, f.ink);
     }
   }
 
   @override
-  bool shouldRepaint(_FokusMaler alt) => alt.radius != radius || alt.rahmen != rahmen || alt.f != f;
+  bool shouldRepaint(_FokusMaler alt) => alt.radius != radius || alt.rahmen != rahmen || alt.innen != innen || alt.f != f;
 }
 
 /// Seitentitel mit Skala darunter.
@@ -353,7 +373,7 @@ class SeitenTitel extends StatelessWidget {
           spacing: 12,
           runSpacing: 8,
           children: [
-            Semantics(header: true, child: Text(titel, style: ueberschrift(40, breite: 78))),
+            Semantics(container: true, header: true, child: WortText(titel, stil: ueberschrift(40, breite: 78))),
             ?rechts,
           ],
         ),
@@ -398,7 +418,7 @@ class AbschnittTitel extends StatelessWidget {
   const AbschnittTitel(this.text, {super.key});
   final String text;
   @override
-  Widget build(BuildContext context) => Semantics(header: true, child: Text(text, style: ueberschrift(22)));
+  Widget build(BuildContext context) => Semantics(container: true, header: true, child: Text(text, style: ueberschrift(22)));
 }
 
 /// Auswahl aus wenigen Möglichkeiten, als Bandstücke nebeneinander.
@@ -421,6 +441,7 @@ class BandWahl<T> extends StatelessWidget {
             Expanded(
               child: Druckflaeche(
                 farbe: wert == gewaehlt ? f.band : Colors.transparent,
+                ringInnen: true,
                 gewaehlt: wert == gewaehlt,
                 onTap: () => onWahl(wert),
                 child: ConstrainedBox(

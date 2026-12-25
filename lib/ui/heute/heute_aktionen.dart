@@ -126,7 +126,7 @@ Future<void> naechstesWaehlen(BuildContext context, WidgetRef ref, HeuteZustand 
                   title: Text(
                     d.ereignisName(s.ereignisId),
                     style: s.status == SchrittStatus.uebersprungen
-                        ? TextStyle(color: f.muted, decoration: TextDecoration.lineThrough)
+                        ? const TextStyle(decoration: TextDecoration.lineThrough)
                         : const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: s.status == SchrittStatus.uebersprungen ? const Text('übersprungen') : null,

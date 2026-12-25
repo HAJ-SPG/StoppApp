@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
+import 'gemeinsam.dart';
 import 'theme.dart';
 
 /// Leiste über allen Tabs, wenn etwas Aufmerksamkeit braucht: Speichern
@@ -84,16 +85,15 @@ class _Streifen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
-                child: Row(children: [
-                  Expanded(child: Text(text, style: TextStyle(color: context.farben.ink, fontSize: 14))),
-                  if (knopf != null)
-                    TextButton(
+                child: TextUndKnopf(
+                  text: Text(text, style: TextStyle(color: context.farben.ink, fontSize: 14)),
+                  knopf: knopf == null ? null : TextButton(
                       style: TextButton.styleFrom(
                           foregroundColor: context.farben.ink, minimumSize: const Size(48, 48)),
                       onPressed: onTap,
                       child: Text(knopf!),
                     ),
-                ]),
+                ),
               ),
             ),
           ),

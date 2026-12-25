@@ -193,11 +193,11 @@ class _FokusState extends ConsumerState<_Fokus> {
                   width: links,
                   child: SingleChildScrollView(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      ?band,
-                      const SizedBox(height: 10),
                       ...titel(links),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       _Aktionen(z: z),
+                      const SizedBox(height: 12),
+                      ?band,
                     ]),
                   ),
                 ),
@@ -479,9 +479,10 @@ class _Zeitleiste extends ConsumerWidget {
                       ? '${_ohneKette(z)}. Wähle eine Kette oder schiebe ein Ereignis ein.'
                       : 'Noch nichts gemessen.'),
                 )
-              : ListView(padding: const EdgeInsets.only(bottom: 16), children: zeilen),
+              : FocusTraversalGroup(
+                  child: ListView(padding: const EdgeInsets.only(top: 4, bottom: 16), children: zeilen)),
         ),
-        if (mitKnopf) HinweisAbstand(child: _Leiste(z: z)),
+        if (mitKnopf) HinweisAbstand(child: FocusTraversalGroup(child: _Leiste(z: z))),
       ],
     );
   }

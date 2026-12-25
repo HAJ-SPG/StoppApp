@@ -58,9 +58,9 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
     padding: EdgeInsets.zero,
     content: _Dicht(
       rand: EdgeInsets.fromLTRB(20, 4, rueckgaengig == null ? 20 : 8, 4),
-      child: Row(children: [
-        Expanded(child: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis)),
-        if (rueckgaengig != null)
+      child: TextUndKnopf(
+        text: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis),
+        knopf: rueckgaengig == null ? null :
           TextButton(
             style: ButtonStyle(
               foregroundColor: WidgetStatePropertyAll(
@@ -74,7 +74,7 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
             },
             child: const Text('Rückgängig'),
           ),
-      ]),
+      ),
     ),
   ));
 }
@@ -92,10 +92,13 @@ void fehlerZeigen(BuildContext context, String meldung) {
 Future<bool> bestaetigen(BuildContext context,
     {required String titel, String? text, required String knopf, bool gefaehrlich = false}) async {
   final f = context.farben;
+  // Im Dialog geht kein [WortText]: Er misst seinen Inhalt vorab.
+  final platz = math.min(560.0, MediaQuery.sizeOf(context).width - 80) - 48;
+  final gross = wortGroesse(context, titel, 26, platz, ueberschrift);
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text(titel),
+      title: Text(titel, style: ueberschrift(gross)),
       content: text == null ? null : Text(text),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
@@ -130,6 +133,23 @@ Future<String?> textEingeben(BuildContext context,
       ],
     ),
   );
+}
+
+/// Text mit Knopf rechts daneben, bei großer Schrift darunter.
+class TextUndKnopf extends StatelessWidget {
+  const TextUndKnopf({super.key, required this.text, this.knopf});
+  final Widget text;
+  final Widget? knopf;
+  @override
+  Widget build(BuildContext context) {
+    final k = knopf;
+    if (k == null) return Align(alignment: Alignment.centerLeft, heightFactor: 1, child: text);
+    if (!context.grosseSchrift || context.flach) return Row(children: [Expanded(child: text), k]);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      text,
+      Align(alignment: Alignment.centerRight, child: k),
+    ]);
+  }
 }
 
 /// Der Hinweis fängt Tipps ab. Sonst träfen sie im Browser den Knopf darunter.
@@ -238,6 +258,7 @@ class GefahrZeile extends StatelessWidget {
     final f = context.farben;
     return Druckflaeche(
       onTap: onTap,
+      ringInnen: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
@@ -344,7 +365,7 @@ class SheetTitel extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Semantics(header: true, child: WortText(titel, stil: ueberschrift(28))),
+                    child: Semantics(container: true, header: true, child: WortText(titel, stil: ueberschrift(28))),
                   ),
                 ),
                 IconButton(
