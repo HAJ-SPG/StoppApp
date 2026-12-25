@@ -62,16 +62,30 @@ Einschleusen nicht möglich, keine fremden Server, CSP greift (nicht für Worker
 
 ### Runde 4, PWA (4c)
 Kein hoher oder mittlerer Befund. Pages-Lauf und Job „live“ für `2ae4a0c` grün.
-- [ ] 4c1 niedrig: Bricht das allererste Laden ab, bleibt nur das App-Symbol stehen, ohne Meldung (`web/flutter_bootstrap.js`).
+- [x] 4c1 niedrig: Bricht das allererste Laden ab, bleibt nur das App-Symbol stehen, ohne Meldung (`web/flutter_bootstrap.js`).
 
 ### Runde 4, Design und Barrierefreiheit (4e)
-- [ ] 4e1 mittel: Fokusring in der rollenden Zeitleiste abgeschnitten, teils unsichtbar (Folge von 3e1; `band.dart`, `heute_screen.dart`).
-- [ ] 4e2 mittel: Kalender „Auswählen“: Fokus sieht aus wie gewählt (`kalender_screen.dart`).
-- [ ] 4e3 niedrig: Fokusrahmen schneidet „Ü“ in der unteren Leiste und das Plus an (`heute_screen.dart`, `PlusKnopf`).
-- [ ] 4e4 niedrig: 200 %: Umbruch mitten im Wort in der Leiste der Zeitleiste, im Titel von `textEingeben` und an der Achse „Uhrzeit“.
-- [ ] 4e5 niedrig: 200 %: Zahlen in der Uhrzeit-Auswahl überlagern sich.
-- [ ] 4e6 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ abgeschnitten.
-- [ ] 4e7 niedrig: Aufklappmenüs reagieren nicht auf Pfeiltasten (Tab und Eingabe gehen). Standardverhalten von Flutter, bleibt so.
+- [x] 4e1 mittel: Fokusring in der rollenden Zeitleiste abgeschnitten, teils unsichtbar (Folge von 3e1; `band.dart`, `heute_screen.dart`).
+- [x] 4e2 mittel: Kalender „Auswählen“: Fokus sieht aus wie gewählt (`kalender_screen.dart`).
+- [x] 4e3 niedrig: Fokusrahmen schneidet „Ü“ in der unteren Leiste und das Plus an (`heute_screen.dart`, `PlusKnopf`).
+- [x] 4e4 niedrig: 200 %: Umbruch mitten im Wort in der Leiste der Zeitleiste, im Titel von `textEingeben` und an der Achse „Uhrzeit“.
+- [x] 4e5 niedrig: 200 %: Zahlen in der Uhrzeit-Auswahl überlagern sich.
+- [x] 4e6 niedrig: 200 %: „Speichern“ im Zeitraum „Frei“ abgeschnitten.
+- [x] 4e7 niedrig: Aufklappmenüs reagieren nicht auf Pfeiltasten (Tab und Eingabe gehen). Standardverhalten von Flutter, bleibt so.
+
+### Runde 4, Datenspeicherung (4b)
+- [ ] 4b1 hoch: Übernahme von einem hängenden Tab, der gerade schreibt: Durch die Ausweichadresse (Fix 3f1) arbeiten zwei Worker auf derselben Datei, Gespeichertes geht verloren. Lösung: Worker hält eine Web-Sperre mit seiner Adresse, ausgewichen wird nur ohne solche Sperre.
+- [ ] 4b2 hoch: dasselbe beim Wiederöffnen, während der alte Worker nur hängt.
+- [x] 4b3 niedrig: Ist der ganze Prozess des alten Tabs angehalten, scheitert die Übernahme nach 60 s mit Meldung. Bleibt so, kein Datenverlust.
+
+### Runde 4, Oberfläche und README (4d)
+README auf `claude/pwa` stimmt vollständig, auf `main` veraltet (wird am Ende angeglichen).
+- [ ] 4d1 mittel: Doppelklick auf „Stopp“ startet den nächsten Schritt (`heute_aktionen.dart`).
+- [ ] 4d2 mittel: Fenster bei offenem Sheet über 760 px vergrößern: Fokus springt auf den großen Knopf dahinter, Eingabetaste startet eine Messung (`heute_screen.dart`, `band.dart`, autofocus).
+- [ ] 4d3 niedrig: Doppelklick auf × entfernt zwei Schritte.
+- [ ] 4d4 niedrig: Abgelehnter Ketten- oder Ereignisname schließt das Formular.
+- [ ] 4d5 niedrig: Tooltip bleibt nach dem Tabwechsel stehen (Folge von 2e7).
+- [ ] 4d6 niedrig: Doppelklick geht durch Sheets hindurch.
 
 ## Befunde Runde 3
 
