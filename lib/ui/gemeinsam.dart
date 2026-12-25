@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsHitTestBehavior;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../domain/domain.dart';
@@ -116,26 +117,98 @@ Future<bool> bestaetigen(BuildContext context,
   return ok ?? false;
 }
 
-Future<String?> textEingeben(BuildContext context,
-    {required String titel, String anfang = '', String knopf = 'Speichern', String? hinweis}) {
+/// Fragt nach einem Namen. Bei einem fachlichen Fehler bleibt der Dialog mit der
+/// Eingabe offen.
+Future<Aenderung?> textEingeben(BuildContext context,
+    {required String titel,
+    String anfang = '',
+    String knopf = 'Speichern',
+    required Aenderung Function(String) speichern}) {
   final ctrl = TextEditingController(text: anfang);
-  return showDialog<String>(
+  String? fehler;
+  return showDialog<Aenderung>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: _dialogTitel(context, titel),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: hinweis ?? 'Name'),
-        onSubmitted: (v) => Navigator.pop(c, v),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
-        FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text(knopf)),
-      ],
-    ),
+    builder: (c) => StatefulBuilder(builder: (c, setState) {
+      void fertig() {
+        try {
+          Navigator.pop(c, speichern(ctrl.text));
+        } on FachFehler catch (e) {
+          setState(() => fehler = e.meldung);
+        }
+      }
+
+      return AlertDialog(
+        title: _dialogTitel(context, titel),
+        scrollable: true,
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(hintText: 'Name', errorText: fehler, errorMaxLines: 4),
+          onChanged: (_) {
+            if (fehler != null) setState(() => fehler = null);
+          },
+          onEditingComplete: fertig,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
+          FilledButton(onPressed: fertig, child: Text(knopf)),
+        ],
+      );
+    }),
   );
+}
+
+/// Nimmt kurz keine Klicks an, sobald ein Sheet oder eine Seite auf- oder
+/// zugeht. Sonst träfe der zweite Klick eines Doppelklicks, was gerade erst
+/// unter dem Zeiger erschienen ist.
+class KlickPause extends StatefulWidget {
+  const KlickPause({super.key, required this.child});
+  final Widget child;
+
+  static _KlickPauseState? _aktuell;
+  static void jetzt() => _aktuell?._pause();
+  static NavigatorObserver beobachter() => _RoutenPause();
+
+  @override
+  State<KlickPause> createState() => _KlickPauseState();
+}
+
+class _KlickPauseState extends State<KlickPause> with SingleTickerProviderStateMixin {
+  late final _ablauf = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    // Gilt auch bei reduzierter Bewegung.
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener((_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    KlickPause._aktuell = this;
+  }
+
+  void _pause() => _ablauf.forward(from: 0);
+
+  @override
+  void dispose() {
+    if (KlickPause._aktuell == this) KlickPause._aktuell = null;
+    _ablauf.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(absorbing: _ablauf.isAnimating, child: widget.child);
+}
+
+class _RoutenPause extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) KlickPause.jetzt();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => KlickPause.jetzt();
 }
 
 /// Text mit Knopf rechts daneben, bei großer Schrift darunter.
@@ -635,6 +708,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
                   autofocus: true,
+                  inputFormatters: [LengthLimitingTextInputFormatter(maxNameLaenge)],
                   decoration: InputDecoration(
                       prefixIcon: Icon(leer ? Icons.edit_outlined : Icons.search),
                       hintText: leer ? 'z. B. Zähneputzen' : 'Suchen oder neu eingeben'),

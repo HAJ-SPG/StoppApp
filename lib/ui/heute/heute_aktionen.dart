@@ -14,14 +14,18 @@ bool ohneKetten(Datenbestand d) => d.ketten.isEmpty;
 String messungOhneKette(Datenbestand d) => d.messungen.isEmpty ? 'Erste Messung' : 'Nächste Messung';
 
 /// Der große Button je nach Zustand.
-void grosserKnopf(BuildContext context, WidgetRef ref, HeuteZustand z) {
+void grosserKnopf(BuildContext context, WidgetRef ref) {
   final dienst = ref.read(dienstProvider);
+  final z = dienst.heuteZustand;
+  // Der zweite Klick eines Doppelklicks soll nicht gleich wieder umschalten.
+  final zuletzt = z.laufend?.start ?? z.messungen.lastOrNull?.stopp;
+  if (zuletzt != null) {
+    final seit = dienst.jetzt.difference(zuletzt);
+    if (!seit.isNegative && seit < const Duration(milliseconds: 500)) return;
+  }
   switch (z.modus) {
     case HeuteModus.bereit:
     case HeuteModus.laeuft:
-      // Ein versehentlicher Doppeltipp auf Start soll nicht gleich wieder stoppen.
-      final seit = z.laufend?.dauer(dienst.jetzt);
-      if (seit != null && !seit.isNegative && seit < const Duration(milliseconds: 500)) return;
       if (aktion(context, dienst, dienst.knopfDruecken, rueckgaengig: false)) {
         ansagen(context, _ansage(z, dienst));
       }

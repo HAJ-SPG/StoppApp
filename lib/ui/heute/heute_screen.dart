@@ -365,10 +365,11 @@ class _GrosserKnopf extends ConsumerWidget {
       semantik: semantik,
       sekunden: sekunden,
       rechtsFrei: rechtsFrei,
-      fokussiert: true,
+      // Nicht, wenn er erst unter einem offenen Sheet entsteht (Fenster vergrößert).
+      fokussiert: ModalRoute.isCurrentOf(context) ?? true,
       onTap: () {
         if (art != GeraetArt.ruht) HapticFeedback.mediumImpact();
-        grosserKnopf(context, ref, z);
+        grosserKnopf(context, ref);
       },
       child: inhalt,
     );
@@ -571,7 +572,7 @@ class _Leiste extends ConsumerWidget {
             semantik: titel,
             onTap: () {
               if (art != GeraetArt.ruht) HapticFeedback.mediumImpact();
-              grosserKnopf(context, ref, z);
+              grosserKnopf(context, ref);
             },
             child: Center(
               child: Padding(

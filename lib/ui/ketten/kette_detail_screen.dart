@@ -14,9 +14,13 @@ class KetteDetailScreen extends ConsumerWidget {
 
   Future<void> _nameFarbe(BuildContext context, WidgetRef ref, Kette k) async {
     final dienst = ref.read(dienstProvider);
-    final erg = await ketteFormSheet(context, titel: 'Name und Farbe', name: k.name, farbe: k.farbe);
-    if (erg == null || !context.mounted) return;
-    aktion(context, dienst, () => dienst.ketteBearbeiten(k.id, name: erg.$1, farbe: erg.$2), meldung: 'Gespeichert');
+    final a = await ketteFormSheet(context,
+        titel: 'Name und Farbe',
+        name: k.name,
+        farbe: k.farbe,
+        speichern: (name, farbe) => dienst.ketteBearbeiten(k.id, name: name, farbe: farbe));
+    if (a == null || !context.mounted) return;
+    hinweisZeigen(context, 'Gespeichert', () => dienst.rueckgaengig(a));
   }
 
   Future<void> _loeschen(BuildContext context, WidgetRef ref, Kette k) async {
@@ -162,8 +166,11 @@ class KetteDetailScreen extends ConsumerWidget {
                     anzahl: k.schritte.length,
                     onVerschieben: (nach) => aktion(
                         context, dienst, () => dienst.schrittVerschieben(k.id, i, nach), meldung: 'Umsortiert'),
-                    onEntfernen: () =>
-                        aktion(context, dienst, () => dienst.schrittEntfernen(k.id, i), meldung: 'Schritt entfernt'),
+                    onEntfernen: () {
+                      // Der nächste Schritt rückt unter den Zeiger nach.
+                      KlickPause.jetzt();
+                      aktion(context, dienst, () => dienst.schrittEntfernen(k.id, i), meldung: 'Schritt entfernt');
+                    },
                   ),
               ],
             ),

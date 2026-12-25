@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -171,5 +172,92 @@ void main() {
     await tippe(t, find.text('Aufstehen'));
     expect(find.bySemanticsLabel(RegExp('Fr Ø 20 Min')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('frühestens 06:00')), findsOneWidget);
+  });
+
+  group('Doppelklick', () {
+    testWidgets('auf „Stopp“ startet nicht den nächsten Schritt', (t) async {
+      final d = await starteApp(t);
+      await tippe(t, find.text('Start'));
+      uhr.vor(const Duration(minutes: 5));
+      await t.pump();
+      await tippe(t, find.text('Stopp'));
+      uhr.vor(const Duration(milliseconds: 200));
+      await tippe(t, find.text('Start'));
+      expect(d.daten.laufendeMessung, isNull);
+      uhr.vor(const Duration(milliseconds: 400));
+      await tippe(t, find.text('Start'));
+      expect(d.daten.laufendeMessung, isNotNull);
+    });
+
+    testWidgets('auf × entfernt nur einen Schritt', (t) async {
+      final d = await starteApp(t);
+      await tippe(t, find.text('Ketten').last);
+      final k = d.daten.kettenSortiert.first;
+      await tippe(t, find.text(k.name).first);
+      final ort = t.getCenter(find.byIcon(Icons.close).first);
+      await t.tapAt(ort);
+      await t.pump(const Duration(milliseconds: 120));
+      await t.tapAt(ort);
+      await t.pumpAndSettle();
+      expect(d.daten.ketten[k.id]!.schritte.length, k.schritte.length - 1);
+      await t.tapAt(ort);
+      await t.pumpAndSettle();
+      expect(d.daten.ketten[k.id]!.schritte.length, k.schritte.length - 2);
+    });
+
+    testWidgets('schließt ein gerade geöffnetes Sheet nicht', (t) async {
+      await starteApp(t);
+      final ort = t.getCenter(find.text('Einschieben'));
+      await t.tapAt(ort);
+      await t.pump(const Duration(milliseconds: 120));
+      await t.tapAt(const Offset(20, 20));
+      await t.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+    });
+  });
+
+  testWidgets('ein abgelehnter Name lässt das Formular mit der Eingabe offen', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.text('Ketten').last);
+    await tippe(t, find.text('Neue Kette'));
+    final name = d.daten.kettenSortiert.first.name;
+    await t.enterText(find.byType(TextField), name);
+    await tippe(t, find.text('Speichern'));
+    expect(find.textContaining('gibt es schon'), findsOneWidget);
+    expect(find.widgetWithText(TextField, name), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Ganz neu');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(d.daten.kettenSortiert.map((k) => k.name), contains('Ganz neu'));
+    await tippe(t, find.byTooltip('Zurück'));
+
+    await tippe(t, find.text('Ereignisse'));
+    await tippe(t, find.text('Neues Ereignis'));
+    await tippe(t, find.text('Anlegen'));
+    expect(find.text('Der Name darf nicht leer sein.'), findsOneWidget);
+  });
+
+  testWidgets('Fenster unter einem Sheet vergrößern: Der Fokus bleibt im Sheet', (t) async {
+    final d = await starteApp(t);
+    await tippe(t, find.byTooltip('Zeitleiste'));
+    await tippe(t, find.text('Einschieben'));
+    t.view.physicalSize = const Size(3600, 2700);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(d.daten.laufendeMessung, isNull);
+    expect(FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<TextField>(), isNotNull);
+  });
+
+  testWidgets('ein Tooltip bleibt nach dem Tabwechsel nicht stehen', (t) async {
+    await starteApp(t);
+    await t.longPress(find.byTooltip('Einstellungen'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Einstellungen'), findsOneWidget);
+    await t.tap(find.text('Kalender'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Einstellungen'), findsNothing);
+    await t.pumpAndSettle(const Duration(seconds: 2));
   });
 }

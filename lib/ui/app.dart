@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../aussen/aussen.dart';
 import '../state/providers.dart';
 import 'band.dart';
+import 'gemeinsam.dart' show KlickPause;
 import 'heute/heute_aktionen.dart';
 import 'heute/heute_screen.dart';
 import 'kalender/kalender_screen.dart';
@@ -33,7 +34,8 @@ class StoppApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => _SichereRaender(child: child!),
+        navigatorObservers: [KlickPause.beobachter()],
+        builder: (context, child) => _SichereRaender(child: KlickPause(child: child!)),
         home: const Hauptnavigation(),
       );
 }
@@ -148,7 +150,11 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
           // Verdeckte Tabs zeichnen nicht weiter.
           for (final (i, seite)
               in const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()].indexed)
-            TickerMode(enabled: i == _tab, child: FocusTraversalGroup(child: seite)),
+            TickerMode(
+              enabled: i == _tab,
+              // Ein offener Tooltip bliebe sonst über dem nächsten Tab stehen.
+              child: TooltipVisibility(visible: i == _tab, child: FocusTraversalGroup(child: seite)),
+            ),
         ],
       ),
     );

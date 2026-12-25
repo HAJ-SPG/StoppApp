@@ -39,28 +39,40 @@ class _KettenScreenState extends State<KettenScreen> {
 /// Legt eine Kette an und öffnet sie zum Füllen.
 Future<void> neueKetteAnlegen(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
-  final erg = await ketteFormSheet(context);
-  if (erg == null || !context.mounted) return;
   late int id;
-  final ok = aktion(context, dienst, () {
-    final (a, i) = dienst.ketteAnlegen(erg.$1, erg.$2);
+  final a = await ketteFormSheet(context, speichern: (name, farbe) {
+    final (a, i) = dienst.ketteAnlegen(name, farbe);
     id = i;
     return a;
-  }, meldung: 'Kette angelegt');
-  if (ok && context.mounted) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: id)));
-  }
+  });
+  if (a == null || !context.mounted) return;
+  hinweisZeigen(context, 'Kette angelegt', () => dienst.rueckgaengig(a));
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => KetteDetailScreen(ketteId: id)));
 }
 
-/// Sheet für Name und Farbe einer Kette. Liefert (Name, Farbe).
-Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neue Kette', String name = '', int farbe = 0}) {
+/// Sheet für Name und Farbe einer Kette. Bei einem fachlichen Fehler bleibt es
+/// mit der Eingabe offen.
+Future<Aenderung?> ketteFormSheet(BuildContext context,
+    {String titel = 'Neue Kette',
+    String name = '',
+    int farbe = 0,
+    required Aenderung Function(String name, int farbe) speichern}) {
   final ctrl = TextEditingController(text: name);
   var gewaehlt = farbe;
-  return sheetZeigen<(String, int)>(
+  String? fehler;
+  return sheetZeigen<Aenderung>(
     context,
     (c) => StatefulBuilder(
       builder: (c, setState) {
         final f = c.farben;
+        void fertig() {
+          try {
+            Navigator.pop(c, speichern(ctrl.text, gewaehlt));
+          } on FachFehler catch (e) {
+            setState(() => fehler = e.meldung);
+          }
+        }
+
         return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
           child: SafeArea(
@@ -72,10 +84,12 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
                   controller: ctrl,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                  onSubmitted: (v) {
-                    if (v.trim().isNotEmpty) Navigator.pop(c, (v, gewaehlt));
+                  decoration: InputDecoration(labelText: 'Name', errorText: fehler, errorMaxLines: 4),
+                  onChanged: (_) {
+                    if (fehler != null) setState(() => fehler = null);
                   },
+                  // Behält den Fokus, falls der Name nicht geht.
+                  onEditingComplete: fertig,
                 ),
               ),
               const SizedBox(height: 16),
@@ -109,7 +123,7 @@ Future<(String, int)?> ketteFormSheet(BuildContext context, {String titel = 'Neu
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: FilledButton(
-                  onPressed: () => Navigator.pop(c, (ctrl.text, gewaehlt)),
+                  onPressed: fertig,
                   child: const Text('Speichern'),
                 ),
               ),
@@ -171,9 +185,10 @@ class _EreignisseTab extends ConsumerWidget {
 
   Future<void> _neu(BuildContext context, WidgetRef ref) async {
     final dienst = ref.read(dienstProvider);
-    final name = await textEingeben(context, titel: 'Neues Ereignis', knopf: 'Anlegen');
-    if (name == null || !context.mounted) return;
-    aktion(context, dienst, () => dienst.ereignisAnlegen(name).$1, meldung: 'Ereignis angelegt');
+    final a = await textEingeben(context,
+        titel: 'Neues Ereignis', knopf: 'Anlegen', speichern: (name) => dienst.ereignisAnlegen(name).$1);
+    if (a == null || !context.mounted) return;
+    hinweisZeigen(context, 'Ereignis angelegt', () => dienst.rueckgaengig(a));
   }
 
   Future<void> _bearbeiten(BuildContext context, WidgetRef ref, Ereignis e) async {
@@ -204,9 +219,10 @@ class _EreignisseTab extends ConsumerWidget {
     );
     if (!context.mounted) return;
     if (wahl == 'umbenennen') {
-      final name = await textEingeben(context, titel: 'Ereignis umbenennen', anfang: e.name);
-      if (name == null || !context.mounted) return;
-      aktion(context, dienst, () => dienst.ereignisUmbenennen(e.id, name), meldung: 'Umbenannt');
+      final a = await textEingeben(context,
+          titel: 'Ereignis umbenennen', anfang: e.name, speichern: (name) => dienst.ereignisUmbenennen(e.id, name));
+      if (a == null || !context.mounted) return;
+      hinweisZeigen(context, 'Umbenannt', () => dienst.rueckgaengig(a));
     } else if (wahl == 'entfernen') {
       if (archivieren) {
         final ok = await bestaetigen(context,
