@@ -28,8 +28,15 @@ function fassung(name, { kaputt = false } = {}) {
 }
 
 const server = await serverStarten({ ordner: fassung('1.0.1'), basis: '/StoppApp/' });
-const c = await chromium.launchPersistentContext(path.join(tmp, 'profil'), { viewport: { width: 390, height: 844 } });
+const c = await chromium.launchPersistentContext(path.join(tmp, 'profil'), {
+  viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
+  args: ['--enable-unsafe-swiftshader'],
+});
 const p = c.pages()[0] ?? await c.newPage();
+const meldungen = [];
+c.on('console', (m) => meldungen.push(`${m.type()}: ${m.text().slice(0, 300)}`));
+c.on('weberror', (e) => meldungen.push('Ausnahme: ' + e.error().message));
+c.on('requestfailed', (r) => meldungen.push(`Anfrage: ${r.url()} ${r.failure()?.errorText}`));
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
 const version = (q) => q.evaluate(async () => (await (await fetch('version.json')).json()).version);
 const nachsehen = (q) => q.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
@@ -92,6 +99,8 @@ try {
 } catch (e) {
   code = 1;
   console.error('FEHLGESCHLAGEN:', e.message);
+  console.error('Konsole:', meldungen);
+  console.error('Seite:', await p.evaluate(() => document.body.innerText + ' | ' + [...document.querySelectorAll('[role]')].map((e) => e.getAttribute('aria-label') ?? e.textContent).join(' | ')).catch(String));
   await p.screenshot({ path: '/tmp/update.png' }).catch(() => {});
 } finally {
   await c.close();
