@@ -207,12 +207,21 @@ try {
       schritt(`abgebrochenes erstes Laden (${datei}): Meldung, „Neu laden“ hilft`, async () => {
         const k = await browser.newContext({ serviceWorkers: 'block' });
         const s = await k.newPage();
+        const verlauf = [];
+        s.on('console', (m) => verlauf.push(m.text().slice(0, 200)));
+        s.on('pageerror', (e) => verlauf.push('Ausnahme: ' + e.message));
+        s.on('response', (r) => verlauf.push(`${r.status()} ${r.url().split('/').pop()}`));
+        s.on('requestfailed', (r) => verlauf.push(`gescheitert ${r.url()} ${r.failure()?.errorText}`));
         await s.route('**/' + datei, (r) => r.abort());
         await s.goto(server.url);
         await da(knopf(s, 'Neu laden'));
         await s.unroute('**/' + datei);
         await klick(knopf(s, 'Neu laden'));
-        await da(knopf(s, 'Erste Messung'));
+        await da(knopf(s, 'Erste Messung')).catch(async (e) => {
+          console.error(datei, verlauf, await s.evaluate(async () => [document.body.innerHTML.slice(0, 600),
+            JSON.stringify(await navigator.locks.query())]).catch(String));
+          throw e;
+        });
         await k.close();
       })),
   ]);
