@@ -268,7 +268,7 @@ class Druckflaeche extends StatefulWidget {
   /// sonst wäre er von diesem Rahmen nicht zu unterscheiden.
   final double rahmen;
 
-  /// Der Fokusring einer Fläche ohne Rahmen liegt außen. Innen, wo dort kein
+  /// Der Fokusring einer Fläche ohne Rahmen liegt seitlich außen. Innen, wo dort kein
   /// Platz ist oder abgeschnitten wird.
   final bool ringInnen;
 
@@ -326,6 +326,15 @@ class _DruckflaecheState extends State<Druckflaeche> {
   }
 }
 
+/// Lässt seitlich Platz für den Fokusring, schneidet oben und unten ab.
+class FokusRand extends CustomClipper<Rect> {
+  const FokusRand();
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-6, 0, size.width + 6, size.height);
+  @override
+  bool shouldReclip(FokusRand alt) => false;
+}
+
 /// Doppelter Ring, hell und dunkel: auf jeder Farbe zu sehen.
 class _FokusMaler extends CustomPainter {
   const _FokusMaler(this.radius, this.rahmen, this.innen, this.f);
@@ -350,8 +359,14 @@ class _FokusMaler extends CustomPainter {
       ring(0, 3, f.ink);
       ring(3, 1, f.paper);
     } else {
-      // Außerhalb: Zeilen ohne Rahmen haben innen keinen Platz neben dem Text.
-      ring(-4, 3, f.ink);
+      // Seitlich außerhalb: Zeilen ohne Rahmen haben innen keinen Platz neben dem
+      // Text. Oben und unten innen, sonst schnitte der Listenrand den Ring ab.
+      canvas.drawRRect(
+          radius.toRRect(Rect.fromLTRB(-2.5, 1.5, size.width + 2.5, size.height - 1.5)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = f.ink);
     }
   }
 

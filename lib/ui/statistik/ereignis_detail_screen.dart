@@ -287,7 +287,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 48,
+            reservedSize: context.grosseSchrift ? 60 : 48,
             interval: schrittweite,
             getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
                 ? const SizedBox()

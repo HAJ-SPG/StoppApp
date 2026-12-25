@@ -40,6 +40,7 @@ async function schritt(name, f) {
   console.log(`ok  ${name} (${Date.now() - t} ms)`);
 }
 
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 let c = await browserStarten('a');
 let p = c.pages()[0] ?? await c.newPage();
 let code = 0;
@@ -143,6 +144,19 @@ try {
       await q.close();
     }
   });
+  await schritt('abgebrochenes erstes Laden: Meldung, „Neu laden“ hilft', async () => {
+    for (const datei of ['main.dart.js', 'canvaskit.wasm']) {
+      const k = await browser.newContext({ serviceWorkers: 'block' });
+      const s = await k.newPage();
+      await s.route('**/' + datei, (r) => r.abort());
+      await s.goto(server.url);
+      await da(knopf(s, 'Neu laden'));
+      await s.unroute('**/' + datei);
+      await knopf(s, 'Neu laden').click();
+      await da(knopf(s, 'Erste Messung'));
+      await k.close();
+    }
+  });
   await schritt('offline neu laden', async () => {
     await c.setOffline(true);
     await server.schliessen();
@@ -161,6 +175,7 @@ try {
   console.error('Bild:', path.join(tmp, 'fehler.png'));
 } finally {
   await c.close();
+  await browser.close();
   await server.schliessen().catch(() => {});
 }
 process.exit(code);

@@ -323,8 +323,8 @@ class _Zelle extends StatelessWidget {
           child: Druckflaeche(
             farbe: hintergrund,
             radius: form,
-            rahmen: gewaehlt ? 3 : 0,
-            ringInnen: true,
+            // Auch ohne Auswahl: Am Rand sähe der Fokus aus wie „gewählt“.
+            rahmen: 3,
             gewaehlt: gewaehlt,
             semantik: semantik,
             onTap: () => onTap(tag),

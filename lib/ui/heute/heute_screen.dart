@@ -480,7 +480,13 @@ class _Zeitleiste extends ConsumerWidget {
                       : 'Noch nichts gemessen.'),
                 )
               : FocusTraversalGroup(
-                  child: ListView(padding: const EdgeInsets.only(top: 4, bottom: 16), children: zeilen)),
+                  child: ClipRect(
+                    clipper: const FokusRand(),
+                    child: ListView(
+                        clipBehavior: Clip.none,
+                        padding: const EdgeInsets.only(top: 4, bottom: 16),
+                        children: zeilen),
+                  )),
         ),
         if (mitKnopf) HinweisAbstand(child: FocusTraversalGroup(child: _Leiste(z: z))),
       ],
@@ -579,7 +585,7 @@ class _Leiste extends ConsumerWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(titel, maxLines: 2, overflow: TextOverflow.ellipsis, style: ueberschrift(20, breite: 86)),
+            WortText(titel, zeilen: 2, stil: ueberschrift(20, breite: 86)),
             Wrap(children: [
               if (z.modus == HeuteModus.laeuft)
                 _KleinKnopf('Zeit korrigieren', () => zeitKorrigieren(context, ref))
@@ -600,9 +606,9 @@ class _KleinKnopf extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => TextButton(
+  Widget build(BuildContext context) => LinksBuendig(child: TextButton(
         style: TextButton.styleFrom(
-          padding: const EdgeInsets.only(right: 14),
+          padding: const EdgeInsets.only(left: LinksBuendig.rand, right: 8),
           alignment: Alignment.centerLeft,
           textStyle: const TextStyle(
               fontFamily: schriftText,
@@ -612,5 +618,5 @@ class _KleinKnopf extends StatelessWidget {
         ),
         onPressed: onTap,
         child: Text(text),
-      );
+      ));
 }

@@ -98,6 +98,8 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(bisher),
+      // Bei großer Schrift liegen die Zahlen auf dem Zifferblatt übereinander.
+      initialEntryMode: context.grosseSchrift ? TimePickerEntryMode.inputOnly : TimePickerEntryMode.dial,
       helpText: start ? 'Start' : 'Stopp',
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!),
     );

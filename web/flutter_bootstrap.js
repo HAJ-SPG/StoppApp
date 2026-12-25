@@ -1,6 +1,21 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
+// Bricht das Laden ab, bliebe sonst nur das Symbol stehen.
+function gescheitert() {
+  const huelle = document.getElementById('start');
+  if (!huelle || huelle.querySelector('button')) return;
+  const text = document.createElement('p');
+  text.textContent = 'Die StoppApp konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.';
+  const knopf = document.createElement('button');
+  knopf.textContent = 'Neu laden';
+  knopf.onclick = () => location.reload();
+  text.append(knopf);
+  huelle.append(text);
+}
+// Fehler beim Laden eines Scripts steigen nicht auf, deshalb schon beim Einfangen.
+window.addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) gescheitert(); }, true);
+
 (async () => {
   // Erst eine wartende neue Fassung übernehmen (pwa.js), dann starten.
   await window.stoppappBereit;
@@ -16,8 +31,13 @@
     config,
     // Mit eigenem onEntrypointLoaded bekommt die Engine die Konfiguration nur hier.
     onEntrypointLoaded: async (start) => {
-      const app = await start.initializeEngine(config);
-      await app.runApp();
+      try {
+        const app = await start.initializeEngine(config);
+        await app.runApp();
+      } catch (e) {
+        gescheitert();
+        throw e;
+      }
       const huelle = document.getElementById('start');
       if (huelle) huelle.remove();
     },

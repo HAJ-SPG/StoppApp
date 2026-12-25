@@ -45,6 +45,8 @@ class StatistikFilterKopf extends ConsumerWidget {
         end: a.bis.istNach(heute) ? heute.datum : a.bis.datum,
       ),
       locale: const Locale('de', 'AT'),
+      // Die Kopfzeile hat eine feste Höhe und schnitte „Speichern“ ab.
+      builder: (c, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
     );
     if (r == null) return;
     ref.read(statistikProvider.notifier).freiSetzen(Tag.ausDatum(r.start), Tag.ausDatum(r.end));

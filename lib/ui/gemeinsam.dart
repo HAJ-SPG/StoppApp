@@ -89,16 +89,19 @@ void fehlerZeigen(BuildContext context, String meldung) {
   ));
 }
 
+/// Im Dialog geht kein [WortText]: Er misst seinen Inhalt vorab.
+Widget _dialogTitel(BuildContext context, String titel) {
+  final platz = math.min(560.0, MediaQuery.sizeOf(context).width - 80) - 48;
+  return Text(titel, style: ueberschrift(wortGroesse(context, titel, 26, platz, ueberschrift)));
+}
+
 Future<bool> bestaetigen(BuildContext context,
     {required String titel, String? text, required String knopf, bool gefaehrlich = false}) async {
   final f = context.farben;
-  // Im Dialog geht kein [WortText]: Er misst seinen Inhalt vorab.
-  final platz = math.min(560.0, MediaQuery.sizeOf(context).width - 80) - 48;
-  final gross = wortGroesse(context, titel, 26, platz, ueberschrift);
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text(titel, style: ueberschrift(gross)),
+      title: _dialogTitel(context, titel),
       content: text == null ? null : Text(text),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
@@ -119,7 +122,7 @@ Future<String?> textEingeben(BuildContext context,
   return showDialog<String>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text(titel),
+      title: _dialogTitel(context, titel),
       content: TextField(
         controller: ctrl,
         autofocus: true,
@@ -282,12 +285,17 @@ class GefahrZeile extends StatelessWidget {
 /// Text, der nicht mitten im Wort umbricht: Passt das längste Wort nicht in die
 /// Breite, wird die Schrift kleiner.
 class WortText extends StatelessWidget {
-  const WortText(this.text, {super.key, required this.stil});
+  const WortText(this.text, {super.key, required this.stil, this.zeilen});
   final String text;
   final TextStyle stil;
+
+  /// Höchstens so viele Zeilen, danach „…“.
+  final int? zeilen;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) => Text(text,
+            maxLines: zeilen,
+            overflow: zeilen == null ? null : TextOverflow.ellipsis,
             style: stil.copyWith(
                 fontSize: wortGroesse(context, text, stil.fontSize!, c.maxWidth, (g) => stil.copyWith(fontSize: g)))),
       );
@@ -322,6 +330,17 @@ ButtonStyle gefahrKnopf(StoppFarben f) =>
           (s) => BorderSide(color: f.ink, width: s.contains(WidgetState.focused) ? 3.5 : 2)),
     );
 
+/// Rückt einen Textknopf so weit nach links, dass sein Inhalt bündig steht und
+/// der Fokusrahmen trotzdem Abstand hält.
+class LinksBuendig extends StatelessWidget {
+  const LinksBuendig({super.key, required this.child});
+  static const rand = 6.0;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      Transform.translate(offset: const Offset(-rand, 0), child: child);
+}
+
 /// Textknopf zum Anlegen: gelbes Plus und Text.
 class PlusKnopf extends StatelessWidget {
   const PlusKnopf(this.text, {super.key, required this.onPressed});
@@ -332,9 +351,10 @@ class PlusKnopf extends StatelessWidget {
     final f = context.farben;
     return Align(
       alignment: Alignment.centerLeft,
-      child: TextButton.icon(
+      child: LinksBuendig(child: TextButton.icon(
         onPressed: onPressed,
-        style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.only(right: 12))),
+        style: const ButtonStyle(
+            padding: WidgetStatePropertyAll(EdgeInsets.only(left: LinksBuendig.rand, right: 12))),
         icon: Container(
           width: 28,
           height: 28,
@@ -343,7 +363,7 @@ class PlusKnopf extends StatelessWidget {
           child: Icon(Icons.add, size: 18, color: f.aufBand),
         ),
         label: Text(text),
-      ),
+      )),
     );
   }
 }
