@@ -41,8 +41,8 @@ class _MessungSheet extends ConsumerStatefulWidget {
 
 class _MessungSheetState extends ConsumerState<_MessungSheet> {
   int? _ereignisId;
-  late TimeOfDay _start;
-  late TimeOfDay _stopp;
+  late DateTime _start;
+  late DateTime _stopp;
   String? _fehler;
   bool _loeschenBestaetigen = false;
 
@@ -55,18 +55,19 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
     final start = (m?.start ?? widget.von)?.toLocal();
     final stopp = (m?.stopp ?? widget.bis)?.toLocal();
     if (start != null && stopp != null) {
-      _start = TimeOfDay.fromDateTime(start);
-      _stopp = TimeOfDay.fromDateTime(stopp);
+      // Mit Sekunden behalten: Wer nur das Ereignis ändert, ändert keine Zeiten.
+      _start = start;
+      _stopp = stopp;
     } else {
       final jetzt = dienst.jetzt;
-      final ende = widget.tag == dienst.heute ? jetzt : tagesBeginn(widget.tag, dienst.daten.tageswechsel).add(const Duration(hours: 8));
-      _stopp = TimeOfDay.fromDateTime(ende);
-      _start = TimeOfDay.fromDateTime(ende.subtract(const Duration(minutes: 15)));
+      final tw = dienst.daten.tageswechsel;
+      final ende = widget.tag == dienst.heute ? jetzt : tagesBeginn(widget.tag, tw).add(const Duration(hours: 8));
+      _stopp = DateTime(ende.year, ende.month, ende.day, ende.hour, ende.minute);
+      final beginn = tagesBeginn(widget.tag, tw);
+      final frueher = _stopp.subtract(const Duration(minutes: 15));
+      _start = frueher.isBefore(beginn) ? beginn : frueher;
     }
   }
-
-  DateTime _zeit(TimeOfDay t) =>
-      uhrzeitImTag(widget.tag, t.hour, t.minute, ref.read(dienstProvider).daten.tageswechsel);
 
   Future<void> _ereignisWaehlen() async {
     final dienst = ref.read(dienstProvider);
@@ -88,17 +89,21 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
   }
 
   Future<void> _zeitWaehlen(bool start) async {
+    final bisher = start ? _start : _stopp;
     final t = await showTimePicker(
       context: context,
-      initialTime: start ? _start : _stopp,
+      initialTime: TimeOfDay.fromDateTime(bisher),
+      helpText: start ? 'Start' : 'Stopp',
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!),
     );
-    if (t == null) return;
+    if (t == null || !mounted || (t.hour == bisher.hour && t.minute == bisher.minute)) return;
+    final neu = uhrzeitBearbeiten(
+        widget.tag, t.hour, t.minute, ref.read(dienstProvider).daten.tageswechsel, widget.messung == null ? null : bisher);
     setState(() {
       if (start) {
-        _start = t;
+        _start = neu;
       } else {
-        _stopp = t;
+        _stopp = neu;
       }
       _fehler = null;
     });
@@ -115,9 +120,9 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
       final m = widget.messung;
       final Aenderung a;
       if (m == null) {
-        a = dienst.messungNachtragen(tag: widget.tag, ereignisId: id, start: _zeit(_start), stopp: _zeit(_stopp));
+        a = dienst.messungNachtragen(tag: widget.tag, ereignisId: id, start: _start, stopp: _stopp);
       } else {
-        a = dienst.messungBearbeiten(id: m.id, ereignisId: id, start: _zeit(_start), stopp: _zeit(_stopp));
+        a = dienst.messungBearbeiten(id: m.id, ereignisId: id, start: _start, stopp: _stopp);
       }
       Navigator.pop(context);
       _hinweis(m == null ? 'Messung nachgetragen' : 'Messung gespeichert', a);
@@ -153,12 +158,11 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
   Widget build(BuildContext context) {
     final f = context.farben;
     final daten = ref.watch(datenProvider);
-    final tw = daten.tageswechsel;
-    String folgetag(TimeOfDay t) => t.hour * 60 + t.minute < tw ? ' (+1 Tag)' : '';
+    String zeit(DateTime t) => formatUhrzeit(t) + (Tag.ausDatum(t).istNach(widget.tag) ? ' (+1 Tag)' : '');
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: ListView(shrinkWrap: true, children: [
           SheetTitel(widget.messung == null ? 'Messung nachtragen' : 'Messung bearbeiten',
               untertitel: datumLang(widget.tag)),
           ListTile(
@@ -171,32 +175,33 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
           ListTile(
             leading: const Icon(Icons.play_arrow_outlined),
             title: const Text('Start'),
-            trailing: Text('${_start.format24()}${folgetag(_start)}', style: zahl(16)),
+            trailing: Text(zeit(_start), style: zahl(18, gewicht: FontWeight.w600, farbe: f.ink)),
             onTap: () => _zeitWaehlen(true),
           ),
           ListTile(
             leading: const Icon(Icons.stop_outlined),
             title: const Text('Stopp'),
-            trailing: Text('${_stopp.format24()}${folgetag(_stopp)}', style: zahl(16)),
+            trailing: Text(zeit(_stopp), style: zahl(18, gewicht: FontWeight.w600, farbe: f.ink)),
             onTap: () => _zeitWaehlen(false),
           ),
           if (_fehler != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Text(_fehler!, style: TextStyle(color: f.stop, fontWeight: FontWeight.w700)),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_fehler!, style: TextStyle(color: f.stop, fontWeight: FontWeight.w700, fontSize: 16)),
+              ),
             ),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(children: [
+            child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
               if (widget.messung != null)
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: f.stop),
                   onPressed: _loeschen,
                   child: Text(_loeschenBestaetigen ? 'Wirklich löschen?' : 'Löschen'),
                 ),
-              const Spacer(),
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-              const SizedBox(width: 8),
               FilledButton(onPressed: _speichern, child: const Text('Speichern')),
             ]),
           ),
@@ -204,8 +209,4 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
       ),
     );
   }
-}
-
-extension on TimeOfDay {
-  String format24() => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }

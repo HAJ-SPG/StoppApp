@@ -198,10 +198,17 @@ class UhrzeitAuswertung {
   final int? durchschnitt;
 }
 
+/// Nach der Uhr gerechnet, nicht nach verstrichener Zeit: 07:00 bleibt auch
+/// am Tag der Zeitumstellung 07:00.
+int _minutenSeitTageswechsel(Messung m, int tageswechsel) {
+  final l = m.start.toLocal();
+  return Tag.ausDatum(l).tageSeit(m.tag) * 1440 + l.hour * 60 + l.minute - tageswechsel;
+}
+
 UhrzeitAuswertung uhrzeiten(List<Messung> messungen, int tageswechsel) {
   final punkte = [
     for (final m in messungen)
-      UhrzeitPunkt(m.tag, m.start.toLocal().difference(tagesBeginn(m.tag, tageswechsel)).inMinutes),
+      UhrzeitPunkt(m.tag, _minutenSeitTageswechsel(m, tageswechsel)),
   ];
   final avg = punkte.isEmpty
       ? null

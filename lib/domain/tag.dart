@@ -71,4 +71,18 @@ DateTime uhrzeitImTag(Tag t, int stunde, int minute, int tageswechselMinuten) {
   return DateTime(d.jahr, d.monat, d.tagImMonat, stunde, minute);
 }
 
+/// Neue Uhrzeit für einen Zeitpunkt [bisher] einer Messung des Tages [t].
+/// Normalerweise wie [uhrzeitImTag]. Liegt [bisher] außerhalb des Tages (eine
+/// Messung lief über den Tageswechsel, oder er wurde inzwischen geändert),
+/// zählt das nächstgelegene Datum.
+DateTime uhrzeitBearbeiten(Tag t, int stunde, int minute, int tageswechselMinuten, DateTime? bisher) {
+  final normal = uhrzeitImTag(t, stunde, minute, tageswechselMinuten);
+  if (bisher == null) return normal;
+  final b = bisher.toLocal();
+  if (!b.isBefore(tagesBeginn(t, tageswechselMinuten)) && b.isBefore(tagesEnde(t, tageswechselMinuten))) return normal;
+  return [
+    for (var d = -1; d <= 1; d++) DateTime(b.year, b.month, b.day + d, stunde, minute),
+  ].reduce((x, y) => y.difference(b).abs() < x.difference(b).abs() ? y : x);
+}
+
 const wochentagKurz = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];

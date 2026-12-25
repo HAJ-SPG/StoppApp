@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
 import 'tagesprotokoll.dart';
@@ -85,66 +88,74 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
     final daten = ref.watch(datenProvider);
     final heute = ref.watch(heuteTagProvider);
     final f = context.farben;
+    final raster = <Widget>[
+      SeitenTitel('Kalender',
+          rechts: OutlinedButton(
+              onPressed: () => wochenregelSheet(context, ref), child: const Text('Wochenregel'))),
+      const SizedBox(height: 14),
+      BandWahl(
+        werte: const [
+          (_Auswahlmodus.tag, 'Tag'),
+          (_Auswahlmodus.auswaehlen, 'Auswählen'),
+          (_Auswahlmodus.vonBis, 'Von–bis'),
+        ],
+        gewaehlt: _modus,
+        onWahl: _modusSetzen,
+      ),
+      const SizedBox(height: 10),
+      _Monatsraster(
+        monat: _monat,
+        daten: daten,
+        heute: heute,
+        gewaehlt: _modus == _Auswahlmodus.tag ? {_gewaehlt} : _mehrere,
+        onTap: _antippen,
+        onMonat: (d) => setState(() => _monat = DateTime(_monat.year, _monat.month + d)),
+      ),
+      const SizedBox(height: 12),
+      _Legende(daten: daten),
+    ];
+    final unten = _modus == _Auswahlmodus.tag
+        ? Tagesprotokoll(tag: _gewaehlt)
+        : Text(
+            _modus == _Auswahlmodus.auswaehlen
+                ? 'Tippe einzelne Tage an.'
+                : (_vonBisStart == null ? 'Tippe den ersten Tag an.' : 'Tippe den letzten Tag an.'),
+            style: const TextStyle(fontSize: 17),
+          );
     return SafeArea(
+      bottom: false,
       child: Column(
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                Row(children: [
-                  Expanded(child: Text('Kalender', style: ueberschrift(26, gewicht: FontWeight.w800))),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.event_repeat, size: 18),
-                    label: const Text('Wochenregel'),
-                    onPressed: () => wochenregelSheet(context, ref),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                SegmentedButton<_Auswahlmodus>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: _Auswahlmodus.tag, label: Text('Tag')),
-                    ButtonSegment(value: _Auswahlmodus.auswaehlen, label: Text('Auswählen')),
-                    ButtonSegment(value: _Auswahlmodus.vonBis, label: Text('Von–bis')),
-                  ],
-                  selected: {_modus},
-                  onSelectionChanged: (s) => _modusSetzen(s.first),
-                ),
-                const SizedBox(height: 12),
-                _Monatsraster(
-                  monat: _monat,
-                  daten: daten,
-                  heute: heute,
-                  gewaehlt: _modus == _Auswahlmodus.tag ? {_gewaehlt} : _mehrere,
-                  onTap: _antippen,
-                  onMonat: (d) => setState(() => _monat = DateTime(_monat.year, _monat.month + d)),
-                ),
-                const SizedBox(height: 8),
-                _Legende(daten: daten),
-                const SizedBox(height: 16),
-                if (_modus == _Auswahlmodus.tag)
-                  Tagesprotokoll(tag: _gewaehlt)
-                else
-                  Text(
-                    _modus == _Auswahlmodus.auswaehlen
-                        ? 'Tippe einzelne Tage an.'
-                        : (_vonBisStart == null ? 'Tippe den ersten Tag an.' : 'Tippe den letzten Tag an.'),
-                    style: TextStyle(color: f.muted),
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, c) => c.maxWidth >= 760
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(
+                          flex: 6,
+                          child: ListView(padding: const EdgeInsets.fromLTRB(32, 20, 24, 24), children: raster)),
+                      Expanded(
+                          flex: 5,
+                          child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(24, 28, 32, 24),
+                              child: Align(alignment: Alignment.topLeft, child: unten))),
+                    ])
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      children: [...raster, const SizedBox(height: 28), unten],
+                    ),
             ),
           ),
           if (_modus != _Auswahlmodus.tag && _mehrere.isNotEmpty)
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              decoration: BoxDecoration(color: f.surface, border: Border(top: BorderSide(color: f.line))),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              decoration: BoxDecoration(color: f.surface, border: Border(top: BorderSide(color: f.ink, width: 2))),
               child: Row(children: [
                 Expanded(
                   child: Text('${_mehrere.length} ${_mehrere.length == 1 ? 'Tag' : 'Tage'}',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                      style: ueberschrift(24)),
                 ),
                 TextButton(onPressed: () => setState(_mehrere.clear), child: const Text('Leeren')),
+                const SizedBox(width: 8),
                 FilledButton(onPressed: _mehrereZuweisen, child: const Text('Kette …')),
               ]),
             ),
@@ -182,11 +193,16 @@ class _Monatsraster extends StatelessWidget {
       if (m.laeuft) continue;
       summen[m.tag] = (summen[m.tag] ?? Duration.zero) + m.stopp!.difference(m.start);
     }
+    // Das längste Band des sichtbaren Monats füllt eine Zelle.
+    final laengste = [
+      for (final e in summen.entries)
+        if (!e.key.istVor(start) && e.key.istVor(start.plusTage(wochen * 7))) e.value.inSeconds,
+    ].fold(0, math.max);
     return Column(children: [
       Row(children: [
         IconButton(tooltip: 'Voriger Monat', icon: const Icon(Icons.chevron_left), onPressed: () => onMonat(-1)),
         Expanded(
-          child: Text(monatJahr(monat), textAlign: TextAlign.center, style: ueberschrift(18)),
+          child: Text(monatJahr(monat), textAlign: TextAlign.center, style: ueberschrift(24)),
         ),
         IconButton(tooltip: 'Nächster Monat', icon: const Icon(Icons.chevron_right), onPressed: () => onMonat(1)),
       ]),
@@ -194,7 +210,7 @@ class _Monatsraster extends StatelessWidget {
         for (final w in wochentagKurz)
           Expanded(
             child: Center(
-              child: Text(w, style: TextStyle(fontSize: 12, color: f.muted, fontWeight: FontWeight.w700)),
+              child: Text(w, style: zahl(13, farbe: f.muted, gewicht: FontWeight.w600)),
             ),
           ),
       ]),
@@ -209,6 +225,7 @@ class _Monatsraster extends StatelessWidget {
                 daten: daten,
                 heute: heute,
                 summe: summen[start.plusTage(w * 7 + i)],
+                laengste: laengste,
                 gewaehlt: gewaehlt.contains(start.plusTage(w * 7 + i)),
                 onTap: onTap,
               ),
@@ -225,6 +242,7 @@ class _Zelle extends StatelessWidget {
     required this.daten,
     required this.heute,
     required this.summe,
+    required this.laengste,
     required this.gewaehlt,
     required this.onTap,
   });
@@ -233,6 +251,7 @@ class _Zelle extends StatelessWidget {
   final Datenbestand daten;
   final Tag heute;
   final Duration? summe;
+  final int laengste;
   final bool gewaehlt;
   final void Function(Tag) onTap;
 
@@ -243,51 +262,78 @@ class _Zelle extends StatelessWidget {
     final k = info.kette;
     final ausnahme = info.hatAusnahme && k != null;
     final Color hintergrund = k == null ? Colors.transparent : (ausnahme ? f.kette(k.farbe) : f.ketteHell(k.farbe));
-    final Color schrift = ausnahme ? f.onSolid : f.ink;
+    final Color schrift = ausnahme ? f.aufKette : f.ink;
     final istHeute = tag == heute;
     final vergangen = tag.istVor(heute) || istHeute;
+    final s = vergangen && summe != null && summe! > Duration.zero ? summe : null;
+    final form = gehaeuse(14);
+    final semantik = [
+      datumLang(tag),
+      if (istHeute) 'heute',
+      k?.name ?? 'keine Kette',
+      if (info.hatAusnahme) 'Tagesausnahme',
+      if (s != null) '${formatDauer(s)} gemessen',
+    ].join(', ');
     return Opacity(
-      opacity: imMonat ? 1 : 0.35,
+      opacity: imMonat ? 1 : 0.45,
       child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: hintergrund,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+        padding: const EdgeInsets.all(1.5),
+        child: Container(
+          height: 58,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: form,
+            border: gewaehlt
+                ? Border.all(color: f.ink, width: 3)
+                : (istHeute ? Border.all(color: f.stop, width: 2.5) : (k == null ? Border.all(color: f.line) : null)),
+          ),
+          child: Druckflaeche(
+            farbe: hintergrund,
+            radius: form,
+            gewaehlt: gewaehlt,
+            semantik: semantik,
             onTap: () => onTap(tag),
-            child: Container(
-              height: 54,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: gewaehlt
-                    ? Border.all(color: f.ink, width: 2.5)
-                    : (istHeute ? Border.all(color: f.go, width: 2) : null),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: Stack(children: [
+              // Das Band am unteren Rand zeigt die gemessene Summe als Länge.
+              if (s != null && laengste > 0)
+                Align(
+                  alignment: Alignment.bottomLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: (s.inSeconds / laengste).clamp(0.12, 1),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                          color: f.band, border: Border(top: BorderSide(color: f.aufBand, width: 1.5))),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 5, 6, 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Text('${tag.tagImMonat}',
-                        style: TextStyle(
-                            fontWeight: istHeute ? FontWeight.w700 : FontWeight.w400, color: schrift, fontSize: 13)),
-                    const Spacer(),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('${tag.tagImMonat}',
+                            style: ueberschrift(17,
+                                gewicht: istHeute ? FontWeight.w800 : FontWeight.w600, breite: 90, farbe: schrift)),
+                      ),
+                    ),
                     if (ausnahme)
                       Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(color: f.onSolid, shape: BoxShape.circle)),
+                          width: 7, height: 7, decoration: BoxDecoration(color: f.aufKette, shape: BoxShape.circle)),
                   ]),
-                  const Spacer(),
-                  if (vergangen && summe != null && summe! > Duration.zero)
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(_kurzDauer(summe!), style: zahl(10, farbe: schrift)),
+                  if (s != null)
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(_kurzDauer(s), style: zahl(12, farbe: schrift)),
+                      ),
                     ),
-                ],
+                ]),
               ),
-            ),
+            ]),
           ),
         ),
       ),
@@ -311,25 +357,25 @@ class _Legende extends StatelessWidget {
     Widget eintrag(Widget symbol, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
           symbol,
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 12, color: f.muted)),
+          Text(text, style: TextStyle(fontSize: 14, color: f.muted)),
         ]);
     Widget feld(Color c, {bool punkt = false, Color? rand}) => Container(
           width: 16,
           height: 16,
           decoration: BoxDecoration(
             color: c,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: gehaeuse(6),
             border: rand == null ? null : Border.all(color: rand, width: 2),
           ),
           alignment: Alignment.center,
           child: punkt
-              ? Container(width: 5, height: 5, decoration: BoxDecoration(color: f.onSolid, shape: BoxShape.circle))
+              ? Container(width: 5, height: 5, decoration: BoxDecoration(color: f.aufKette, shape: BoxShape.circle))
               : null,
         );
     return Wrap(spacing: 14, runSpacing: 6, children: [
       eintrag(feld(f.ketteHell(0)), 'Wochenregel'),
       eintrag(feld(f.kette(0), punkt: true), 'Tagesausnahme'),
-      eintrag(feld(Colors.transparent, rand: f.go), 'Heute'),
+      eintrag(feld(Colors.transparent, rand: f.stop), 'Heute'),
       for (final k in daten.kettenSortiert) eintrag(KettenPunkt(k.farbe), k.name),
     ]);
   }
@@ -345,12 +391,14 @@ Future<void> wochenregelSheet(BuildContext context, WidgetRef ref) async {
     isScrollControlled: true,
     builder: (c) => StatefulBuilder(
       builder: (c, setState) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: ListView(shrinkWrap: true, children: [
           const SheetTitel('Wochenregel', untertitel: 'Tagesausnahmen bleiben bestehen.'),
           for (var w = 1; w <= 7; w++)
             ListTile(
               title: Text(const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][w - 1]),
-              trailing: DropdownButton<int?>(
+              trailing: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(c).width.clamp(0, 560) * 0.5),
+                child: DropdownButton<int?>(
                 value: regel[w],
                 underline: const SizedBox(),
                 items: [
@@ -360,12 +408,13 @@ Future<void> wochenregelSheet(BuildContext context, WidgetRef ref) async {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         KettenPunkt(k.farbe),
                         const SizedBox(width: 8),
-                        Text(k.name),
+                        Flexible(child: Text(k.name, overflow: TextOverflow.ellipsis)),
                       ]),
                     ),
                   const DropdownMenuItem(value: null, child: Text('Keine Kette')),
                 ],
                 onChanged: (v) => setState(() => regel[w] = v),
+                ),
               ),
             ),
           Padding(

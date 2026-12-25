@@ -8,6 +8,7 @@ import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
 import 'app.dart';
+import 'band.dart';
 import 'theme.dart';
 
 enum _Phase { laedt, laeuft, belegt, uebernimmt, fehler }
@@ -185,14 +186,15 @@ class _Meldung extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(titel, textAlign: TextAlign.center, style: ueberschrift(28, gewicht: FontWeight.w800)),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const StoppZeichen(groesse: 72),
+                  const SizedBox(height: 24),
+                  Text(titel, style: ueberschrift(40, breite: 78)),
                   const SizedBox(height: 12),
-                  Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4)),
+                  Text(text, style: const TextStyle(fontSize: 16, height: 1.4)),
                   const SizedBox(height: 24),
                   FilledButton(
                     autofocus: true,
-                    style: FilledButton.styleFrom(minimumSize: const Size(200, 52)),
                     onPressed: onTap,
                     child: Text(knopf),
                   ),

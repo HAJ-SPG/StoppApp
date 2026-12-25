@@ -83,10 +83,18 @@ Future<void> naechstesWaehlen(BuildContext context, WidgetRef ref, HeuteZustand 
               const SheetTitel('Nächstes wählen', untertitel: 'Der große Button macht dann diesen Schritt.'),
               for (final s in z.waehlbareSchritte)
                 ListTile(
-                  leading: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: s.position == z.naechster ? f.goSoft : f.paper,
-                    child: Text('${s.position + 1}', style: zahl(12, farbe: f.ink)),
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: s.position == z.naechster ? f.band : null,
+                      borderRadius: gehaeuse(18),
+                      border: Border.all(color: f.ink, width: 2),
+                    ),
+                    child: Text('${s.position + 1}',
+                        textScaler: TextScaler.noScaling,
+                        style: zahl(14, gewicht: FontWeight.w600, farbe: s.position == z.naechster ? f.aufBand : f.ink)),
                   ),
                   title: Text(
                     d.ereignisName(s.ereignisId),
@@ -95,7 +103,7 @@ Future<void> naechstesWaehlen(BuildContext context, WidgetRef ref, HeuteZustand 
                         : const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: s.status == SchrittStatus.uebersprungen ? const Text('übersprungen') : null,
-                  trailing: s.position == z.naechster ? Icon(Icons.check, color: f.go) : null,
+                  trailing: s.position == z.naechster ? Icon(Icons.check, color: f.ink, semanticLabel: 'ausgewählt') : null,
                   onTap: () => Navigator.pop(c, s.position),
                 ),
               const SizedBox(height: 8),
@@ -115,6 +123,7 @@ Future<void> zeitKorrigieren(BuildContext context, WidgetRef ref) async {
   final dienst = ref.read(dienstProvider);
   await showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     builder: (c) {
       final f = c.farben;
       Widget reihe(String titel, bool Function(Duration) moeglich, void Function(Duration) los) => Padding(
@@ -124,22 +133,21 @@ Future<void> zeitKorrigieren(BuildContext context, WidgetRef ref) async {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final m in _korrekturMinuten)
-                  ActionChip(
-                    label: Text('$m Min', style: zahl(14)),
+                  OutlinedButton(
                     onPressed: moeglich(Duration(minutes: m))
                         ? () {
                             Navigator.pop(c);
                             los(Duration(minutes: m));
                           }
                         : null,
+                    child: Text('$m Min', style: zahl(15, gewicht: FontWeight.w600)),
                   ),
               ]),
             ]),
           );
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             const SheetTitel('Zeit korrigieren'),
             reihe('Gestoppt vor', dienst.kannGestopptVor, (d) {

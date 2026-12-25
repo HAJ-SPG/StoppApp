@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../aussen/aussen.dart';
 import '../state/providers.dart';
+import 'band.dart';
 import 'heute/heute_aktionen.dart';
 import 'heute/heute_screen.dart';
 import 'kalender/kalender_screen.dart';
@@ -123,31 +124,32 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
 
   @override
   Widget build(BuildContext context) {
+    final seitlich = MediaQuery.sizeOf(context).width >= breitAb;
+    final navigation = SkalenNavigation(
+      ziele: const ['Heute', 'Kalender', 'Statistik', 'Ketten'],
+      gewaehlt: _tab,
+      seitlich: seitlich,
+      onWahl: (i) => setState(() => _tab = i),
+    );
+    final inhalt = MediaQuery.removePadding(
+      context: context,
+      removeLeft: seitlich,
+      removeBottom: !seitlich,
+      child: IndexedStack(
+        index: _tab,
+        children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
+      ),
+    );
     return Scaffold(
       body: Column(children: [
         const Hinweisleiste(),
         Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: IndexedStack(
-                index: _tab,
-                children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
-              ),
-            ),
-          ),
+          child: seitlich
+              ? Row(children: [navigation, Expanded(child: inhalt)])
+              : inhalt,
         ),
       ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.radio_button_checked), label: 'Heute'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Kalender'),
-          NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Statistik'),
-          NavigationDestination(icon: Icon(Icons.link), label: 'Ketten'),
-        ],
-      ),
+      bottomNavigationBar: seitlich ? null : navigation,
     );
   }
 }
