@@ -81,6 +81,15 @@ Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Gehe
 - [ ] 2e9 niedrig: Start und Stopp werden Screenreadern nicht angesagt.
 - [ ] 2e10 niedrig: Ungenaue Namen für Screenreader (zweimal „Zurück“, „Schritt entfernen“, Kettenfilter, Ketten-Chip, Überschrift der Kette).
 
+### Runde 2, Oberfläche und README (2d)
+- [ ] 2d1 hoch: Kettenwechsel am selben Tag: nie gemessene Schritte gelten als erledigt (`tageslauf_logik.dart`, `_tageslaufErneuern`).
+- [ ] 2d2 mittel: Hinweis mit „Rückgängig“ steht im Browser 20 s statt 5 s.
+- [ ] 2d3 mittel: Hinweis verdeckt Aktionsleiste (Kalender) und Startknopf (Zeitleiste); Tipps auf den Hinweistext lösen den verdeckten Knopf aus.
+- [ ] 2d4 mittel: Datumsachse im Statistik-Detail bei „Woche“ unlesbar.
+- [ ] 2d5 niedrig: Minutenachsen mit doppelten Zahlen bei kurzen Ereignissen, Klassen der Verteilung anders gerundet als der Tooltip.
+- [ ] 2d6 niedrig: README nennt „Einschieben“, bevor es das gibt.
+- [ ] 2d7 niedrig: Doppelklick auf „Löschen“ überspringt am Rechner die Rückfrage (`messung_sheet.dart`).
+
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
 - [x] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.
