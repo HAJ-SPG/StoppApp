@@ -131,6 +131,21 @@ class DriftSpeicher implements d.Speicher {
           await (db.delete(db.ereignisse)..where((e) => e.id.isIn(ereignisWeg))).go();
         }
 
+        // Umbenannte bekommen kurz einen freien Namen, damit zwei Einträge ihre
+        // eindeutigen Namen auch in einem Schritt tauschen können.
+        for (final e in ereignisNeu) {
+          final a = alt.ereignisse[e.id];
+          if (a == null || a.name == e.name) continue;
+          await (db.update(db.ereignisse)..where((x) => x.id.equals(e.id)))
+              .write(EreignisseCompanion(name: Value('\u0001${e.id}')));
+        }
+        for (final k in ketteNeu) {
+          final a = alt.ketten[k.id];
+          if (a == null || a.name == k.name) continue;
+          await (db.update(db.ketten)..where((x) => x.id.equals(k.id)))
+              .write(KettenCompanion(name: Value('\u0001${k.id}')));
+        }
+
         // 2. Schreiben
         for (final e in ereignisNeu) {
           await db.into(db.ereignisse).insertOnConflictUpdate(

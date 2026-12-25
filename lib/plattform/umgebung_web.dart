@@ -1,0 +1,217 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:drift/wasm.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+import '../data/datenbank.dart';
+import 'umgebung.dart';
+
+WebUmgebung? webUmgebungAnlegen() => _Browser();
+
+/// Gegenstück zu `web/pwa.js`: Service Worker und Installationsangebot
+/// müssen schon bereitstehen, bevor Flutter geladen ist.
+extension type _Pwa(JSObject _) implements JSObject {
+  external bool get installBereit;
+  external bool get neueVersion;
+  external set beiAenderung(JSFunction f);
+  external JSPromise<JSAny?> installieren();
+  external void neueVersionLaden();
+}
+
+_Pwa? get _pwa => globalContext.getProperty<JSObject?>('stoppappPwa'.toJS) as _Pwa?;
+
+class _Browser implements WebUmgebung {
+  _Browser() {
+    _pwa?.beiAenderung = _aktualisieren.toJS;
+    web.window.matchMedia('(display-mode: standalone)').addEventListener('change', ((JSAny _) => _aktualisieren()).toJS);
+    web.window.addEventListener('resize', ((JSAny _) => _raenderLesen()).toJS);
+    // Flutter setzt beim Start ein eigenes viewport-Meta-Tag ohne viewport-fit.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _viewportErgaenzen());
+    _aktualisieren();
+  }
+
+  @override
+  final installWeg = ValueNotifier(InstallWeg.rechner);
+  @override
+  final neueVersion = ValueNotifier(false);
+  @override
+  final sichereRaender = ValueNotifier(EdgeInsets.zero);
+  @override
+  final TabSperre sperre = _WebSperre();
+
+  void _aktualisieren() {
+    installWeg.value = _wegErmitteln();
+    neueVersion.value = _pwa?.neueVersion ?? false;
+  }
+
+  static InstallWeg _wegErmitteln() {
+    final nav = web.window.navigator;
+    final eigenstaendig = web.window.matchMedia('(display-mode: standalone)').matches ||
+        (nav as JSObject).getProperty<JSAny?>('standalone'.toJS).dartify() == true;
+    if (eigenstaendig) return InstallWeg.installiert;
+    if (_pwa?.installBereit ?? false) return InstallWeg.knopf;
+    final ua = nav.userAgent;
+    final mac = ua.contains('Macintosh');
+    // iPads geben sich als Mac aus, haben aber einen Touchscreen.
+    if (ua.contains('iPhone') || ua.contains('iPad') || (mac && nav.maxTouchPoints > 1)) return InstallWeg.iphone;
+    if (ua.contains('Android')) return InstallWeg.androidMenue;
+    if (mac && ua.contains('Safari') && !ua.contains('Chrome')) return InstallWeg.macSafari;
+    return InstallWeg.rechner;
+  }
+
+  void _viewportErgaenzen() {
+    final meta = web.document.querySelector('meta[name="viewport"]');
+    final inhalt = meta?.getAttribute('content');
+    if (meta != null && inhalt != null && !inhalt.contains('viewport-fit')) {
+      meta.setAttribute('content', '$inhalt, viewport-fit=cover');
+    }
+    _raenderLesen();
+  }
+
+  void _raenderLesen() {
+    final probe = web.document.createElement('div') as web.HTMLElement;
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;'
+        'padding:env(safe-area-inset-top) env(safe-area-inset-right) '
+        'env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    web.document.body!.append(probe);
+    final s = web.window.getComputedStyle(probe);
+    double px(String name) => double.tryParse(s.getPropertyValue(name).replaceAll('px', '')) ?? 0;
+    sichereRaender.value =
+        EdgeInsets.fromLTRB(px('padding-left'), px('padding-top'), px('padding-right'), px('padding-bottom'));
+    probe.remove();
+  }
+
+  @override
+  Future<GeoeffneteDatenbank> datenbankOeffnen() async {
+    final ergebnis = await WasmDatabase.open(
+      databaseName: 'stoppapp',
+      sqlite3Uri: Uri.parse('sqlite3.wasm'),
+      driftWorkerUri: Uri.parse('drift_worker.js'),
+    );
+    return GeoeffneteDatenbank(
+      StoppDatenbank(ergebnis.resolvedExecutor),
+      dauerhaft: ergebnis.chosenImplementation != WasmStorageImplementation.inMemory,
+    );
+  }
+
+  @override
+  Future<void> installieren() async {
+    await _pwa?.installieren().toDart;
+    _aktualisieren();
+  }
+
+  @override
+  void neueVersionLaden() => _pwa?.neueVersionLaden();
+
+  @override
+  Future<void> dauerhaftAnfragen() async {
+    try {
+      final speicher = (web.window.navigator as JSObject).getProperty<web.StorageManager?>('storage'.toJS);
+      if (speicher == null || (await speicher.persisted().toDart).toDart) return;
+      await speicher.persist().toDart;
+    } catch (_) {
+      // Kein Anspruch darauf: Der Browser entscheidet selbst.
+    }
+  }
+}
+
+/// Sperre über die Web Locks API. Der Browser gibt sie von selbst frei, wenn
+/// der Tab geschlossen wird oder abstürzt.
+class _WebSperre implements TabSperre {
+  _WebSperre() {
+    _kanal?.onmessage = ((web.MessageEvent e) => _nachricht(e)).toJS;
+  }
+
+  static const _name = 'stoppapp-tab';
+  final web.BroadcastChannel? _kanal =
+      globalContext.has('BroadcastChannel') ? web.BroadcastChannel('stoppapp-tab') : null;
+
+  web.LockManager? get _locks => (web.window.navigator as JSObject).getProperty<web.LockManager?>('locks'.toJS);
+
+  Completer<void>? _gehalten;
+  Completer<void>? _abgegeben;
+  web.AbortController? _wartend;
+  Future<void> Function() _beiAnfrage = () async {};
+  void Function() _beiVerlust = () {};
+
+  @override
+  set beiAnfrage(Future<void> Function() f) => _beiAnfrage = f;
+  @override
+  set beiVerlust(void Function() f) => _beiVerlust = f;
+
+  Future<void> _nachricht(web.MessageEvent e) async {
+    switch (e.data.dartify()) {
+      case 'uebernehmen' when _gehalten != null:
+        await _beiAnfrage();
+        freigeben();
+        _kanal?.postMessage('frei'.toJS);
+      case 'frei':
+        final a = _abgegeben;
+        if (a != null && !a.isCompleted) a.complete();
+    }
+  }
+
+  /// Fordert die Sperre an. Liefert `true`, sobald sie gehalten wird.
+  Future<bool> _anfordern(web.LockOptions optionen) {
+    final locks = _locks;
+    // Sehr alte Browser und unsichere Verbindungen kennen keine Sperren.
+    if (locks == null) return Future.value(true);
+    final erhalten = Completer<bool>();
+    final halten = Completer<void>();
+    JSPromise<JSAny?> gewaehrt(web.Lock? lock) {
+      if (lock == null) {
+        erhalten.complete(false);
+        return Future<JSAny?>.value().toJS;
+      }
+      _gehalten = halten;
+      erhalten.complete(true);
+      return halten.future.then<JSAny?>((_) => null).toJS;
+    }
+
+    locks.request(_name, optionen, gewaehrt.toJS).toDart.then((_) {}, onError: (Object _) {
+      if (!erhalten.isCompleted) {
+        erhalten.complete(false);
+      } else if (identical(_gehalten, halten)) {
+        // Ein anderer Tab hat die Sperre an sich gezogen.
+        _gehalten = null;
+        _beiVerlust();
+      }
+    });
+    return erhalten.future;
+  }
+
+  @override
+  Future<bool> versuchen() => _anfordern(web.LockOptions(ifAvailable: true));
+
+  @override
+  Future<void> warten() async {
+    _wartend?.abort();
+    final abbruch = _wartend = web.AbortController();
+    final ok = await _anfordern(web.LockOptions(signal: abbruch.signal));
+    if (!ok) await Completer<void>().future; // abgebrochen: nie fertig
+    if (identical(_wartend, abbruch)) _wartend = null;
+  }
+
+  @override
+  Future<void> uebernehmen() async {
+    _wartend?.abort();
+    _wartend = null;
+    final abgegeben = _abgegeben = Completer<void>();
+    _kanal?.postMessage('uebernehmen'.toJS);
+    // Ein eingefrorener Tab antwortet nicht, dann wird ohne ihn übernommen.
+    await abgegeben.future.timeout(const Duration(seconds: 3), onTimeout: () {});
+    _abgegeben = null;
+    await _anfordern(web.LockOptions(steal: true));
+  }
+
+  @override
+  void freigeben() {
+    final g = _gehalten;
+    _gehalten = null;
+    if (g != null && !g.isCompleted) g.complete();
+  }
+}

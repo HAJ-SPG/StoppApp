@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <title>StoppApp</title>
+  <meta name="description" content="Ein-Knopf-Stoppuhr für Ereignisketten: Ein Klick startet, der nächste stoppt.">
+  <meta name="theme-color" content="#EEF2EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1714" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="StoppApp">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html { background: #EEF2EF; }
+    #start { position: fixed; inset: 0; display: grid; place-items: center; }
+    #start img { width: 96px; height: 96px; border-radius: 22px; }
+    #start p { position: absolute; top: 62%; left: 0; right: 0; text-align: center;
+      padding: 0 24px; font: 16px system-ui, sans-serif; color: #14201B; }
+    @media (prefers-color-scheme: dark) {
+      html { background: #0F1714; }
+      #start p { color: #E6EEEA; }
+    }
+  </style>
+  <script src="pwa.js"></script>
+</head>
+<body>
+  <div id="start">
+    <img src="icons/icon-192.png" alt="StoppApp wird geladen">
+    <noscript><p>Die StoppApp braucht JavaScript.</p></noscript>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

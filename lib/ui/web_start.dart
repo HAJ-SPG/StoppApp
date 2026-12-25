@@ -1,0 +1,205 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/drift_speicher.dart';
+import '../domain/domain.dart';
+import '../plattform/umgebung.dart';
+import '../state/providers.dart';
+import 'app.dart';
+import 'theme.dart';
+
+enum _Phase { laedt, laeuft, belegt, uebernimmt, fehler }
+
+/// Start im Browser: Nur der Tab mit der Sperre öffnet die Datenbank. Jeder
+/// weitere zeigt einen Hinweis und kann übernehmen (ADR 0003).
+class WebStart extends StatefulWidget {
+  const WebStart({super.key, required this.umgebung, this.uhr = const SystemUhr()});
+  final WebUmgebung umgebung;
+  final Uhr uhr;
+
+  @override
+  State<WebStart> createState() => _WebStartState();
+}
+
+class _WebStartState extends State<WebStart> {
+  _Phase _phase = _Phase.laedt;
+  StoppDienst? _dienst;
+  GeoeffneteDatenbank? _db;
+
+  /// Zählt jede Übergabe der Sperre; ein überholtes Öffnen bricht damit ab.
+  int _runde = 0;
+
+  TabSperre get _sperre => widget.umgebung.sperre;
+
+  @override
+  void initState() {
+    super.initState();
+    _sperre
+      ..beiAnfrage = _abgeben
+      ..beiVerlust = _verloren;
+    _starten();
+  }
+
+  Future<void> _starten() async {
+    if (await _sperre.versuchen()) {
+      await _oeffnen();
+    } else {
+      _belegt();
+    }
+  }
+
+  void _setzen(_Phase p) {
+    if (mounted) setState(() => _phase = p);
+  }
+
+  void _belegt() {
+    _setzen(_Phase.belegt);
+    unawaited(_sperre.warten().then((_) => _oeffnen()));
+  }
+
+  Future<void> _oeffnen() async {
+    final runde = ++_runde;
+    _setzen(_Phase.laedt);
+    GeoeffneteDatenbank? db;
+    try {
+      db = await widget.umgebung.datenbankOeffnen();
+      final speicher = DriftSpeicher(db.db);
+      final daten = await speicher.laden();
+      if (runde != _runde) {
+        await db.db.close();
+        return;
+      }
+      final dienst = StoppDienst(daten: daten, uhr: widget.uhr, speicher: speicher);
+      dienst.tagesSicherstellen();
+      _db = db;
+      _dienst = dienst;
+      _speicherSichern(dienst);
+      _setzen(_Phase.laeuft);
+    } catch (e) {
+      debugPrint('Datenbank: $e');
+      try {
+        await db?.db.close();
+      } catch (_) {}
+      if (runde == _runde) _setzen(_Phase.fehler);
+    }
+  }
+
+  /// Fragt nach der ersten Änderung um dauerhaften Speicher. Firefox zeigt
+  /// dafür eine Rückfrage, die beim bloßen Öffnen unverständlich wäre.
+  void _speicherSichern(StoppDienst dienst) {
+    late void Function() einmal;
+    einmal = () {
+      dienst.nichtMehrBeobachten(einmal);
+      unawaited(widget.umgebung.dauerhaftAnfragen());
+    };
+    dienst.beobachten(einmal);
+  }
+
+  /// Ein anderer Tab möchte weitermachen: fertig schreiben, dann loslassen.
+  Future<void> _abgeben() async {
+    _runde++;
+    final dienst = _dienst;
+    final db = _db;
+    _dienst = null;
+    _db = null;
+    _setzen(_Phase.belegt);
+    await dienst?.gespeichert;
+    dienst?.schliessen();
+    await db?.db.close();
+    // Erst nach der Freigabe wieder anstellen.
+    Timer.run(_belegt);
+  }
+
+  void _verloren() {
+    _runde++;
+    _dienst?.schliessen();
+    final db = _db;
+    _dienst = null;
+    _db = null;
+    unawaited(db?.db.close());
+    _belegt();
+  }
+
+  Future<void> _uebernehmen() async {
+    _setzen(_Phase.uebernimmt);
+    await _sperre.uebernehmen();
+    await _oeffnen();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dienst = _dienst;
+    if (_phase == _Phase.laeuft && dienst != null) {
+      return ProviderScope(
+        key: ObjectKey(dienst),
+        overrides: [
+          dienstProvider.overrideWithValue(dienst),
+          webUmgebungProvider.overrideWithValue(widget.umgebung),
+          datenDauerhaftProvider.overrideWithValue(_db!.dauerhaft),
+        ],
+        child: const StoppApp(),
+      );
+    }
+    return MaterialApp(
+      title: 'StoppApp',
+      debugShowCheckedModeBanner: false,
+      theme: stoppTheme(Brightness.light),
+      darkTheme: stoppTheme(Brightness.dark),
+      home: Builder(builder: _huelle),
+    );
+  }
+
+  Widget _huelle(BuildContext context) => switch (_phase) {
+        _Phase.belegt => _Meldung(
+            titel: 'Schon woanders offen',
+            text: 'Die StoppApp läuft in einem anderen Tab oder Fenster. '
+                'Damit keine Messung verloren geht, arbeitet immer nur eines davon.',
+            knopf: 'Hier weitermachen',
+            onTap: _uebernehmen,
+          ),
+        _Phase.fehler => _Meldung(
+            titel: 'Daten nicht erreichbar',
+            text: 'Der Browser konnte die gespeicherten Daten nicht öffnen. '
+                'Es wurde nichts gelöscht.',
+            knopf: 'Erneut versuchen',
+            onTap: _oeffnen,
+          ),
+        _ => Scaffold(body: Center(child: Semantics(label: 'Wird geladen', child: const CircularProgressIndicator()))),
+      };
+}
+
+class _Meldung extends StatelessWidget {
+  const _Meldung({required this.titel, required this.text, required this.knopf, required this.onTap});
+  final String titel;
+  final String text;
+  final String knopf;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(titel, textAlign: TextAlign.center, style: ueberschrift(28, gewicht: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4)),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    autofocus: true,
+                    style: FilledButton.styleFrom(minimumSize: const Size(200, 52)),
+                    onPressed: onTap,
+                    child: Text(knopf),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}

@@ -1,9 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/domain.dart';
+import '../plattform/umgebung.dart';
 
 /// Wird in `main.dart` mit der geladenen Fachlogik überschrieben.
 final dienstProvider = Provider<StoppDienst>((ref) => throw UnimplementedError('dienstProvider überschreiben'));
+
+/// Nur im Browser gesetzt, sonst `null`.
+final webUmgebungProvider = Provider<WebUmgebung?>((ref) => null);
+
+/// `false`, wenn der Browser die Daten nicht dauerhaft speichern kann.
+final datenDauerhaftProvider = Provider<bool>((ref) => true);
+
+/// Der aktuelle Stand konnte nicht gespeichert werden.
+class SpeicherFehlerNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final dienst = ref.watch(dienstProvider);
+    void geaendert() => state = dienst.speicherFehler != null;
+    dienst.beobachten(geaendert);
+    ref.onDispose(() => dienst.nichtMehrBeobachten(geaendert));
+    return dienst.speicherFehler != null;
+  }
+}
+
+final speicherFehlerProvider = NotifierProvider<SpeicherFehlerNotifier, bool>(SpeicherFehlerNotifier.new);
 
 /// Der aktuelle Datenbestand; aktualisiert sich bei jeder „Zustand geändert“-Meldung.
 class DatenNotifier extends Notifier<Datenbestand> {

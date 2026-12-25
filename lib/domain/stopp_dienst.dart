@@ -37,7 +37,9 @@ enum EntfernenErgebnis { archiviert, geloescht }
 /// Aktionen aus, speichert und meldet nach jeder Änderung „Zustand geändert“.
 class StoppDienst {
   // ignore: prefer_initializing_formals
-  StoppDienst({required Datenbestand daten, required this.uhr, this.speicher}) : _daten = daten;
+  StoppDienst({required Datenbestand daten, required this.uhr, this.speicher})
+      : _daten = daten,
+        _geschrieben = daten;
 
   final Uhr uhr;
   final Speicher? speicher;
@@ -49,6 +51,15 @@ class StoppDienst {
   Datenbestand? _vorher;
   int? _rueckgaengigVersion;
   Future<void> _schreiben = Future.value();
+
+  /// Der Stand, der sicher im Speicher liegt. Nach einem Schreibfehler rechnet
+  /// der nächste Versuch die Unterschiede von hier aus, damit nichts fehlt.
+  Datenbestand _geschrieben;
+  Object? _speicherFehler;
+  bool _geschlossen = false;
+
+  /// Der letzte Schreibfehler, solange der aktuelle Stand nicht gespeichert ist.
+  Object? get speicherFehler => _speicherFehler;
 
   /// Wartet, bis alle Änderungen geschrieben sind.
   Future<void> get gespeichert => _schreiben;
@@ -66,23 +77,51 @@ class StoppDienst {
 
   void _setzen(Datenbestand neu, {bool rueckgaengig = true}) {
     final alt = _daten;
-    if (identical(alt, neu)) return;
+    if (_geschlossen || identical(alt, neu)) return;
     _daten = neu;
     if (rueckgaengig) {
       _version++;
       _vorher = alt;
       _rueckgaengigVersion = _version;
     }
-    final s = speicher;
-    if (s != null) {
-      _schreiben = _schreiben.then((_) => s.speichern(alt, neu)).catchError((Object e, StackTrace st) {
-        Zone.current.handleUncaughtError(e, st);
-      });
-    }
+    _schreibenPlanen(neu);
+    _melden();
+  }
+
+  void _melden() {
     for (final f in List.of(_beobachter)) {
       f();
     }
   }
+
+  void _schreibenPlanen(Datenbestand ziel) {
+    final s = speicher;
+    if (s == null) return;
+    _schreiben = _schreiben.then((_) async {
+      if (_geschlossen || identical(_geschrieben, ziel)) return;
+      try {
+        await s.speichern(_geschrieben, ziel);
+        _geschrieben = ziel;
+        if (_speicherFehler != null) {
+          _speicherFehler = null;
+          _melden();
+        }
+      } catch (e) {
+        if (_geschlossen) return;
+        _speicherFehler = e;
+        _melden();
+      }
+    });
+  }
+
+  /// Versucht nach einem Schreibfehler noch einmal, den aktuellen Stand zu speichern.
+  Future<void> erneutSpeichern() {
+    _schreibenPlanen(_daten);
+    return _schreiben;
+  }
+
+  /// Ab jetzt wird nichts mehr geschrieben (ein anderer Tab hat übernommen).
+  void schliessen() => _geschlossen = true;
 
   Aenderung _aendern(Datenbestand Function(Datenbestand d) f) {
     tagesSicherstellen();

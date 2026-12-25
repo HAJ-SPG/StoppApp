@@ -11,15 +11,25 @@ import 'aussen/aussen.dart';
 import 'data/datenbank.dart';
 import 'data/drift_speicher.dart';
 import 'domain/domain.dart';
+import 'plattform/umgebung.dart';
 import 'state/providers.dart';
 import 'ui/app.dart';
+import 'ui/web_start.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   Intl.defaultLocale = 'de_AT';
   await initializeDateFormatting('de_AT');
 
+  final web = webUmgebungAnlegen();
+  if (web != null) {
+    // Ohne eigenen Semantik-Baum wäre die Seite für Screenreader leer.
+    SemanticsBinding.instance.ensureSemantics();
+    runApp(WebStart(umgebung: web));
+    return;
+  }
+
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final db = StoppDatenbank(driftDatabase(name: 'stoppapp'));
   final speicher = DriftSpeicher(db);
   final dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);

@@ -1,9 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:home_widget/home_widget.dart';
 
 import '../aussen/aussen.dart';
 import '../state/providers.dart';
@@ -12,6 +12,7 @@ import 'heute/heute_screen.dart';
 import 'kalender/kalender_screen.dart';
 import 'ketten/ketten_screen.dart';
 import 'statistik/statistik_screen.dart';
+import 'hinweise.dart';
 import 'theme.dart';
 
 class StoppApp extends StatelessWidget {
@@ -31,8 +32,38 @@ class StoppApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        builder: (context, child) => _SichereRaender(child: child!),
         home: const Hauptnavigation(),
       );
+}
+
+/// Reicht im Browser die Ränder für Kerbe und Home-Anzeige an [SafeArea] weiter.
+class _SichereRaender extends ConsumerWidget {
+  const _SichereRaender({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final web = ref.watch(webUmgebungProvider);
+    if (web == null) return child;
+    return ValueListenableBuilder(
+      valueListenable: web.sichereRaender,
+      child: child,
+      builder: (context, r, child) {
+        final mq = MediaQuery.of(context);
+        EdgeInsets max(EdgeInsets a) => EdgeInsets.fromLTRB(math.max(a.left, r.left), math.max(a.top, r.top),
+            math.max(a.right, r.right), math.max(a.bottom, r.bottom));
+        return MediaQuery(
+          data: mq.copyWith(
+            viewPadding: max(mq.viewPadding),
+            // Bei offener Tastatur liegt die Home-Anzeige darunter.
+            padding: max(mq.padding).copyWith(bottom: mq.viewInsets.bottom > 0 ? mq.padding.bottom : null),
+          ),
+          child: child!,
+        );
+      },
+    );
+  }
 }
 
 /// Tab-Leiste: Heute, Kalender, Statistik, Ketten.
@@ -44,7 +75,7 @@ class Hauptnavigation extends ConsumerStatefulWidget {
 
 class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsBindingObserver {
   int _tab = 0;
-  StreamSubscription<Uri?>? _widgetTipp;
+  StreamSubscription<AussenZiel?>? _widgetTipp;
 
   @override
   void initState() {
@@ -53,8 +84,8 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       ref.read(dienstProvider).tagesSicherstellen();
       try {
-        _zielOeffnen(await HomeWidget.initiallyLaunchedFromHomeWidget());
-        _widgetTipp = HomeWidget.widgetClicked.listen(_zielOeffnen);
+        _zielOeffnen(await Aussen.startZiel());
+        _widgetTipp = Aussen.ziele.listen(_zielOeffnen);
       } catch (_) {
         // Keine Widget-Unterstützung (z. B. in Tests).
       }
@@ -69,8 +100,7 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
   }
 
   /// Ein Tipp im Widget öffnet die App an der passenden Stelle.
-  void _zielOeffnen(Uri? uri) {
-    final ziel = aussenZiel(uri);
+  void _zielOeffnen(AussenZiel? ziel) {
     if (ziel == null || !mounted) return;
     setState(() => _tab = 0);
     switch (ziel) {
@@ -94,10 +124,20 @@ class _HauptnavigationState extends ConsumerState<Hauptnavigation> with WidgetsB
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
-      ),
+      body: Column(children: [
+        const Hinweisleiste(),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: IndexedStack(
+                index: _tab,
+                children: const [HeuteScreen(), KalenderScreen(), StatistikScreen(), KettenScreen()],
+              ),
+            ),
+          ),
+        ),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
