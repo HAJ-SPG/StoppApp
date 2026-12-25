@@ -20,6 +20,8 @@ const fremd = [];
 async function browserStarten(profil) {
   const c = await chromium.launchPersistentContext(path.join(tmp, profil), {
     viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
+    // Rechner ohne Grafikkarte (CI) zeichnen in Software, sonst warnt Chromium.
+    args: ['--enable-unsafe-swiftshader'],
   });
   c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
   c.on('page', beobachten);

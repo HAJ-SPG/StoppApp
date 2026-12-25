@@ -9,7 +9,7 @@ if (!adresse) throw new Error('Adresse fehlt');
 const herkunft = new URL(adresse).origin;
 const fehler = [];
 const fremd = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna' });
 c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
 const p = await c.newPage();
