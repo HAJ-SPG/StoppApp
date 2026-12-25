@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T07:37Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Phase 3, Runde 1: unabhängige Subagents prüfen, Befunde kommen unten in die Liste.
+Phase 3, Runde 1 läuft (Lauf ab 07:38Z): neun unabhängige Subagents prüfen (Fachlogik, Daten, PWA, Oberfläche, Design, Android und iOS, README, zweimal Sicherheit). Befunde kommen unten in die Liste. Danach: nachprüfen, Test, Fix, Runde 2.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -17,7 +17,7 @@ Phase 3, Runde 1: unabhängige Subagents prüfen, Befunde kommen unten in die Li
 - [x] „App installieren“ in den Einstellungen
 - [x] Schreibfehler gehen nicht mehr verloren (`StoppDienst.speicherFehler`)
 - [x] ADR 0003, SPEC, `docs/pwa.md`, Tests, Abnahme (`tool/abnahme/`) lokal grün
-- [ ] CI (`web.yml`, `android.yml`, `ios.yml`) am PR grün
+- [x] CI (`web.yml`, `android.yml`, `ios.yml`) am PR grün (`14e0d3c`)
 - [x] Tablet und Desktop: Breite, Maus, Tastatur, Fokus (mit dem Redesign zusammen)
 
 ## Phase 1b: Veröffentlichen und README
