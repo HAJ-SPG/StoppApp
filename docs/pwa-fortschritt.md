@@ -7,7 +7,7 @@ LAUF AKTIV SEIT
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Phase 2 beginnt: Ist-Zustand ansehen, Richtungen in `docs/design.md`.
+Phase 2: Umsetzung der Richtung „Maßband“ (`docs/design.md`): zuerst `theme.dart`, `ui/band.dart`, Navigation, Heute, danach Kalender, Statistik, Ketten, Einstellungen, Icon.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -21,13 +21,19 @@ Phase 2 beginnt: Ist-Zustand ansehen, Richtungen in `docs/design.md`.
 - [ ] Tablet und Desktop: Breite, Maus, Tastatur, Fokus (mit dem Redesign zusammen)
 
 ## Phase 2: Redesign
-- [ ] `docs/design.md`
+- [x] `docs/design.md`
 - [ ] Umsetzung aller Screens, Icon, Manifest-Farben
 - [ ] Screenshots geprüft und ersetzt
 
 ## Phase 3: Prüfung
 - [ ] Runde 1
 - [ ] Runde 2
+
+## Befunde (noch zu beheben, erst Test, dann Fix)
+- [ ] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
+- [ ] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.
+- [ ] Messung über den Tageswechsel hinaus (03:50–04:10): Der Stopp wird beim Bearbeiten auf den falschen Kalendertag gelegt.
+- [ ] Statistik „Uhrzeit“: Am Tag der Zeitumstellung um 1 h verschoben, wenn der Tageswechsel vor der Umstellung liegt (`uhrzeiten`).
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
