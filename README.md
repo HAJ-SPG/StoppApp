@@ -84,6 +84,10 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen, ebenso eine geänderte Wochenregel. Nur für heute wechselst du die Kette oben auf „Heute“ über ihren Namen.
 
+**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen, meist weil auf dem Gerät kein Platz mehr frei ist. Gelöscht ist nichts. Schaffe Platz und tippe auf „Erneut versuchen“.
+
+**Warum sehe ich Kästchen statt Buchstaben?** Die App bringt ihre Schriften selbst mit: lateinische, kyrillische und griechische Buchstaben, Emojis und Symbole. Andere, etwa arabische oder chinesische, fehlen noch. Gespeichert werden sie richtig.
+
 **Erinnert mich die App?** Nein. Die Web-App schickt keine Benachrichtigungen.
 
 **Was ist noch nicht geprüft?** Die Web-App ist automatisch in Chromium getestet, aber noch nicht auf echten Geräten und nicht in Safari oder Firefox.

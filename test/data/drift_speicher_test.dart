@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show ApplyInterceptor, QueryInterceptor, TransactionExecutor, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +18,14 @@ class _VollerSpeicher extends QueryInterceptor {
     await super.commitTransaction(inner);
     if (voll) throw StateError('QuotaExceeded');
   }
+}
+
+/// Ein Worker, den der Browser beendet hat: Es kommt nie eine Antwort.
+class _ToterWorker extends QueryInterceptor {
+  bool tot = false;
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) =>
+      tot ? Completer<void>().future : super.commitTransaction(inner);
 }
 
 void main() {
@@ -104,6 +114,24 @@ void main() {
       () => db.into(db.messungen).insert(MessungenCompanion.insert(ereignisId: 1, start: 2, tag: '2026-11-06')),
       throwsA(anything),
     );
+  });
+
+  test('antwortet der Worker nicht, gilt das nach der Geduld als Fehler', () async {
+    await speicher.speichern(const Datenbestand(), beispielDaten());
+    final haengt = _ToterWorker();
+    final kopie = StoppDatenbank(NativeDatabase.memory().interceptWith(haengt));
+    await DriftSpeicher(kopie).speichern(const Datenbestand(), beispielDaten());
+    final s = DriftSpeicher(kopie, neuOeffnen: () async => db, geduld: const Duration(milliseconds: 200));
+    final d = StoppDienst(daten: await s.laden(), uhr: FesteUhr(um(7, 0)), speicher: s);
+    d.tagesSicherstellen();
+    await d.gespeichert;
+    haengt.tot = true;
+    d.starten();
+    await d.gespeichert;
+    expect(d.speicherFehler, isNotNull);
+    await d.erneutSpeichern();
+    expect(d.speicherFehler, isNull);
+    expect((await speicher.laden()).messungen, d.daten.messungen);
   });
 
   group('Schreiben nach IndexedDB gescheitert', () {

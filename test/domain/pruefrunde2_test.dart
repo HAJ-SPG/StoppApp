@@ -145,4 +145,9 @@ void main() {
       expect(s.heuteZustand.erledigt, 1);
     });
   });
+
+  test('Namen nur aus unsichtbaren Zeichen gibt es nicht, zusammengesetzte Emojis schon', () {
+    expect(nameNormal('\u200e\u00ad\u200d'), isEmpty);
+    expect(nameNormal('👨‍👩‍👧'), '👨‍👩‍👧');
+  });
 }

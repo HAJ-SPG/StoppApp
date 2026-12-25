@@ -64,7 +64,7 @@ node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/   # veröffentlic
 |---|---|
 | `web/sqlite3.wasm` | [sqlite3.dart](https://github.com/simolus3/sqlite3.dart), Release `sqlite3-3.9.0`, SHA-256 `e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9` |
 | `web/drift_worker.js` | aus `tool/drift_worker.dart` übersetzt, drift 2.35.3 und sqlite3 3.9.0 |
-| `web/schriften/` | Noto Color Emoji und Noto Sans Symbols von Google Fonts (OFL), Pfade wie in Flutter 3.47.9. Fehlt nach einem Flutter-Update eine Schrift, erscheinen seltene Zeichen als Kästchen. |
+| `web/schriften/` | Noto Color Emoji, Noto Sans Symbols und Noto Sans (Kyrillisch, Griechisch) von Google Fonts (OFL), Pfade wie in Flutter 3.47.9. Arabisch, Hebräisch, Chinesisch, Japanisch, Koreanisch und andere Schriften fehlen und erscheinen als Kästchen. Fehlt nach einem Flutter-Update eine Schrift, erscheinen seltene Zeichen als Kästchen. |
 | `web/icons/`, `web/favicon.png` | gezeichnet von `tool/icons/icons.mjs`, dort entstehen auch alle Icons und Startbilder für Android und iOS |
 
 Nach einem Update von drift oder sqlite3: `sh tool/web_datenbank.sh`.

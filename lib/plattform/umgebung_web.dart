@@ -96,10 +96,36 @@ class _Browser implements WebUmgebung {
       sqlite3Uri: Uri.parse('sqlite3.wasm'),
       driftWorkerUri: Uri.parse('drift_worker.js'),
     );
-    return GeoeffneteDatenbank(
-      StoppDatenbank(ergebnis.resolvedExecutor),
-      dauerhaft: ergebnis.chosenImplementation != WasmStorageImplementation.inMemory,
-    );
+    final db = StoppDatenbank(ergebnis.resolvedExecutor);
+    final dauerhaft = ergebnis.chosenImplementation != WasmStorageImplementation.inMemory;
+    if (dauerhaft) {
+      _merken();
+    } else if (_hatDaten()) {
+      // Zum Beispiel bei vollem Speicher weicht drift still in den Arbeitsspeicher
+      // aus. Die App sähe leer aus, obwohl es Daten gibt.
+      unawaited(db.close());
+      throw StateError('Der dauerhafte Speicher ist gerade nicht erreichbar');
+    }
+    return GeoeffneteDatenbank(db, dauerhaft: dauerhaft);
+  }
+
+  static const _merkmal = 'stoppapp-daten';
+
+  /// Merkt sich, dass es hier schon eine dauerhafte Datenbank gibt.
+  static void _merken() {
+    try {
+      web.window.localStorage.setItem(_merkmal, '1');
+    } catch (_) {
+      // Kein Platz oder gesperrt: beim nächsten Öffnen wieder.
+    }
+  }
+
+  static bool _hatDaten() {
+    try {
+      return web.window.localStorage.getItem(_merkmal) != null;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -152,7 +178,10 @@ class _WebSperre implements TabSperre {
   Future<void> _nachricht(web.MessageEvent e) async {
     switch (e.data.dartify()) {
       case 'uebernehmen' when _gehalten != null:
+        final gehalten = _gehalten;
         await _beiAnfrage();
+        // Dauerte es zu lange, ist die Sperre schon weg oder inzwischen neu geholt.
+        if (!identical(_gehalten, gehalten)) return;
         freigeben();
         _kanal?.postMessage('frei'.toJS);
       case 'frei':

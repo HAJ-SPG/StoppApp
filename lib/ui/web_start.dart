@@ -30,6 +30,12 @@ class _WebStartState extends State<WebStart> {
   DriftSpeicher? _speicher;
   bool _dauerhaft = true;
 
+  /// Gibt die Daten gerade ab und schreibt vielleicht noch.
+  (StoppDienst, DriftSpeicher)? _abgebend;
+
+  /// Bei der letzten Abgabe ließ sich etwas nicht mehr speichern.
+  bool _verworfen = false;
+
   /// Zählt jede Übergabe der Sperre; ein überholtes Öffnen bricht damit ab.
   int _runde = 0;
 
@@ -88,6 +94,7 @@ class _WebStartState extends State<WebStart> {
       _speicher = speicher;
       _dauerhaft = dauerhaft;
       _dienst = dienst;
+      _verworfen = false;
       _speicherSichern(dienst);
       _setzen(_Phase.laeuft);
     } catch (e) {
@@ -118,11 +125,18 @@ class _WebStartState extends State<WebStart> {
     _dienst = null;
     _speicher = null;
     _setzen(_Phase.belegt);
-    await dienst?.gespeichert;
-    // Nicht gespeichert: vor der Übergabe noch ein Versuch.
-    if (dienst?.speicherFehler != null) await dienst?.erneutSpeichern();
-    dienst?.schliessen();
-    await speicher?.schliessen();
+    if (dienst != null && speicher != null) {
+      final ich = _abgebend = (dienst, speicher);
+      await dienst.gespeichert;
+      // Nicht gespeichert: vor der Übergabe noch ein Versuch.
+      if (dienst.speicherFehler != null) await dienst.erneutSpeichern();
+      // Es dauerte zu lange, der andere Tab hat die Daten schon.
+      if (_abgebend != ich) return;
+      _abgebend = null;
+      if (dienst.speicherFehler != null && mounted) setState(() => _verworfen = true);
+      dienst.schliessen();
+      await speicher.schliessen();
+    }
     // Erst nach der Freigabe wieder anstellen.
     Timer.run(_belegt);
   }
@@ -134,6 +148,13 @@ class _WebStartState extends State<WebStart> {
     _dienst = null;
     _speicher = null;
     unawaited(speicher?.schliessen());
+    if (_abgebend case (final d, final s)) {
+      // Schreibt noch: abbrechen, sonst überschriebe es die Daten des neuen Tabs.
+      _verworfen = d.speicherFehler != null;
+      _abgebend = null;
+      d.schliessen();
+      unawaited(s.schliessen());
+    }
     _belegt();
   }
 
@@ -170,14 +191,16 @@ class _WebStartState extends State<WebStart> {
         _Phase.belegt => StartMeldung(
             titel: 'Schon woanders offen',
             text: 'Die StoppApp läuft in einem anderen Tab oder Fenster. '
-                'Damit keine Messung verloren geht, arbeitet immer nur eines davon.',
+                'Damit keine Messung verloren geht, arbeitet immer nur eines davon.'
+                '${_verworfen ? '\n\nDie letzte Änderung hier konnte nicht gespeichert werden und fehlt.' : ''}',
             knopf: 'Hier weitermachen',
             onTap: _uebernehmen,
           ),
         _Phase.fehler => StartMeldung(
             titel: 'Daten nicht erreichbar',
             text: 'Der Browser konnte die gespeicherten Daten nicht öffnen. '
-                'Es wurde nichts gelöscht.',
+                'Es wurde nichts gelöscht. Vielleicht ist der Speicher des Geräts voll: '
+                'Schaffe etwas Platz und versuche es noch einmal.',
             knopf: 'Erneut versuchen',
             onTap: _oeffnen,
           ),

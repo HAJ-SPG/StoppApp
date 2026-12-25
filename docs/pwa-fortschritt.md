@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T12:25Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den ganzen Stand. Danach Fixes, Runde 3 falls nötig, Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
+Runde 2 ist ausgewertet und behoben. Runde 3: frische Subagents prüfen die Fixes und den ganzen Stand. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -34,7 +34,8 @@ Phase 3, Runde 2: sechs frische Subagents prüfen die Fixes aus Runde 1 und den 
 
 ## Phase 3: Prüfung
 - [x] Runde 1 (Befunde unten, behoben bis auf d7, i2, i4, i7, i8)
-- [ ] Runde 2
+- [x] Runde 2 (Befunde unten)
+- [ ] Runde 3
 - [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
 - [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
 - [ ] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
@@ -92,15 +93,15 @@ Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Gehe
 
 ### Runde 2, Datenspeicherung und Sicherheit der App (2b)
 Einschleusen nicht möglich, CSP greift, keine fremden Server.
-- [ ] 2b1 hoch: Ist der Speicher des Geräts voll, startet die App im Browser leer, obwohl Daten da sind (`web_start.dart`, `_oeffnen`).
-- [ ] 2b2 mittel: Alter Tab mit hängendem Schreibversuch überschreibt nach der Übergabe die Daten des neuen Tabs (`web_start.dart`, `drift_speicher.dart`).
-- [ ] 2b3 mittel: Übernahme von einem eingefrorenen Tab mit Schreibfehler: neuer Tab arbeitet auf der unvollständigen Kopie des Workers.
-- [ ] 2b4 mittel: Stirbt der Datenbank-Worker, gehen Änderungen ohne Hinweis verloren (Zeitgrenze fehlt).
-- [ ] 2b5 niedrig: Übergabe bei bleibendem Schreibfehler verwirft die Änderung stumm.
-- [ ] 2b6 niedrig: Neuladen bis etwa 0,1 s nach dem Tippen kann die Änderung weiterhin verlieren (Runde 1, b3, nur gemildert).
-- [ ] 2b7 niedrig: Kyrillisch, Griechisch, Arabisch, Chinesisch usw. erscheinen als Kästchen.
-- [ ] 2b8 niedrig: Namen nur aus unsichtbaren Zeichen (U+200E, U+00AD, U+200D) möglich.
-- [ ] 2b9 niedrig: Überlauf bei extrem langer laufender Messung (nur mit beschädigten Daten).
+- [x] 2b1 hoch: Ist der Speicher des Geräts voll, startet die App im Browser leer, obwohl Daten da sind (`web_start.dart`, `_oeffnen`).
+- [x] 2b2 mittel: Alter Tab mit hängendem Schreibversuch überschreibt nach der Übergabe die Daten des neuen Tabs (`web_start.dart`, `drift_speicher.dart`).
+- [x] 2b3 mittel: Übernahme von einem eingefrorenen Tab mit Schreibfehler: neuer Tab arbeitet auf der unvollständigen Kopie des Workers.
+- [x] 2b4 mittel: Stirbt der Datenbank-Worker, gehen Änderungen ohne Hinweis verloren (Zeitgrenze fehlt).
+- [x] 2b5 niedrig: Übergabe bei bleibendem Schreibfehler verwirft die Änderung stumm.
+- [ ] 2b6 niedrig: Neuladen bis etwa 0,1 s nach dem Tippen kann die Änderung weiterhin verlieren (Runde 1, b3, nur gemildert). Bleibt so, steht im Prüfbericht.
+- [x] 2b7 niedrig: Kyrillisch, Griechisch, Arabisch, Chinesisch usw. erscheinen als Kästchen. Kyrillisch und Griechisch sind jetzt dabei, der Rest steht als Grenze im README.
+- [x] 2b8 niedrig: Namen nur aus unsichtbaren Zeichen (U+200E, U+00AD, U+200D) möglich.
+- [ ] 2b9 niedrig: Überlauf bei extrem langer laufender Messung (nur mit beschädigten Daten). Bleibt so.
 
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).

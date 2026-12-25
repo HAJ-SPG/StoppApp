@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -8,7 +9,7 @@ import 'datenbank.dart';
 /// Schreibt Datenbestände in die drift-Datenbank. Gespeichert werden nur
 /// die Unterschiede zwischen altem und neuem Datenbestand, in einer Transaktion.
 class DriftSpeicher implements d.Speicher {
-  DriftSpeicher(this._db, {this.neuOeffnen});
+  DriftSpeicher(this._db, {this.neuOeffnen, this.geduld = const Duration(seconds: 10)});
   StoppDatenbank _db;
   StoppDatenbank get db => _db;
 
@@ -18,37 +19,76 @@ class DriftSpeicher implements d.Speicher {
   /// Änderung verloren oder die Datei würde beschädigt.
   final Future<StoppDatenbank> Function()? neuOeffnen;
 
+  /// Antwortet der Worker so lange nicht, gilt das Schreiben als gescheitert.
+  final Duration geduld;
+
   /// Nach einem Schreibfehler ist nicht sicher, was wirklich gespeichert ist.
   bool _unsicher = false;
   bool _geschlossen = false;
+  bool _offen = true;
+
+  /// Zählt die Versuche. Ein überholter schreibt nichts mehr.
+  int _versuch = 0;
 
   /// Schließt die Datenbank, danach wird nichts mehr geschrieben.
   Future<void> schliessen() async {
     _geschlossen = true;
-    await _db.close();
+    await _verbindungSchliessen();
+  }
+
+  Future<void> _verbindungSchliessen() async {
+    if (!_offen) return;
+    _offen = false;
+    try {
+      // Ein toter Worker bestätigt auch das Schließen nicht.
+      neuOeffnen == null ? await _db.close() : await _db.close().timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 
   @override
   Future<void> speichern(d.Datenbestand alt, d.Datenbestand neu) async {
     if (_geschlossen) throw StateError('Datenbank geschlossen');
+    final nr = ++_versuch;
+    final versuch = _speichern(alt, neu, () {
+      if (_geschlossen || nr != _versuch) throw StateError('Datenbank geschlossen');
+    });
+    if (neuOeffnen == null) return versuch;
+    try {
+      await versuch.timeout(geduld);
+    } catch (e) {
+      _versuch++;
+      _unsicher = true;
+      // Das Zurückrollen noch durchlassen, sonst scheitert es an der geschlossenen Verbindung.
+      if (e is! TimeoutException) await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Gleich schließen, nicht erst beim nächsten Versuch: Sonst könnte ein
+      // anderer Tab auf der unvollständigen Kopie des Workers weiterarbeiten.
+      await _verbindungSchliessen();
+      rethrow;
+    }
+  }
+
+  Future<void> _speichern(d.Datenbestand alt, d.Datenbestand neu, void Function() pruefen) async {
     var stand = alt;
     if (_unsicher) {
       final oeffnen = neuOeffnen;
       if (oeffnen != null) {
-        try {
-          await _db.close();
-        } catch (_) {}
+        await _verbindungSchliessen();
         final frisch = await oeffnen();
-        if (_geschlossen) {
-          await frisch.close();
-          throw StateError('Datenbank geschlossen');
+        try {
+          pruefen();
+        } catch (_) {
+          unawaited(frisch.close());
+          rethrow;
         }
         _db = frisch;
+        _offen = true;
       }
       stand = await laden();
+      pruefen();
     }
     _unsicher = true;
     await _schreiben(stand, neu);
+    pruefen();
     _unsicher = false;
   }
 
@@ -140,8 +180,9 @@ class DriftSpeicher implements d.Speicher {
     return (weg, geaendert);
   }
 
-  /// Alles in einem Paket: Im Browser wäre jede Anweisung eine eigene Nachricht
-  /// an den Worker, und ein Neuladen dazwischen verlöre die Änderung.
+  /// In einem Paket: Im Browser wäre jede Anweisung eine eigene Nachricht an
+  /// den Worker. Ein Neuladen in den ersten 0,1 s kann die Änderung trotzdem
+  /// noch verlieren, weil Beginn, Paket und Abschluss einzeln laufen.
   Future<void> _schreiben(d.Datenbestand alt, d.Datenbestand neu) => db.batch((b) {
     final (ereignisWeg, ereignisNeu) = _diff(alt.ereignisse, neu.ereignisse);
     final (ketteWeg, ketteNeu) = _diff(alt.ketten, neu.ketten);
