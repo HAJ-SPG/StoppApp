@@ -74,7 +74,7 @@ try {
     await knopf(p, 'Erste Messung').click();
     await da(p.getByRole('textbox'));
     await p.getByRole('textbox').click();
-    await p.keyboard.type('Lesen');
+    await p.keyboard.type('Lesen 🥣☕✈');
     await p.getByText('als neues Ereignis anlegen').click();
     await da(knopf(p, /Stopp/));
   });

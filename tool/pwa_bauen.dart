@@ -17,7 +17,23 @@ Future<void> main(List<String> args) async {
   );
   final code = await p.exitCode;
   if (code != 0) exit(code);
+  richtlinieEinsetzen(File('build/web/index.html'));
   serviceWorkerFertigstellen(Directory('build/web'));
+}
+
+/// Nur eigene Dateien, keine fremden Server, kein eingeschleuster Code. Erst
+/// hier eingesetzt, weil „flutter run“ im Entwicklungsmodus mehr braucht.
+const _richtlinie = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'nonce-stoppapp'; "
+    "img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'";
+
+void richtlinieEinsetzen(File index) {
+  final html = index.readAsStringSync();
+  if (!html.contains('<!--CSP-->')) {
+    stderr.writeln('index.html: Platzhalter für die Content-Security-Policy fehlt.');
+    exit(1);
+  }
+  index.writeAsStringSync(html.replaceFirst(
+      '<!--CSP-->', '<meta http-equiv="Content-Security-Policy" content="$_richtlinie">'));
 }
 
 /// Nur die volle CanvasKit-Fassung wird geladen (flutter_bootstrap.js).

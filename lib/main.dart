@@ -15,6 +15,7 @@ import 'domain/domain.dart';
 import 'plattform/umgebung.dart';
 import 'state/providers.dart';
 import 'ui/app.dart';
+import 'ui/theme.dart';
 import 'ui/web_start.dart';
 
 Future<void> main() async {
@@ -31,12 +32,36 @@ Future<void> main() async {
   }
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await _nativStarten();
+}
+
+/// Android und iOS: Datenbank öffnen und die App zeigen.
+Future<void> _nativStarten() async {
   final db = StoppDatenbank(driftDatabase(name: 'stoppapp'));
-  final speicher = DriftSpeicher(db);
-  final dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);
+  final StoppDienst dienst;
+  try {
+    final speicher = DriftSpeicher(db);
+    dienst = StoppDienst(daten: await speicher.laden(), uhr: const SystemUhr(), speicher: speicher);
+  } catch (e) {
+    debugPrint('Datenbank: $e');
+    try {
+      await db.close();
+    } catch (_) {}
+    runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: stoppTheme(Brightness.light),
+      darkTheme: stoppTheme(Brightness.dark),
+      home: const StartMeldung(
+        titel: 'Daten nicht erreichbar',
+        text: 'Die gespeicherten Daten konnten nicht geöffnet werden. Es wurde nichts gelöscht.',
+        knopf: 'Erneut versuchen',
+        onTap: _nativStarten,
+      ),
+    ));
+    return;
+  }
   dienst.tagesSicherstellen();
   unawaited(Aussen.starten(dienst));
-
   runApp(ProviderScope(
     overrides: [dienstProvider.overrideWithValue(dienst)],
     child: const StoppApp(),

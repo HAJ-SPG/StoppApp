@@ -127,6 +127,15 @@ Schon oben erfasst: gelöschtes Ereignis (a1), „Frei“ (a3), archivierter Nam
 - [x] d6 niedrig: Eingabetaste in „Neue Kette“ ohne Wirkung; Legende läuft bei langen Namen über; „1 Tage“.
 - [ ] d7 niedrig: Bei 360×640 verdeckt der Hinweis mit „Rückgängig“ 5 s lang die Aktionen unter dem Knopf.
 
+### Runde 1, Sicherheit App und Web (h)
+Kein Einschleusen von HTML, Script oder SQL möglich. Schriften (d1) und Prüfsummen (c1) siehe oben.
+- [x] h1 mittel: Steuerzeichen und halbe Emojis im Namen: für SQLite gleiche Namen blockieren jedes weitere Speichern.
+- [x] h2 mittel: Android und iOS hängen bei unlesbarer Datenbank ohne Meldung am Startbild.
+- [x] h3 niedrig: beschädigte Zeilen (`schritte`-JSON, Wochentag) erst in der Oberfläche bemerkt.
+- [x] h4 niedrig: kein Längenlimit für Namen, unsichtbare Namen möglich.
+- [x] h5 niedrig: gemeinsame Herkunft `haj-spg.github.io` nicht dokumentiert. Sperrnamen nicht ändern (`docs/pwa.md`).
+- [x] h6 Content-Security-Policy als Meta-Tag, beim Bauen eingesetzt (`tool/pwa_bauen.dart`).
+
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).
 - Bei zwei Tabs gewinnt der, in dem man „Hier weitermachen“ antippt.

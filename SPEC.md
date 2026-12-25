@@ -137,7 +137,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 - **Ereignis antippen**: umbenennen, archivieren oder löschen.
 
 **Regeln**
-- Ereignis- und Kettennamen sind eindeutig, ohne Rücksicht auf Groß- und Kleinschreibung (auch bei Umlauten). Leerzeichen an den Rändern werden entfernt. Leere Namen sind nicht erlaubt.
+- Ereignis- und Kettennamen sind eindeutig, ohne Rücksicht auf Groß- und Kleinschreibung (auch bei Umlauten). Leerzeichen an den Rändern werden entfernt. Leere Namen sind nicht erlaubt, höchstens 100 Zeichen.
 - **Ereignis umbenennen**: Der neue Name gilt überall, auch in alten Messungen.
 - **Kette umbenennen**: Alte Messungen behalten den Namen, unter dem sie gemessen wurden.
 - **Ereignis entfernen**:

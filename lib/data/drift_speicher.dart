@@ -48,7 +48,7 @@ class DriftSpeicher implements d.Speicher {
               sortierung: k.sortierung,
               schritte: schritteJeKette[k.id] ?? const []),
       },
-      wochenregel: {for (final r in regel) if (r.ketteId != null) r.wochentag: r.ketteId},
+      wochenregel: {for (final r in regel) if (r.ketteId != null && r.wochentag >= 1 && r.wochentag <= 7) r.wochentag: r.ketteId},
       tagesausnahmen: {for (final a in ausnahmen) d.Tag.parse(a.tag): a.ketteId},
       messungen: {
         for (final m in messungen)
@@ -68,7 +68,7 @@ class DriftSpeicher implements d.Speicher {
             tag: d.Tag.parse(l.tag),
             ketteId: l.ketteId,
             ketteName: l.ketteName,
-            schritte: (jsonDecode(l.schritte) as List).cast<int>(),
+            schritte: List<int>.from(jsonDecode(l.schritte) as List),
             naechster: l.naechster,
             uebersprungen: uebersprungenJeTag[l.tag] ?? const {},
           ),

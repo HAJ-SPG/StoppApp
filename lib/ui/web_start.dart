@@ -153,14 +153,14 @@ class _WebStartState extends State<WebStart> {
   }
 
   Widget _huelle(BuildContext context) => switch (_phase) {
-        _Phase.belegt => _Meldung(
+        _Phase.belegt => StartMeldung(
             titel: 'Schon woanders offen',
             text: 'Die StoppApp läuft in einem anderen Tab oder Fenster. '
                 'Damit keine Messung verloren geht, arbeitet immer nur eines davon.',
             knopf: 'Hier weitermachen',
             onTap: _uebernehmen,
           ),
-        _Phase.fehler => _Meldung(
+        _Phase.fehler => StartMeldung(
             titel: 'Daten nicht erreichbar',
             text: 'Der Browser konnte die gespeicherten Daten nicht öffnen. '
                 'Es wurde nichts gelöscht.',
@@ -171,8 +171,9 @@ class _WebStartState extends State<WebStart> {
       };
 }
 
-class _Meldung extends StatelessWidget {
-  const _Meldung({required this.titel, required this.text, required this.knopf, required this.onTap});
+/// Ganzseitige Meldung, wenn die App nicht starten kann.
+class StartMeldung extends StatelessWidget {
+  const StartMeldung({super.key, required this.titel, required this.text, required this.knopf, required this.onTap});
   final String titel;
   final String text;
   final String knopf;

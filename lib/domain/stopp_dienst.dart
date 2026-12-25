@@ -8,6 +8,7 @@ import 'tag.dart';
 import 'tageskette.dart';
 import 'tageslauf_logik.dart';
 import 'uhr.dart';
+import 'verwendung.dart';
 
 /// Schreibt Datenbestände dauerhaft. Die Datenschicht implementiert das mit
 /// drift; Tests nutzen [SpeicherImSpeicher].
@@ -430,10 +431,11 @@ class StoppDienst {
 
   // ---------------------------------------------------------------- Editor: Ereignisse
 
-  static String _nameNormal(String name) => name.trim();
-
-  static void _namePruefen(String name, Iterable<String> vorhandene, String art) {
+  static void _namePruefen(String name, Iterable<String> vorhandene, String art, {String? bisher}) {
     if (name.isEmpty) throw const FachFehler('Der Name darf nicht leer sein.');
+    if (name != bisher && name.runes.length > maxNameLaenge) {
+      throw const FachFehler('Der Name darf höchstens $maxNameLaenge Zeichen haben.');
+    }
     final klein = name.toLowerCase();
     if (vorhandene.any((n) => n.toLowerCase() == klein)) {
       throw FachFehler('$art „$name“ gibt es schon.');
@@ -441,7 +443,7 @@ class StoppDienst {
   }
 
   (Datenbestand, int) _ereignisAnlegenIn(Datenbestand d, String roh) {
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, d.ereignisse.values.map((e) => e.name), 'Ein Ereignis');
     // Verweist noch etwas auf eine frühere ID, bekommt sie kein anderes Ereignis.
     final id = naechsteId([
@@ -483,7 +485,7 @@ class StoppDienst {
   Aenderung ereignisUmbenennen(int id, String roh) {
     final e = _daten.ereignisse[id];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, _daten.ereignisse.values.where((x) => x.id != id).map((x) => x.name), 'Ein Ereignis');
     return _aendern((d) => d.kopie(ereignisse: {...d.ereignisse, id: e.kopie(name: name)}));
   }
@@ -531,7 +533,7 @@ class StoppDienst {
   }
 
   (Aenderung, int) ketteAnlegen(String roh, int farbe) {
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, _daten.ketten.values.map((k) => k.name), 'Eine Kette');
     _farbePruefen(farbe);
     final id = _naechsteKettenId();
@@ -553,8 +555,8 @@ class StoppDienst {
 
   Aenderung ketteBearbeiten(int id, {required String name, required int farbe}) {
     final k = _kette(id);
-    final n = _nameNormal(name);
-    _namePruefen(n, _daten.ketten.values.where((x) => x.id != id).map((x) => x.name), 'Eine Kette');
+    final n = nameNormal(name);
+    _namePruefen(n, _daten.ketten.values.where((x) => x.id != id).map((x) => x.name), 'Eine Kette', bisher: k.name);
     _farbePruefen(farbe);
     return _aendern((d) => d.kopie(ketten: {...d.ketten, id: k.kopie(name: n, farbe: farbe)}));
   }

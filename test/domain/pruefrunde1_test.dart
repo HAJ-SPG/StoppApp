@@ -121,6 +121,22 @@ void main() {
     expect(tagesProtokoll(s.daten, freitag, uhr.jetzt()).kette.kette?.name, 'Arbeitstag');
   });
 
+  group('Namen', () {
+    test('ohne Steuerzeichen und halbe Emojis, ganze Emojis bleiben', () {
+      expect(nameNormal(' a\u0000b\u202e\ud800 '), 'ab');
+      expect(nameNormal('\u200b'), '');
+      expect(nameNormal('Tee\tkochen 👩‍🍳☕'), 'Tee kochen 👩‍🍳☕');
+      final (s, _, _) = dienst();
+      s.ereignisAnlegen('x\ud800');
+      expect(() => s.ereignisAnlegen('x\ud801'), throwsA(isA<FachFehler>()));
+    });
+    test('höchstens 100 Zeichen', () {
+      final (s, _, _) = dienst();
+      expect(() => s.ereignisAnlegen('a' * 101), throwsA(isA<FachFehler>()));
+      s.ereignisAnlegen('a' * 100);
+    });
+  });
+
   test('neues Ereignis und Messung sind eine Änderung', () {
     final (s, _, _) = dienst();
     s.tagesSicherstellen();

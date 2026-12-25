@@ -51,7 +51,7 @@ void hinweisZeigen(BuildContext context, String text, VoidCallback? rueckgaengig
     content: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(children: [
-        Expanded(child: Text(text)),
+        Expanded(child: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis)),
         if (rueckgaengig != null)
           TextButton(
             style: ButtonStyle(
@@ -379,7 +379,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
   /// Treffern passiert nichts, damit kein halber Name angelegt wird.
   void _bestaetigen(String eingabe) {
     final suche = ereignisSuche(widget.daten, eingabe);
-    final name = eingabe.trim();
+    final name = nameNormal(eingabe);
     if (name.isEmpty) return;
     final genau = suche.treffer
         .where((id) => widget.daten.ereignisName(id).toLowerCase() == name.toLowerCase())
@@ -396,7 +396,7 @@ class _EreignisSucheState extends State<_EreignisSuche> {
   Widget build(BuildContext context) {
     final f = context.farben;
     final suche = ereignisSuche(widget.daten, _eingabe);
-    final name = _eingabe.trim();
+    final name = nameNormal(_eingabe);
     final leer = widget.daten.aktiveEreignisse.isEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),

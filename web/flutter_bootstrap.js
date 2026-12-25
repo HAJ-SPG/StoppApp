@@ -9,6 +9,8 @@
     canvasKitVariant: 'full',
     canvasKitBaseUrl: 'canvaskit/',
     fontFallbackBaseUrl: 'schriften/',
+    // Für die Styles von Flutter, siehe Content-Security-Policy in tool/pwa_bauen.dart.
+    nonce: 'stoppapp',
   };
   _flutter.loader.load({
     config,

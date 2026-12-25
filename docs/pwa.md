@@ -33,6 +33,13 @@ node tool/abnahme/server.mjs build/web /StoppApp/ 8080
 
 Danach `http://127.0.0.1:8080/StoppApp/` öffnen.
 
+## Sicherheit
+
+- Beim Bauen setzt `tool/pwa_bauen.dart` eine Content-Security-Policy ein: nur eigene Dateien, keine fremden Server.
+- Der Service Worker nimmt nur Dateien an, deren Prüfsumme zur Fassung passt.
+- **Unter `haj-spg.github.io` keine Seiten mit fremdem Code veröffentlichen.** Jede Seite derselben Herkunft kann die Daten der StoppApp lesen und löschen.
+- Den Namen der Tab-Sperre (`stoppapp-tab`) nicht ändern: Ein Tab mit alter und einer mit neuer Fassung würden sonst gleichzeitig schreiben.
+
 ## Installieren
 
 | Gerät | So geht es |
