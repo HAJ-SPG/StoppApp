@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../heute/heute_screen.dart' show LiveZeit;
 import '../theme.dart';
@@ -42,55 +43,46 @@ class Tagesprotokoll extends ConsumerWidget {
     final p = tagesProtokoll(daten, tag, jetzt);
     final f = context.farben;
     final k = p.kette.kette;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(datumLang(tag), style: ueberschrift(18))),
-            Flexible(
-              child: KettenChip(
-                name: k?.name ?? (p.kette.hatAusnahme ? 'Keine Kette' : null),
-                farbe: k?.farbe,
-                onTap: () => _ketteAendern(context, ref, p),
-              ),
-            ),
-          ]),
-          if (p.kette.hatAusnahme)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Tagesausnahme', style: TextStyle(fontSize: 12, color: f.muted)),
-            ),
-          const SizedBox(height: 8),
-          if (p.istZukunft)
-            Text('Zukünftige Tage haben kein Protokoll, nur die Kettenzuweisung.', style: TextStyle(color: f.muted))
-          else ...[
-            Wrap(spacing: 14, runSpacing: 4, children: [
-              _Kennzahl('Messungen', '${p.messungen.length}'),
-              _Kennzahl('Gemessen', formatDauer(p.summe)),
-              _Kennzahl('Lücken', formatDauer(p.lueckenSumme)),
-            ]),
-            const SizedBox(height: 8),
-            const Divider(),
-            for (final e in p.eintraege)
-              if (e.messung != null)
-                _MessungZeile(messung: e.messung!, daten: daten, anderemKettennamen: e.anderemKettennamen, tag: tag)
-              else
-                _LueckeZeile(luecke: e.luecke!, tag: tag),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: f.go),
-                icon: const Icon(Icons.add),
-                label: const Text('Messung nachtragen'),
-                onPressed: () => messungSheet(context, ref, tag: tag),
-              ),
-            ),
-          ],
-        ]),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Semantics(header: true, child: Text(datumLang(tag), style: ueberschrift(28))),
+          KettenChip(
+            name: k?.name ?? (p.kette.hatAusnahme ? 'Keine Kette' : null),
+            farbe: k?.farbe,
+            onTap: () => _ketteAendern(context, ref, p),
+          ),
+        ],
       ),
-    );
+      if (p.kette.hatAusnahme)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('Tagesausnahme', style: TextStyle(fontSize: 14, color: f.muted)),
+        ),
+      const SizedBox(height: 14),
+      if (p.istZukunft)
+        Text('Zukünftige Tage haben kein Protokoll, nur die Kettenzuweisung.', style: TextStyle(color: f.muted))
+      else ...[
+        Wrap(spacing: 24, runSpacing: 8, children: [
+          _Kennzahl('Messungen', '${p.messungen.length}'),
+          _Kennzahl('Gemessen', formatDauer(p.summe)),
+          _Kennzahl('Lücken', formatDauer(p.lueckenSumme)),
+        ]),
+        const SizedBox(height: 16),
+        if (p.eintraege.isEmpty) BandReihe(const [BandArt.offen]),
+        for (final e in p.eintraege)
+          if (e.messung != null)
+            _MessungZeile(messung: e.messung!, daten: daten, anderemKettennamen: e.anderemKettennamen, tag: tag)
+          else
+            _LueckeZeile(luecke: e.luecke!, tag: tag),
+        const SizedBox(height: 8),
+        PlusKnopf('Messung nachtragen', onPressed: () => messungSheet(context, ref, tag: tag)),
+      ],
+    ]);
   }
 }
 
@@ -100,8 +92,8 @@ class _Kennzahl extends StatelessWidget {
   final String wert;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(titel, style: TextStyle(fontSize: 12, color: context.farben.muted)),
-        Text(wert, style: zahl(15, gewicht: FontWeight.w600)),
+        Text(titel, style: TextStyle(fontSize: 14, color: context.farben.muted)),
+        Text(wert, style: ueberschrift(24)),
       ]);
 }
 
@@ -122,33 +114,31 @@ class _MessungZeile extends ConsumerWidget {
     final f = context.farben;
     final m = messung;
     final archiviert = daten.ereignisse[m.ereignisId]?.archiviert ?? false;
-    return InkWell(
+    return BandZeile(
+      art: m.laeuft ? BandArt.laeuft : BandArt.gemessen,
+      dauer: m.dauer(ref.read(dienstProvider).jetzt),
       onTap: m.laeuft
           ? () => fehlerZeigen(context, 'Die laufende Messung wird auf dem Haupt-Screen korrigiert.')
           : () => messungSheet(context, ref, tag: tag, messung: m),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              m.laeuft ? '${formatUhrzeit(m.start)}–…' : '${formatUhrzeit(m.start)}–${formatUhrzeit(m.stopp!)}',
-              style: zahl(13, farbe: f.muted),
-            ),
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(daten.ereignisName(m.ereignisId) + (archiviert ? ' (archiviert)' : ''),
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                  style: ueberschrift(20, breite: 88)),
+              const SizedBox(height: 3),
+              Text(m.laeuft ? '${formatUhrzeit(m.start)}–… läuft' : '${formatUhrzeit(m.start)}–${formatUhrzeit(m.stopp!)}',
+                  style: zahl(13, farbe: f.muted)),
               if (anderemKettennamen)
-                Text('gemessen unter ${m.ketteName}', style: TextStyle(fontSize: 12, color: f.muted)),
-              if (m.laeuft) Text('läuft', style: TextStyle(fontSize: 12, color: f.stop)),
+                Text('gemessen unter ${m.ketteName}', style: TextStyle(fontSize: 14, color: f.muted)),
             ]),
           ),
+          const SizedBox(width: 10),
           if (m.laeuft)
-            LiveZeit(m, stil: zahl(13, gewicht: FontWeight.w600, farbe: f.stop))
+            LiveZeit(m, stil: ueberschrift(22, farbe: f.stop))
           else
-            Text(formatDauer(m.stopp!.difference(m.start)), style: zahl(13)),
+            Text(formatDauer(m.stopp!.difference(m.start)), style: zahl(15, gewicht: FontWeight.w600)),
         ]),
       ),
     );
@@ -162,25 +152,20 @@ class _LueckeZeile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final f = context.farben;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      decoration: BoxDecoration(
-        color: f.paper,
-        borderRadius: BorderRadius.circular(10),
+    return Row(children: [
+      Expanded(
+        child: BandZeile(
+          art: null,
+          child: Row(children: [
+            Expanded(
+                child: Text('Lücke ${formatDauer(luecke.dauer)}', style: TextStyle(color: f.muted, fontSize: 15))),
+            TextButton(
+              onPressed: () => messungSheet(context, ref, tag: tag, vorbelegtVon: luecke.von, vorbelegtBis: luecke.bis),
+              child: const Text('+ nachtragen'),
+            ),
+          ]),
+        ),
       ),
-      child: Row(children: [
-        Icon(Icons.more_vert, size: 16, color: f.muted),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text('Lücke ${formatDauer(luecke.dauer)}', style: TextStyle(color: f.muted, fontSize: 13)),
-        ),
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: f.go),
-          onPressed: () => messungSheet(context, ref, tag: tag, vorbelegtVon: luecke.von, vorbelegtBis: luecke.bis),
-          child: const Text('+ nachtragen'),
-        ),
-      ]),
-    );
+    ]);
   }
 }

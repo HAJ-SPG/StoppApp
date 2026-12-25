@@ -4,8 +4,11 @@ import 'package:intl/intl.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
+
+const _tagNamen = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
 int isoKalenderwoche(Tag t) {
   final donnerstag = t.plusTage(4 - t.wochentag);
@@ -56,18 +59,17 @@ class StatistikFilterKopf extends ConsumerWidget {
     final namen = kettennamenInMessungen(daten);
     final tage = tageMitMessungen(gefilterteMessungen(daten, a.filter));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SegmentedButton<Zeitraum>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: Zeitraum.woche, label: Text('Woche')),
-          ButtonSegment(value: Zeitraum.monat, label: Text('Monat')),
-          ButtonSegment(value: Zeitraum.jahr, label: Text('Jahr')),
-          ButtonSegment(value: Zeitraum.frei, label: Text('Frei')),
+      BandWahl<Zeitraum>(
+        werte: const [
+          (Zeitraum.woche, 'Woche'),
+          (Zeitraum.monat, 'Monat'),
+          (Zeitraum.jahr, 'Jahr'),
+          (Zeitraum.frei, 'Frei'),
         ],
-        selected: {a.zeitraum},
-        onSelectionChanged: (s) {
-          notifier.zeitraumWaehlen(s.first);
-          if (s.first == Zeitraum.frei) _freiWaehlen(context, ref, ref.read(statistikProvider));
+        gewaehlt: a.zeitraum,
+        onWahl: (z) {
+          notifier.zeitraumWaehlen(z);
+          if (z == Zeitraum.frei) _freiWaehlen(context, ref, ref.read(statistikProvider));
         },
       ),
       const SizedBox(height: 4),
@@ -78,7 +80,7 @@ class StatistikFilterKopf extends ConsumerWidget {
         Expanded(
           child: a.zeitraum == Zeitraum.frei
               ? TextButton(onPressed: () => _freiWaehlen(context, ref, a), child: Text(zeitraumText(a)))
-              : Text(zeitraumText(a), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+              : Text(zeitraumText(a), textAlign: TextAlign.center, style: ueberschrift(21)),
         ),
         if (a.zeitraum != Zeitraum.frei)
           IconButton(
@@ -103,27 +105,37 @@ class StatistikFilterKopf extends ConsumerWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 4),
       Row(children: [
         for (var w = 1; w <= 7; w++)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Material(
-                color: a.wochentage.contains(w) ? f.goSoft : Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: a.wochentage.contains(w) ? f.go : f.line),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => notifier.wochentagUmschalten(w),
-                  child: SizedBox(
-                    height: 36,
-                    child: Center(
-                      child: Text(wochentagKurz[w - 1],
-                          style: TextStyle(
-                              fontWeight: a.wochentage.contains(w) ? FontWeight.w700 : FontWeight.w400,
-                              color: a.wochentage.contains(w) ? f.ink : f.muted)),
+              padding: EdgeInsets.only(right: w < 7 ? 4 : 0),
+              child: Semantics(
+                toggled: a.wochentage.contains(w),
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: gehaeuse(16),
+                    border: Border.all(
+                        color: a.wochentage.contains(w) ? f.ink : f.muted, width: a.wochentage.contains(w) ? 2 : 1),
+                  ),
+                  child: Druckflaeche(
+                    farbe: a.wochentage.contains(w) ? f.band : Colors.transparent,
+                    radius: gehaeuse(16),
+                    semantik: _tagNamen[w - 1],
+                    onTap: () => notifier.wochentagUmschalten(w),
+                    child: SizedBox(
+                      height: 48,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(wochentagKurz[w - 1],
+                              style: TextStyle(
+                                  fontWeight: a.wochentage.contains(w) ? FontWeight.w700 : FontWeight.w400,
+                                  color: a.wochentage.contains(w) ? f.aufBand : f.ink)),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -133,14 +145,17 @@ class StatistikFilterKopf extends ConsumerWidget {
       ]),
       const SizedBox(height: 6),
       Row(children: [
-        Text('$tage ${tage == 1 ? 'Tag' : 'Tage'} mit Messungen', style: TextStyle(color: f.muted)),
-        const Spacer(),
-        if (a.filterAktiv)
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: f.go),
-            onPressed: notifier.zuruecksetzen,
-            child: const Text('zurücksetzen'),
+        Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('$tage ${tage == 1 ? 'Tag' : 'Tage'} mit Messungen', style: TextStyle(color: f.muted)),
+            ),
           ),
+        ),
+        if (a.filterAktiv)
+          TextButton(onPressed: notifier.zuruecksetzen, child: const Text('zurücksetzen')),
       ]),
     ]);
   }
@@ -149,4 +164,4 @@ class StatistikFilterKopf extends ConsumerWidget {
 /// Minuten als Zahl für Diagramme.
 double minuten(Duration d) => d.inSeconds / 60;
 
-TextStyle achsenStil(BuildContext context) => zahl(10, farbe: context.farben.muted);
+TextStyle achsenStil(BuildContext context) => zahl(12, farbe: context.farben.muted);

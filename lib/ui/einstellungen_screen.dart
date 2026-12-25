@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
+import 'band.dart';
 import 'gemeinsam.dart';
 import 'hinweise.dart';
 import 'theme.dart';
@@ -27,22 +28,30 @@ class EinstellungenScreen extends ConsumerWidget {
     final f = context.farben;
     return Scaffold(
       appBar: AppBar(title: const Text('Einstellungen')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Column(children: [
-              ListTile(
-                title: const Text('Tageswechsel', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Ein Tag läuft vom Tageswechsel bis zum nächsten. '
-                    'Eine Änderung gilt ab sofort für neue Messungen; bestehende behalten ihren Tag.'),
-                trailing: DropdownButton<int>(
+      body: SafeArea(
+        top: false,
+        child: SeitenListe(
+          kopf: const [Skala(), SizedBox(height: 20)],
+          inhalt: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _Abschnitt(
+              titel: 'Tageswechsel',
+              text: 'Ein Tag läuft vom Tageswechsel bis zum nächsten. '
+                  'Eine Änderung gilt ab sofort für neue Messungen; bestehende behalten ihren Tag.',
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(border: Border.all(color: f.ink, width: 2), borderRadius: gehaeuse(24)),
+                child: DropdownButton<int>(
                   value: daten.tageswechsel,
                   underline: const SizedBox(),
-                  style: zahl(16, farbe: f.ink),
+                  itemHeight: null,
+                  style: ueberschrift(30, farbe: f.ink),
                   items: [
                     for (var m = 0; m <= 360; m += 15)
-                      DropdownMenuItem(value: m, child: Text(uhrzeitAusMinutenNachMitternacht(m))),
+                      DropdownMenuItem(
+                          value: m,
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(uhrzeitAusMinutenNachMitternacht(m)))),
                   ],
                   onChanged: (m) {
                     if (m == null) return;
@@ -52,33 +61,45 @@ class EinstellungenScreen extends ConsumerWidget {
                   },
                 ),
               ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          if (web != null) AppInstallieren(web: web),
-          Card(
-            child: ListTile(
-              title: const Text('Info', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('StoppApp · Version ${version.value ?? '…'}'),
             ),
-          ),
-          if (web != null)
-            ValueListenableBuilder(
-              valueListenable: web.neueVersion,
-              builder: (context, neu, _) => neu
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: FilledButton(
-                        onPressed: () => neueVersionLaden(ref.read(dienstProvider).gespeichert, web),
-                        child: const Text('Neue Version laden'),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-        ],
+            if (web != null) AppInstallieren(web: web),
+            _Abschnitt(titel: 'Info', text: 'StoppApp · Version ${version.value ?? '…'}'),
+            if (web != null)
+              ValueListenableBuilder(
+                valueListenable: web.neueVersion,
+                builder: (context, neu, _) => neu
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilledButton(
+                          onPressed: () => neueVersionLaden(ref.read(dienstProvider).gespeichert, web),
+                          child: const Text('Neue Version laden'),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+          ]),
+        ),
       ),
     );
   }
+}
+
+class _Abschnitt extends StatelessWidget {
+  const _Abschnitt({required this.titel, required this.text, this.child});
+  final String titel;
+  final String text;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AbschnittTitel(titel),
+          const SizedBox(height: 6),
+          Text(text, style: TextStyle(color: context.farben.muted, fontSize: 16, height: 1.4)),
+          if (child != null) ...[const SizedBox(height: 14), child!],
+        ]),
+      );
 }
 
 /// Bereich „App installieren“: Knopf, wo der Browser ihn anbietet, sonst eine
@@ -105,26 +126,12 @@ class AppInstallieren extends StatelessWidget {
         builder: (context, weg, _) {
           final text = anleitung(weg);
           if (text == null) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('App installieren', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  const SizedBox(height: 4),
-                  Text(text, style: TextStyle(color: context.farben.muted)),
-                  if (weg == InstallWeg.knopf) ...[
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                      onPressed: web.installieren,
-                      child: const Text('Installieren'),
-                    ),
-                  ],
-                ]),
-              ),
-            ),
+          return _Abschnitt(
+            titel: 'App installieren',
+            text: text,
+            child: weg == InstallWeg.knopf
+                ? FilledButton(onPressed: web.installieren, child: const Text('Installieren'))
+                : null,
           );
         },
       );

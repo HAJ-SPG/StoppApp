@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
 import 'statistik_filter.dart';
@@ -21,17 +22,9 @@ class EreignisDetailScreen extends ConsumerWidget {
     final messungen = gefilterteMessungen(daten, a.filter).where((m) => m.ereignisId == ereignisId).toList();
     final dauern = [for (final m in messungen) m.stopp!.difference(m.start)];
     final k = kennzahlen(dauern);
-    return Scaffold(
-      appBar: AppBar(title: Text(daten.ereignisName(ereignisId))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          const StatistikFilterKopf(),
-          const SizedBox(height: 8),
-          if (messungen.isEmpty)
-            const LeerHinweis('Keine Messungen im gewählten Zeitraum.')
-          else ...[
-            _Kennzahlen(k),
+    final diagramme = messungen.isEmpty
+        ? const <Widget>[]
+        : <Widget>[
             _Abschnitt(
               titel: verlaufProWoche(a.filter) ? 'Verlauf (Ø pro Woche)' : 'Verlauf (Ø pro Tag)',
               child: _VerlaufDiagramm(verlauf(messungen, a.filter), k.median, a.filter),
@@ -42,13 +35,36 @@ class EreignisDetailScreen extends ConsumerWidget {
             ),
             _Abschnitt(titel: 'Verteilung', child: _Histogramm(histogramm(dauern))),
             _Abschnitt(titel: 'Nach Wochentag', child: _Wochentage(nachWochentag(messungen))),
+          ];
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        top: false,
+        child: SeitenListe(
+          breite: 1040,
+          kopf: [
+            SeitenTitel(daten.ereignisName(ereignisId)),
+            const SizedBox(height: 16),
+            const StatistikFilterKopf(),
+            const SizedBox(height: 8),
           ],
-        ],
+          inhalt: messungen.isEmpty
+              ? const LeerHinweis('Keine Messungen im gewählten Zeitraum.')
+              : LayoutBuilder(builder: (context, c) {
+                  final spalten = c.maxWidth >= 720 ? 2 : 1;
+                  final breite = (c.maxWidth - 32 * (spalten - 1)) / spalten;
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    _Kennzahlen(k),
+                    Wrap(spacing: 32, children: [for (final d in diagramme) SizedBox(width: breite, child: d)]),
+                  ]);
+                }),
+        ),
       ),
     );
   }
 }
 
+/// Kennzahlen: der Durchschnitt groß, das Übrige als Reihe darunter.
 class _Kennzahlen extends StatelessWidget {
   const _Kennzahlen(this.k);
   final Kennzahlen k;
@@ -56,31 +72,29 @@ class _Kennzahlen extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = context.farben;
     final werte = [
-      ('Ø', formatDauer(k.durchschnitt)),
       ('Median', formatDauer(k.median)),
       ('Anzahl', '${k.anzahl}'),
       ('Min', formatDauer(k.min)),
       ('Max', formatDauer(k.max)),
       ('Summe', formatDauer(k.summe)),
     ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 2.2,
-          children: [
-            for (final (t, w) in werte)
-              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(t, style: TextStyle(fontSize: 12, color: f.muted)),
-                FittedBox(child: Text(w, style: zahl(16, gewicht: FontWeight.w600))),
-              ]),
-          ],
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Semantics(
+        label: 'Durchschnitt ${formatDauer(k.durchschnitt)}',
+        excludeSemantics: true,
+        child: Text('Ø ${formatDauer(k.durchschnitt)}', style: ueberschrift(56, breite: 75)),
       ),
-    );
+      const SizedBox(height: 14),
+      Wrap(spacing: 24, runSpacing: 12, children: [
+        for (final (t, w) in werte)
+          MergeSemantics(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t, style: TextStyle(fontSize: 14, color: f.muted)),
+              Text(w, style: zahl(17, gewicht: FontWeight.w600)),
+            ]),
+          ),
+      ]),
+    ]);
   }
 }
 
@@ -90,11 +104,11 @@ class _Abschnitt extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20),
+        padding: const EdgeInsets.only(top: 32),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(titel, style: ueberschrift(17)),
+          AbschnittTitel(titel),
           const SizedBox(height: 10),
-          SizedBox(height: 180, child: child),
+          SizedBox(height: 200, child: child),
         ]),
       );
 }
@@ -118,7 +132,7 @@ Widget _datumsLabel(BuildContext context, StatistikFilter f, double v) {
 AxisTitles _minutenAchse(BuildContext context) => AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 34,
+        reservedSize: 38,
         getTitlesWidget: (v, meta) =>
             v == meta.max ? const SizedBox() : Text(v.round().toString(), style: achsenStil(context)),
       ),
@@ -129,7 +143,7 @@ LineTouchTooltipData _linienTooltip(BuildContext context, String Function(LineBa
       getTooltipColor: (_) => context.farben.ink,
       getTooltipItems: (spots) => [
         for (final s in spots)
-          s.barIndex == 0 ? LineTooltipItem(text(s), TextStyle(color: context.farben.paper, fontSize: 12)) : null,
+          s.barIndex == 0 ? LineTooltipItem(text(s), TextStyle(color: context.farben.paper, fontSize: 14)) : null,
       ],
     );
 
@@ -156,7 +170,7 @@ class _VerlaufDiagramm extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 22,
+            reservedSize: 26,
             interval: _datumsIntervall(filter),
             getTitlesWidget: (v, meta) => _datumsLabel(context, filter, v),
           ),
@@ -174,9 +188,13 @@ class _VerlaufDiagramm extends StatelessWidget {
       lineBarsData: [
         LineChartBarData(
           spots: [for (final p in punkte) FlSpot(x(p.tag), minuten(p.durchschnitt))],
-          color: f.go,
+          color: f.ink,
           barWidth: 2.5,
-          dotData: FlDotData(show: punkte.length < 40),
+          dotData: FlDotData(
+            show: punkte.length < 40,
+            getDotPainter: (_, _, _, _) =>
+                FlDotCirclePainter(radius: 5, color: f.band, strokeWidth: 2, strokeColor: f.ink),
+          ),
         ),
       ],
     ));
@@ -208,7 +226,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 40,
+            reservedSize: 48,
             interval: maxY - minY <= 120 ? 30 : ((maxY - minY) / 4 / 60).ceil() * 60.0,
             getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
                 ? const SizedBox()
@@ -218,7 +236,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 22,
+            reservedSize: 26,
             interval: _datumsIntervall(filter),
             getTitlesWidget: (v, meta) => _datumsLabel(context, filter, v),
           ),
@@ -229,7 +247,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
           ScatterSpot(
             p.tag.tageSeit(filter.von).toDouble(),
             p.minutenSeitTageswechsel.toDouble(),
-            dotPainter: FlDotCirclePainter(radius: 4, color: f.go),
+            dotPainter: FlDotCirclePainter(radius: 5, color: f.band, strokeWidth: 1.5, strokeColor: f.ink),
           ),
       ],
       scatterTouchData: ScatterTouchData(
@@ -237,7 +255,7 @@ class _UhrzeitDiagramm extends StatelessWidget {
           getTooltipColor: (_) => f.ink,
           getTooltipItems: (s) => ScatterTooltipItem(
             '${datumKurz(filter.von.plusTage(s.x.round()))}: ${uhrzeitAusMinuten(s.y.round(), tageswechsel)}',
-            textStyle: TextStyle(color: f.paper, fontSize: 12),
+            textStyle: TextStyle(color: f.paper, fontSize: 14),
           ),
         ),
       ),
@@ -257,8 +275,10 @@ extension on ScatterChart {
         top: 0,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: f.goSoft, borderRadius: BorderRadius.circular(8)),
-          child: Text('Ø-Start ${uhrzeitAusMinuten(avg, tageswechsel)}', style: zahl(12, farbe: f.ink)),
+          decoration: BoxDecoration(
+              color: f.band, borderRadius: gehaeuse(12), border: Border.all(color: f.ink, width: 1.5)),
+          child: Text('Ø-Start ${uhrzeitAusMinuten(avg, tageswechsel)}',
+              style: zahl(13, gewicht: FontWeight.w600, farbe: f.aufBand)),
         ),
       ),
     ]);
@@ -269,7 +289,7 @@ BarTouchData _balkenTooltip(BuildContext context, String Function(int gruppe, do
       touchTooltipData: BarTouchTooltipData(
         getTooltipColor: (_) => context.farben.ink,
         getTooltipItem: (g, gi, rod, ri) =>
-            BarTooltipItem(text(g.x, rod.toY), TextStyle(color: context.farben.paper, fontSize: 12)),
+            BarTooltipItem(text(g.x, rod.toY), TextStyle(color: context.farben.paper, fontSize: 14)),
       ),
     );
 
@@ -299,7 +319,7 @@ class _Histogramm extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 22,
+            reservedSize: 26,
             getTitlesWidget: (v, meta) {
               final i = v.round();
               if (i != 0 && i != klassen.length - 1 && i != klassen.length ~/ 2) return const SizedBox();
@@ -314,8 +334,9 @@ class _Histogramm extends StatelessWidget {
           BarChartGroupData(x: i, barRods: [
             BarChartRodData(
               toY: klassen[i].anzahl.toDouble(),
-              color: f.go,
+              color: f.band,
               width: 16,
+              borderSide: BorderSide(color: f.ink, width: 1.5),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
             ),
           ]),
@@ -340,7 +361,7 @@ class _Wochentage extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 22,
+            reservedSize: 26,
             getTitlesWidget: (v, meta) => Text(wochentagKurz[v.round()], style: achsenStil(context)),
           ),
         ),
@@ -354,8 +375,9 @@ class _Wochentage extends StatelessWidget {
           BarChartGroupData(x: i, barRods: [
             BarChartRodData(
               toY: werte[i] == null ? 0 : minuten(werte[i]!),
-              color: f.go,
+              color: f.band,
               width: 18,
+              borderSide: BorderSide(color: f.ink, width: 1.5),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
             ),
           ]),

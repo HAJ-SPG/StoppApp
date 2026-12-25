@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../domain/domain.dart';
+import 'band.dart';
 import 'theme.dart';
 
 const locale = 'de_AT';
@@ -11,6 +12,8 @@ String datumLang(Tag t) => DateFormat('EEEE, d. MMMM', locale).format(t.datum);
 String datumMittel(Tag t) => DateFormat('EEE, d. MMM yyyy', locale).format(t.datum);
 String datumKurz(Tag t) => DateFormat('d. M.', locale).format(t.datum);
 String monatJahr(DateTime d) => DateFormat('MMMM yyyy', locale).format(d);
+
+String schritteText(int n) => n == 1 ? '1 Schritt' : '$n Schritte';
 
 /// Führt eine Änderung aus. Zeigt bei Erfolg einen Hinweis mit „Rückgängig“
 /// (ca. 5 s), bei einem fachlichen Fehler dessen Meldung.
@@ -46,7 +49,7 @@ void fehlerZeigen(BuildContext context, String meldung) {
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(SnackBar(
-    content: Text(meldung),
+    content: Text(meldung, style: TextStyle(color: context.farben.aufStop)),
     backgroundColor: context.farben.stop,
     duration: const Duration(seconds: 4),
   ));
@@ -58,13 +61,12 @@ Future<bool> bestaetigen(BuildContext context,
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      backgroundColor: f.surface,
-      title: Text(titel, style: ueberschrift(20)),
+      title: Text(titel),
       content: text == null ? null : Text(text),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: gefaehrlich ? f.stop : f.go, foregroundColor: f.onSolid),
+          style: gefaehrlich ? gefahrKnopf(f) : null,
           onPressed: () => Navigator.pop(c, true),
           child: Text(knopf),
         ),
@@ -80,8 +82,7 @@ Future<String?> textEingeben(BuildContext context,
   return showDialog<String>(
     context: context,
     builder: (c) => AlertDialog(
-      backgroundColor: c.farben.surface,
-      title: Text(titel, style: ueberschrift(20)),
+      title: Text(titel),
       content: TextField(
         controller: ctrl,
         autofocus: true,
@@ -97,25 +98,59 @@ Future<String?> textEingeben(BuildContext context,
   );
 }
 
-/// Kopfzeile eines Sheets.
+ButtonStyle gefahrKnopf(StoppFarben f) =>
+    FilledButton.styleFrom(backgroundColor: f.stop, foregroundColor: f.aufStop).copyWith(
+      side: WidgetStateProperty.resolveWith(
+          (s) => BorderSide(color: f.ink, width: s.contains(WidgetState.focused) ? 3.5 : 2)),
+    );
+
+/// Textknopf zum Anlegen: gelbes Plus und Text.
+class PlusKnopf extends StatelessWidget {
+  const PlusKnopf(this.text, {super.key, required this.onPressed});
+  final String text;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final f = context.farben;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        icon: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+              color: f.band, borderRadius: gehaeuse(14), border: Border.all(color: f.ink, width: 2)),
+          child: Icon(Icons.add, size: 18, color: f.aufBand),
+        ),
+        label: Text(text),
+      ),
+    );
+  }
+}
+
+/// Kopfzeile eines Sheets mit Skala am oberen Rand.
 class SheetTitel extends StatelessWidget {
   const SheetTitel(this.titel, {super.key, this.untertitel});
   final String titel;
   final String? untertitel;
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(titel, style: ueberschrift(22, gewicht: FontWeight.w800)),
-            if (untertitel != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(untertitel!, style: TextStyle(color: context.farben.muted)),
-              ),
-          ],
-        ),
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(padding: EdgeInsets.only(left: 38), child: Skala(hoehe: 12, abstand: 8)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Semantics(header: true, child: Text(titel, style: ueberschrift(28))),
+              if (untertitel != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(untertitel!, style: TextStyle(color: context.farben.muted)),
+                ),
+            ]),
+          ),
+        ],
       );
 }
 
@@ -128,7 +163,7 @@ class KettenPunkt extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: groesse,
         height: groesse,
-        decoration: BoxDecoration(color: context.farben.kette(farbe), shape: BoxShape.circle),
+        decoration: BoxDecoration(color: context.farben.kette(farbe), borderRadius: gehaeuse(groesse / 2)),
       );
 }
 
@@ -143,31 +178,30 @@ class KettenChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = context.farben;
-    final rand = warnung ? f.stop : f.line;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: rand, width: 1.5),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (farbe != null) ...[KettenPunkt(farbe!, groesse: 10), const SizedBox(width: 6)],
-            Flexible(
-              child: Text(
-                name ?? 'Keine Kette',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: warnung ? f.stop : f.ink),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.expand_more, size: 16, color: warnung ? f.stop : f.muted),
-          ]),
+    final punkt = farbe;
+    return Druckflaeche(
+      radius: gehaeuse(22),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          border: Border.all(color: warnung ? f.stop : f.ink, width: 2),
+          borderRadius: gehaeuse(22),
         ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (punkt != null) ...[KettenPunkt(punkt, groesse: 14), const SizedBox(width: 8)],
+          Flexible(
+            child: Text(
+              name ?? 'Keine Kette',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: warnung ? f.stop : f.ink),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.expand_more, size: 18, color: warnung ? f.stop : f.ink),
+        ]),
       ),
     );
   }
@@ -216,10 +250,10 @@ Future<KettenWahl?> kettenSheet(
               SheetTitel(titel, untertitel: untertitel),
               for (final k in daten.kettenSortiert.where((k) => k.id != ausser))
                 ListTile(
-                  leading: KettenPunkt(k.farbe, groesse: 16),
+                  leading: KettenPunkt(k.farbe, groesse: 24),
                   title: Text(k.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${k.schritte.length} Schritte'),
-                  trailing: aktuell == k.id ? Icon(Icons.check, color: f.go) : null,
+                  subtitle: Text(schritteText(k.schritte.length)),
+                  trailing: aktuell == k.id ? Icon(Icons.check, color: f.ink, semanticLabel: 'ausgewählt') : null,
                   onTap: () => Navigator.pop(c, KetteGewaehlt(k.id)),
                 ),
               ListTile(
@@ -331,15 +365,15 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                   children: [
                     if (widget.wiederherstellenAnbieten && suche.archiviertExakt != null)
                       ListTile(
-                        leading: Icon(Icons.unarchive_outlined, color: f.go),
+                        leading: Icon(Icons.unarchive_outlined, color: f.ink),
                         title: Text('„${widget.daten.ereignisName(suche.archiviertExakt!)}“ wiederherstellen und einfügen'),
                         onTap: () => Navigator.pop(context, EreignisWiederherstellen(suche.archiviertExakt!)),
                       ),
                     if (widget.neuAnbieten && suche.neuMoeglich)
                       ListTile(
-                        leading: Icon(Icons.add, color: f.go),
+                        leading: Icon(Icons.add, color: f.ink),
                         title: Text('+ „$name“ als neues Ereignis anlegen',
-                            style: TextStyle(color: f.go, fontWeight: FontWeight.w700)),
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
                         onTap: () => Navigator.pop(context, EreignisNeu(name)),
                       ),
                     for (final id in suche.treffer)
@@ -363,15 +397,17 @@ class _EreignisSucheState extends State<_EreignisSuche> {
   }
 }
 
-/// Leerer Zustand mit Hinweistext.
+/// Leerer Zustand: ein leeres Stück Band und ein Satz, was zu tun ist.
 class LeerHinweis extends StatelessWidget {
   const LeerHinweis(this.text, {super.key});
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.farben.muted)),
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 28),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          BandReihe(const [BandArt.offen]),
+          const SizedBox(height: 14),
+          Text(text, style: const TextStyle(fontSize: 17, height: 1.35)),
+        ]),
       );
 }

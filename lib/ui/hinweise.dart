@@ -20,14 +20,14 @@ class Hinweisleiste extends ConsumerWidget {
         text: 'Die letzte Änderung ist noch nicht gespeichert.',
         knopf: 'Erneut speichern',
         onTap: dienst.erneutSpeichern,
-        farbe: f.stopSoft,
+        farbe: f.stopLeise,
       );
     }
     if (!ref.watch(datenDauerhaftProvider)) {
       return _Streifen(
         text: 'Dieser Browser speichert nichts dauerhaft (z. B. privates Fenster). '
             'Beim Schließen gehen die Messungen verloren.',
-        farbe: f.warnSoft,
+        farbe: f.bandLeise,
       );
     }
     if (web == null) return const SizedBox.shrink();
@@ -38,7 +38,7 @@ class Hinweisleiste extends ConsumerWidget {
               text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
               knopf: 'Neu laden',
               onTap: () => neueVersionLaden(dienst.gespeichert, web),
-              farbe: f.goSoft,
+              farbe: f.bandLeise,
             )
           : const SizedBox.shrink(),
     );

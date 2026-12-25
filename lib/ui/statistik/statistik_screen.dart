@@ -4,40 +4,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../state/providers.dart';
+import '../band.dart';
 import '../gemeinsam.dart';
 import '../theme.dart';
 import 'ereignis_detail_screen.dart';
 import 'statistik_filter.dart';
 
-class StatistikScreen extends StatelessWidget {
+class StatistikScreen extends StatefulWidget {
   const StatistikScreen({super.key});
+  @override
+  State<StatistikScreen> createState() => _StatistikScreenState();
+}
+
+class _StatistikScreenState extends State<StatistikScreen> {
+  bool _meinTag = false;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: SafeArea(
-          child: NestedScrollView(
-            headerSliverBuilder: (context, _) => [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('Statistik', style: ueberschrift(26, gewicht: FontWeight.w800)),
-                    const SizedBox(height: 12),
-                    const StatistikFilterKopf(),
-                  ]),
-                ),
-              ),
-              const SliverToBoxAdapter(child: TabBar(tabs: [Tab(text: 'Ereignisse'), Tab(text: 'Mein Tag')])),
-            ],
-            body: const TabBarView(children: [_EreignisseTab(), _MeinTagTab()]),
-          ),
+  Widget build(BuildContext context) => SafeArea(
+        bottom: false,
+        child: SeitenListe(
+          kopf: [
+            const SeitenTitel('Statistik'),
+            const SizedBox(height: 16),
+            const StatistikFilterKopf(),
+            const SizedBox(height: 8),
+            BandWahl<bool>(
+              werte: const [(false, 'Ereignisse'), (true, 'Mein Tag')],
+              gewaehlt: _meinTag,
+              onWahl: (v) => setState(() => _meinTag = v),
+            ),
+            const SizedBox(height: 12),
+          ],
+          inhalt: _meinTag ? const _MeinTag() : const _Ereignisse(),
         ),
       );
 }
 
-class _EreignisseTab extends ConsumerWidget {
-  const _EreignisseTab();
+class _Ereignisse extends ConsumerWidget {
+  const _Ereignisse();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,40 +50,34 @@ class _EreignisseTab extends ConsumerWidget {
     final zeilen = ereignisUebersicht(daten, a.filter);
     final f = context.farben;
     if (zeilen.isEmpty) return const LeerHinweis('Keine Messungen im gewählten Zeitraum.');
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: zeilen.length,
-      separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
-      itemBuilder: (context, i) {
-        final z = zeilen[i];
-        return InkWell(
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (i, z) in zeilen.indexed) ...[
+        if (i > 0) const Divider(),
+        Druckflaeche(
+          semantik: '${z.name}, Durchschnitt ${formatDauer(z.kennzahlen.durchschnitt)}, '
+              '${z.kennzahlen.anzahl} Messungen, Summe ${formatDauer(z.kennzahlen.summe)}',
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => EreignisDetailScreen(ereignisId: z.ereignisId))),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(children: [
               Expanded(
-                flex: 5,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(z.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(z.name, style: ueberschrift(21, breite: 88)),
+                  const SizedBox(height: 3),
                   Text('${z.kennzahlen.anzahl}× · ${formatDauer(z.kennzahlen.summe)}',
-                      style: zahl(12, farbe: f.muted)),
+                      style: zahl(13, farbe: f.muted)),
                 ]),
               ),
-              SizedBox(width: 70, height: 28, child: _Sparkline(z.verlauf)),
+              const SizedBox(width: 10),
+              SizedBox(width: 64, height: 30, child: _Sparkline(z.verlauf)),
               const SizedBox(width: 12),
-              SizedBox(
-                width: 76,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('Ø', style: TextStyle(fontSize: 11, color: f.muted)),
-                  Text(formatDauer(z.kennzahlen.durchschnitt), style: zahl(13, gewicht: FontWeight.w600)),
-                ]),
-              ),
+              Text('Ø ${formatDauer(z.kennzahlen.durchschnitt)}', style: ueberschrift(20)),
             ]),
           ),
-        );
-      },
-    );
+        ),
+      ],
+    ]);
   }
 }
 
@@ -98,7 +96,7 @@ class _Sparkline extends StatelessWidget {
       lineBarsData: [
         LineChartBarData(
           spots: [for (var i = 0; i < punkte.length; i++) FlSpot(i.toDouble(), minuten(punkte[i].durchschnitt))],
-          color: f.go,
+          color: f.ink,
           barWidth: 2,
           dotData: const FlDotData(show: false),
           isCurved: false,
@@ -108,8 +106,8 @@ class _Sparkline extends StatelessWidget {
   }
 }
 
-class _MeinTagTab extends ConsumerWidget {
-  const _MeinTagTab();
+class _MeinTag extends ConsumerWidget {
+  const _MeinTag();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,45 +117,29 @@ class _MeinTagTab extends ConsumerWidget {
     final f = context.farben;
     if (t.tage == 0) return const LeerHinweis('Keine Messungen im gewählten Zeitraum.');
     final maxMin = t.zeilen.map((z) => minuten(z.proTag)).fold<double>(0, (a, b) => a > b ? a : b);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Expanded(child: Text('Gemessen pro Tag (Ø)', style: TextStyle(color: f.muted))),
-              Text(formatDauer(t.summeProTag), style: zahl(20, gewicht: FontWeight.w600)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 4),
+      Text(formatDauer(t.summeProTag), style: ueberschrift(56, breite: 75)),
+      const SizedBox(height: 4),
+      Text('gemessen pro Tag, Ø aus ${t.tage} ${t.tage == 1 ? 'Tag' : 'Tagen'} mit Messungen',
+          style: TextStyle(color: f.muted, fontSize: 15)),
+      const SizedBox(height: 20),
+      for (final z in t.zeilen)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Tooltip(
+            triggerMode: TooltipTriggerMode.tap,
+            message: '${z.name}: Ø ${formatDauer(z.proTag)} pro Tag',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                Text(formatDauer(z.proTag), style: zahl(15, gewicht: FontWeight.w600)),
+              ]),
+              const SizedBox(height: 5),
+              BandLaenge(maxMin == 0 ? 0 : minuten(z.proTag) / maxMin, hoehe: 22),
             ]),
           ),
         ),
-        const SizedBox(height: 8),
-        Text('Ø pro Tag, bezogen auf ${t.tage} ${t.tage == 1 ? 'Tag' : 'Tage'} mit Messungen',
-            style: TextStyle(color: f.muted, fontSize: 12)),
-        const SizedBox(height: 12),
-        for (final z in t.zeilen)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Tooltip(
-              triggerMode: TooltipTriggerMode.tap,
-              message: '${z.name}: Ø ${formatDauer(z.proTag)} pro Tag',
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(z.name)),
-                  Text(formatDauer(z.proTag), style: zahl(13)),
-                ]),
-                const SizedBox(height: 4),
-                LayoutBuilder(
-                  builder: (context, c) => Container(
-                    height: 12,
-                    width: maxMin == 0 ? 0 : c.maxWidth * minuten(z.proTag) / maxMin,
-                    decoration: BoxDecoration(color: f.go, borderRadius: BorderRadius.circular(4)),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-      ],
-    );
+    ]);
   }
 }
