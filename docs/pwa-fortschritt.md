@@ -90,6 +90,18 @@ Prüfsummen, `drift_worker.js` (bytegleich nachgebaut), Actions, Pakete und Gehe
 - [x] 2d6 niedrig: README nennt „Einschieben“, bevor es das gibt.
 - [x] 2d7 niedrig: Doppelklick auf „Löschen“ überspringt am Rechner die Rückfrage (`messung_sheet.dart`).
 
+### Runde 2, Datenspeicherung und Sicherheit der App (2b)
+Einschleusen nicht möglich, CSP greift, keine fremden Server.
+- [ ] 2b1 hoch: Ist der Speicher des Geräts voll, startet die App im Browser leer, obwohl Daten da sind (`web_start.dart`, `_oeffnen`).
+- [ ] 2b2 mittel: Alter Tab mit hängendem Schreibversuch überschreibt nach der Übergabe die Daten des neuen Tabs (`web_start.dart`, `drift_speicher.dart`).
+- [ ] 2b3 mittel: Übernahme von einem eingefrorenen Tab mit Schreibfehler: neuer Tab arbeitet auf der unvollständigen Kopie des Workers.
+- [ ] 2b4 mittel: Stirbt der Datenbank-Worker, gehen Änderungen ohne Hinweis verloren (Zeitgrenze fehlt).
+- [ ] 2b5 niedrig: Übergabe bei bleibendem Schreibfehler verwirft die Änderung stumm.
+- [ ] 2b6 niedrig: Neuladen bis etwa 0,1 s nach dem Tippen kann die Änderung weiterhin verlieren (Runde 1, b3, nur gemildert).
+- [ ] 2b7 niedrig: Kyrillisch, Griechisch, Arabisch, Chinesisch usw. erscheinen als Kästchen.
+- [ ] 2b8 niedrig: Namen nur aus unsichtbaren Zeichen (U+200E, U+00AD, U+200D) möglich.
+- [ ] 2b9 niedrig: Überlauf bei extrem langer laufender Messung (nur mit beschädigten Daten).
+
 ## Befunde (noch zu beheben, erst Test, dann Fix)
 - [x] Messung bearbeiten rundet Start und Stopp auf Minuten, auch wenn man nur das Ereignis ändert; Messungen unter 1 Min lassen sich dann gar nicht speichern (`messung_sheet.dart`).
 - [x] Lücke nachtragen: vorbelegte Zeiten verlieren die Sekunden und überschneiden sich mit der vorigen Messung.
