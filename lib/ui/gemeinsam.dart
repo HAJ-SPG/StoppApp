@@ -27,8 +27,9 @@ bool aktion(
   final messenger = ScaffoldMessenger.of(context);
   try {
     final a = f();
+    // Ein älteres „Rückgängig“ gilt nicht mehr.
+    messenger.hideCurrentSnackBar();
     if (meldung != null || rueckgaengig) {
-      messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(
         content: Text(meldung ?? 'Gespeichert'),
         duration: const Duration(seconds: 5),
@@ -391,6 +392,14 @@ class _EreignisSucheState extends State<_EreignisSuche> {
                       ListTile(
                         title: Text(widget.daten.ereignisName(id)),
                         onTap: () => Navigator.pop(context, EreignisBestehend(id)),
+                      ),
+                    if (!widget.wiederherstellenAnbieten && suche.archiviertExakt != null)
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                            '„${widget.daten.ereignisName(suche.archiviertExakt!)}“ ist archiviert. '
+                            'Unter „Ketten“ → „Ereignisse“ kannst du es wiederherstellen.',
+                            style: TextStyle(color: f.muted)),
                       ),
                     if (suche.treffer.isEmpty && !suche.neuMoeglich && suche.archiviertExakt == null)
                       Padding(

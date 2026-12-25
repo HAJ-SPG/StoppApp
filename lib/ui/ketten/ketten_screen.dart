@@ -176,7 +176,7 @@ class _EreignisseTab extends ConsumerWidget {
   Future<void> _bearbeiten(BuildContext context, WidgetRef ref, Ereignis e) async {
     final dienst = ref.read(dienstProvider);
     final f = context.farben;
-    final mitMessungen = dienst.hatMessungen(e.id);
+    final archivieren = dienst.wirdArchiviert(e.id);
     final wahl = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(
@@ -188,10 +188,11 @@ class _EreignisseTab extends ConsumerWidget {
             onTap: () => Navigator.pop(c, 'umbenennen'),
           ),
           ListTile(
-            leading: Icon(mitMessungen ? Icons.archive_outlined : Icons.delete_outline, color: f.stop),
-            title: Text(mitMessungen ? 'Archivieren' : 'Löschen', style: TextStyle(color: f.stop)),
-            subtitle: Text(mitMessungen
-                ? 'Hat Messungen: wird archiviert und aus allen Ketten entfernt.'
+            leading: Icon(archivieren ? Icons.archive_outlined : Icons.delete_outline, color: f.stop),
+            title: Text(archivieren ? 'Archivieren' : 'Löschen', style: TextStyle(color: f.stop)),
+            subtitle: Text(archivieren
+                ? '${dienst.hatMessungen(e.id) ? 'Hat Messungen' : 'Steht im Ablauf eines Tages'}: '
+                    'wird archiviert und aus allen Ketten entfernt.'
                 : 'Keine Messungen: wird gelöscht.'),
             onTap: () => Navigator.pop(c, 'entfernen'),
           ),
@@ -205,7 +206,7 @@ class _EreignisseTab extends ConsumerWidget {
       if (name == null || !context.mounted) return;
       aktion(context, dienst, () => dienst.ereignisUmbenennen(e.id, name), meldung: 'Umbenannt');
     } else if (wahl == 'entfernen') {
-      if (mitMessungen) {
+      if (archivieren) {
         final ok = await bestaetigen(context,
             titel: '„${e.name}“ archivieren?',
             text: 'Das Ereignis wird aus allen Ketten entfernt und erscheint in keiner Auswahl mehr. '
@@ -215,7 +216,7 @@ class _EreignisseTab extends ConsumerWidget {
         if (!ok || !context.mounted) return;
       }
       aktion(context, dienst, () => dienst.ereignisEntfernen(e.id).$1,
-          meldung: mitMessungen ? '„${e.name}“ archiviert' : '„${e.name}“ gelöscht');
+          meldung: archivieren ? '„${e.name}“ archiviert' : '„${e.name}“ gelöscht');
     }
   }
 

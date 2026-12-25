@@ -121,16 +121,20 @@ class StatistikNotifier extends Notifier<StatistikAuswahl> {
   StatistikAuswahl build() {
     final heute = ref.read(dienstProvider).heute;
     final (von, bis) = kalenderZeitraum(Zeitraum.woche, heute);
+    // Bleibt die App über den Tageswechsel offen, wandert der laufende Zeitraum mit.
+    ref.listen(heuteTagProvider, (alt, neu) {
+      final z = state.zeitraum;
+      if (alt == null || z == Zeitraum.frei || state.von != kalenderZeitraum(z, alt).$1) return;
+      final (von, bis) = kalenderZeitraum(z, neu);
+      state = state.kopie(von: von, bis: bis);
+    });
     return StatistikAuswahl(zeitraum: Zeitraum.woche, von: von, bis: bis);
   }
 
   Tag get _heute => ref.read(dienstProvider).heute;
 
   void zeitraumWaehlen(Zeitraum z) {
-    if (z == Zeitraum.frei) {
-      state = state.kopie(zeitraum: z);
-      return;
-    }
+    if (z == state.zeitraum && z == Zeitraum.frei) return;
     final (von, bis) = kalenderZeitraum(z, _heute);
     state = state.kopie(zeitraum: z, von: von, bis: bis);
   }

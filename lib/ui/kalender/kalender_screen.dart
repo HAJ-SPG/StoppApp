@@ -88,6 +88,14 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
   Widget build(BuildContext context) {
     final daten = ref.watch(datenProvider);
     final heute = ref.watch(heuteTagProvider);
+    // Bleibt die App über den Tageswechsel offen, wandert die Auswahl „heute“ mit.
+    ref.listen(heuteTagProvider, (alt, neu) {
+      if (alt == null || _gewaehlt != alt) return;
+      setState(() {
+        if (_monat.year == alt.jahr && _monat.month == alt.monat) _monat = DateTime(neu.jahr, neu.monat);
+        _gewaehlt = neu;
+      });
+    });
     final f = context.farben;
     final raster = <Widget>[
       SeitenTitel('Kalender',

@@ -70,21 +70,21 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [x] f6 niedrig: `ios-einrichtung.md` nennt `build/v1`; ADR 0001 und SPEC 11 nennen andere Bausteine als der Code.
 
 ### Runde 1, Fachlogik (a)
-- [ ] a1 hoch: Ereignis löschen, das im heutigen Tageslauf steht: Schritt „?“, Messung ohne Ereignis, ID wird neu vergeben. Archivieren, wenn es in einem Tageslauf vorkommt.
-- [ ] a2 mittel: Ketten-ID wird nach dem Löschen neu vergeben, Tagesläufe der alten Kette gelten als die neue.
-- [ ] a3 mittel: Statistik „Frei“ beginnt nicht mit dem laufenden Jahr.
-- [ ] a4 mittel: Nach Wochenregel oder Tageswechsel fehlt der Tageslauf bis zu 60 s (`tagesSicherstellen` auch nach der Änderung).
-- [ ] a5 mittel: Leere Kette wird Tageslauf mit 0 Schritten, „Fertig für heute“, nachträglich hinzugefügte Schritte kommen nicht an.
-- [ ] a6 niedrig: Uhr springt zurück: Start überschneidet sich mit früherer Messung.
-- [ ] a7 niedrig: Doppelte Stunde am Ende der Sommerzeit beim Bearbeiten falsch zugeordnet; Tageswechsel 02:15 bis 02:45 springt an diesem Tag zurück.
-- [ ] a8 niedrig: „Rückgängig“ bleibt nach Start sichtbar, wirkt aber nicht.
-- [ ] a9 niedrig: Kalender und Statistik bleiben nach dem Tageswechsel stehen, wenn die App offen bleibt.
-- [ ] a10 niedrig: Vergangener Tag: Chip im Protokoll nennt eine andere Kette als die Zelle.
-- [ ] a11 niedrig: Verlauf pro Woche: erster Punkt links außerhalb.
-- [ ] a12 niedrig: Statistikfilter auf verschwundenen Kettennamen zeigt „Alle Ketten“, filtert aber.
-- [ ] a13 niedrig: Einschieben mit Namen eines archivierten Ereignisses: leere Liste ohne Hinweis.
-- [ ] a14 niedrig: Neues Ereignis im Messungs-Sheet bleibt nach „Abbrechen“ bestehen.
-- [ ] a15 niedrig: Lücke unter anderem Tageswechsel: geänderte Zeit landet am falschen Datum.
+- [x] a1 hoch: Ereignis löschen, das im heutigen Tageslauf steht: Schritt „?“, Messung ohne Ereignis, ID wird neu vergeben. Archivieren, wenn es in einem Tageslauf vorkommt.
+- [x] a2 mittel: Ketten-ID wird nach dem Löschen neu vergeben, Tagesläufe der alten Kette gelten als die neue.
+- [x] a3 mittel: Statistik „Frei“ beginnt nicht mit dem laufenden Jahr.
+- [x] a4 mittel: Nach Wochenregel oder Tageswechsel fehlt der Tageslauf bis zu 60 s (`tagesSicherstellen` auch nach der Änderung).
+- [x] a5 mittel: Leere Kette wird Tageslauf mit 0 Schritten, „Fertig für heute“, nachträglich hinzugefügte Schritte kommen nicht an.
+- [x] a6 niedrig: Uhr springt zurück: Start überschneidet sich mit früherer Messung.
+- [x] a7 niedrig: Doppelte Stunde am Ende der Sommerzeit beim Bearbeiten falsch zugeordnet; Tageswechsel 02:15 bis 02:45 springt an diesem Tag zurück.
+- [x] a8 niedrig: „Rückgängig“ bleibt nach Start sichtbar, wirkt aber nicht.
+- [x] a9 niedrig: Kalender und Statistik bleiben nach dem Tageswechsel stehen, wenn die App offen bleibt.
+- [x] a10 niedrig: Vergangener Tag: Chip im Protokoll nennt eine andere Kette als die Zelle.
+- [x] a11 niedrig: Verlauf pro Woche: erster Punkt links außerhalb.
+- [x] a12 niedrig: Statistikfilter auf verschwundenen Kettennamen zeigt „Alle Ketten“, filtert aber.
+- [x] a13 niedrig: Einschieben mit Namen eines archivierten Ereignisses: leere Liste ohne Hinweis.
+- [x] a14 niedrig: Neues Ereignis im Messungs-Sheet bleibt nach „Abbrechen“ bestehen.
+- [x] a15 niedrig: Lücke unter anderem Tageswechsel: geänderte Zeit landet am falschen Datum.
 
 ## Annahmen
 - Um dauerhaften Speicher bittet die App erst nach der ersten Änderung (Firefox fragt sichtbar nach).

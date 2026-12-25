@@ -41,6 +41,9 @@ class _MessungSheet extends ConsumerStatefulWidget {
 
 class _MessungSheetState extends ConsumerState<_MessungSheet> {
   int? _ereignisId;
+
+  /// Name eines neuen Ereignisses. Es entsteht erst beim Speichern.
+  String? _neuesEreignis;
   late DateTime _start;
   late DateTime _stopp;
   String? _fehler;
@@ -75,14 +78,17 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
     if (wahl == null || !mounted) return;
     switch (wahl) {
       case EreignisBestehend(:final id):
-        setState(() => _ereignisId = id);
+        setState(() {
+          _ereignisId = id;
+          _neuesEreignis = null;
+          _fehler = null;
+        });
       case EreignisNeu(:final name):
-        try {
-          final (_, id) = dienst.ereignisAnlegen(name);
-          setState(() => _ereignisId = id);
-        } on FachFehler catch (e) {
-          setState(() => _fehler = e.meldung);
-        }
+        setState(() {
+          _ereignisId = null;
+          _neuesEreignis = name;
+          _fehler = null;
+        });
       case EreignisWiederherstellen():
         break;
     }
@@ -98,7 +104,7 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
     );
     if (t == null || !mounted || (t.hour == bisher.hour && t.minute == bisher.minute)) return;
     final neu = uhrzeitBearbeiten(
-        widget.tag, t.hour, t.minute, ref.read(dienstProvider).daten.tageswechsel, widget.messung == null ? null : bisher);
+        widget.tag, t.hour, t.minute, ref.read(dienstProvider).daten.tageswechsel, widget.messung == null && widget.von == null ? null : bisher);
     setState(() {
       if (start) {
         _start = neu;
@@ -111,19 +117,17 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
 
   void _speichern() {
     final dienst = ref.read(dienstProvider);
-    final id = _ereignisId;
-    if (id == null) {
+    final neu = _neuesEreignis;
+    if (_ereignisId == null && neu == null) {
       setState(() => _fehler = 'Bitte ein Ereignis wählen.');
       return;
     }
     try {
       final m = widget.messung;
-      final Aenderung a;
-      if (m == null) {
-        a = dienst.messungNachtragen(tag: widget.tag, ereignisId: id, start: _start, stopp: _stopp);
-      } else {
-        a = dienst.messungBearbeiten(id: m.id, ereignisId: id, start: _start, stopp: _stopp);
-      }
+      Aenderung sichern(int id) => m == null
+          ? dienst.messungNachtragen(tag: widget.tag, ereignisId: id, start: _start, stopp: _stopp)
+          : dienst.messungBearbeiten(id: m.id, ereignisId: id, start: _start, stopp: _stopp);
+      final a = neu == null ? sichern(_ereignisId!) : dienst.mitNeuemEreignis(neu, sichern);
       Navigator.pop(context);
       _hinweis(m == null ? 'Messung nachgetragen' : 'Messung gespeichert', a);
     } on FachFehler catch (e) {
@@ -167,7 +171,7 @@ class _MessungSheetState extends ConsumerState<_MessungSheet> {
               untertitel: datumLang(widget.tag)),
           ListTile(
             leading: const Icon(Icons.label_outline),
-            title: Text(_ereignisId == null ? 'Ereignis wählen' : daten.ereignisName(_ereignisId!),
+            title: Text(_neuesEreignis ?? (_ereignisId == null ? 'Ereignis wählen' : daten.ereignisName(_ereignisId!)),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             trailing: const Icon(Icons.chevron_right),
             onTap: _ereignisWaehlen,

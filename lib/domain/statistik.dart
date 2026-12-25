@@ -140,7 +140,9 @@ List<VerlaufPunkt> verlauf(List<Messung> messungen, StatistikFilter f) {
   final proWoche = verlaufProWoche(f);
   final gruppen = <Tag, List<Duration>>{};
   for (final m in messungen) {
-    final schluessel = proWoche ? m.tag.plusTage(1 - m.tag.wochentag) : m.tag;
+    var schluessel = proWoche ? m.tag.plusTage(1 - m.tag.wochentag) : m.tag;
+    // Eine angeschnittene erste Woche beginnt mit dem Zeitraum.
+    if (schluessel.istVor(f.von)) schluessel = f.von;
     gruppen.putIfAbsent(schluessel, () => []).add(_dauer(m));
   }
   final tage = gruppen.keys.toList()..sort();

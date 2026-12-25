@@ -95,11 +95,12 @@ class StatistikFilterKopf extends ConsumerWidget {
         Expanded(
           child: DropdownButton<String?>(
             isExpanded: true,
-            value: namen.contains(a.ketteName) ? a.ketteName : null,
+            value: a.ketteName,
             underline: const SizedBox(),
             items: [
               const DropdownMenuItem(value: null, child: Text('Alle Ketten')),
-              for (final n in namen) DropdownMenuItem(value: n, child: Text(n)),
+              // Ein Filter bleibt sichtbar, auch wenn seine letzte Messung gelöscht wurde.
+              for (final n in {...namen, ?a.ketteName}) DropdownMenuItem(value: n, child: Text(n)),
             ],
             onChanged: notifier.ketteSetzen,
           ),

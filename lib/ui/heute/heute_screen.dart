@@ -134,7 +134,7 @@ class _Fokus extends ConsumerWidget {
     final (vorspann, name) = switch (z.modus) {
       HeuteModus.bereit => ('ALS NÄCHSTES', daten.ereignisName(z.naechstesEreignisId!)),
       HeuteModus.laeuft => ('LÄUFT', daten.ereignisName(z.laufend!.ereignisId)),
-      HeuteModus.keineKette => (null, ersterStart(daten) ? 'Miss, wie lange etwas dauert' : 'Heute ist keine Kette geplant'),
+      HeuteModus.keineKette => (null, ersterStart(daten) ? 'Miss, wie lange etwas dauert' : _ohneKette(z)),
       HeuteModus.erledigt => (null, 'Fertig für heute'),
     };
     return GestureDetector(
@@ -225,6 +225,10 @@ class _GrosserName extends StatelessWidget {
     );
   }
 }
+
+String _ohneKette(HeuteZustand z) => z.tageslauf == null
+    ? 'Heute ist keine Kette geplant'
+    : '„${z.ketteName}“ hat noch keine Schritte';
 
 String _fortschritt(HeuteZustand z, Datenbestand d) {
   final teile = ['${z.erledigt} von ${z.anzahlSchritte} erledigt'];
@@ -411,7 +415,7 @@ class _Zeitleiste extends ConsumerWidget {
           child: zeilen.isEmpty
               ? SingleChildScrollView(
                   child: LeerHinweis(z.modus == HeuteModus.keineKette
-                      ? 'Heute ist keine Kette geplant. Wähle eine Kette oder schiebe ein Ereignis ein.'
+                      ? '${_ohneKette(z)}. Wähle eine Kette oder schiebe ein Ereignis ein.'
                       : 'Noch nichts gemessen.'),
                 )
               : ListView(padding: const EdgeInsets.only(bottom: 16), children: zeilen),

@@ -144,8 +144,13 @@ class Tageslauf {
   final String ketteName;
   final List<int> schritte;
 
-  /// Vom Nutzer gewählte Position für den nächsten Schritt.
+  /// Vom Nutzer gewählte Position für den nächsten Schritt, oder [mitwachsend].
   final int? naechster;
+
+  /// Kennung in [naechster]: Die Kette war beim Anlegen noch leer. Bis zur
+  /// ersten Messung kommen ihre Schritte noch heute dazu.
+  static const mitwachsend = -1;
+  bool get waechstMit => naechster == mitwachsend || schritte.isEmpty;
   final Set<int> uebersprungen;
 
   Tageslauf kopie({int? naechster, bool naechsterLoeschen = false, Set<int>? uebersprungen}) =>
@@ -157,6 +162,10 @@ class Tageslauf {
         naechster: naechsterLoeschen ? null : (naechster ?? this.naechster),
         uebersprungen: uebersprungen ?? this.uebersprungen,
       );
+
+  /// Der Lauf einer inzwischen gelöschten Kette: Name und Schritte bleiben.
+  Tageslauf ohneKette() => Tageslauf(
+      tag: tag, ketteId: null, ketteName: ketteName, schritte: schritte, naechster: naechster, uebersprungen: uebersprungen);
 
   @override
   bool operator ==(Object other) =>

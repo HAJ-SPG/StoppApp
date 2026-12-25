@@ -120,7 +120,7 @@ HeuteZustand heuteZustand(Datenbestand d, DateTime jetzt) {
   final HeuteModus modus;
   if (laufend != null) {
     modus = HeuteModus.laeuft;
-  } else if (lauf == null) {
+  } else if (lauf == null || lauf.schritte.isEmpty) {
     modus = HeuteModus.keineKette;
   } else if (naechster != null) {
     modus = HeuteModus.bereit;

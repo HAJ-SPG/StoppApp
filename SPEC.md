@@ -57,6 +57,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 |---|---|---|
 | Noch gar nichts angelegt (erster Start) | „Miss, wie lange etwas dauert“ | „Erste Messung“ öffnet Einschieben, dazu „Neue Kette anlegen“ |
 | Keine Tageskette | „Heute ist keine Kette geplant“ | öffnet „Kette für heute wählen“. Gilt nur für heute und legt eine Tagesausnahme für heute an; die Wochenregel bleibt unverändert. |
+| Tageskette ohne Schritte | „‚X‘ hat noch keine Schritte“ | öffnet „Kette für heute wählen“ |
 | Bereit | „Als Nächstes: X“ | startet X |
 | Läuft | „Läuft: X“ + Live-Zeit + „seit HH:MM“ | stoppt |
 | Kette erledigt | „Fertig für heute“ | „+ Extra-Ereignis“ öffnet Einschieben |
@@ -141,8 +142,9 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 - **Kette umbenennen**: Alte Messungen behalten den Namen, unter dem sie gemessen wurden.
 - **Ereignis entfernen**:
   - Mit Messungen wird es **archiviert**, nach Bestätigung. Es wird dabei aus allen Ketten entfernt, erscheint in keiner Auswahl mehr und bleibt in Messungen und Statistik sichtbar.
-  - Ohne Messungen wird es **gelöscht**, ohne Rückfrage (Rückgängig möglich).
-- **Kette löschen oder Ereignis archivieren** lässt den heutigen Tageslauf unverändert.
+  - Steht es ohne Messungen noch im Tageslauf eines Tages, wird es ebenfalls archiviert. Sonst hätte der heutige Schritt kein Ereignis mehr.
+  - Sonst wird es **gelöscht**, ohne Rückfrage (Rückgängig möglich).
+- **Kette löschen oder Ereignis archivieren** lässt die Schritte des heutigen Tageslaufs unverändert.
 - **Kette löschen**:
   - Wird sie in der Wochenregel oder in Tagesausnahmen verwendet, fragt ein Sheet, welche Kette diese Tage stattdessen bekommen, oder „Keine Kette“.
   - Sonst genügt eine einfache Bestätigung.
@@ -212,6 +214,7 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
   - Neu angelegt wird nur, wenn sich die Tageskette von heute wirklich ändert (andere Kette oder keine). Wählt man dieselbe Kette erneut, bleibt der Fortschritt. Beim Neuanlegen werden „übersprungen“ und `naechster` zurückgesetzt.
   - Eine geänderte **Wochenregel** legt den heutigen Tageslauf nicht neu an, sie gilt wie eine Editor-Änderung ab morgen. Nur Tagesausnahmen und „Kette für heute wählen“ erneuern ihn.
   - Hat ein Tag keine Tageskette, wird kein Tageslauf angelegt. Bekommt er später eine, gilt sie sofort.
+  - War die Kette beim Anlegen des Tageslaufs noch **leer**, kommen ihre Schritte bis zur ersten Messung oder zum ersten Überspringen noch heute dazu. In `naechster` steht so lange −1.
   - Wird eine Kette gelöscht, bleiben ihre Tagesläufe mit `kette_name` erhalten. Der Kalender zeigt diese Tage neutral.
 - **Schrittstatus** wird abgeleitet: *erledigt* = Messung mit `schritt_position`, *läuft* = laufende Messung mit `schritt_position`, *übersprungen* = Eintrag in `uebersprungen` (ohne Messung), sonst *offen*. Der nächste Schritt ist `naechster`, falls offen oder übersprungen, sonst der erste offene Schritt.
 - **Eingeschobene** Messungen haben `schritt_position = null`. Nachgetragene ebenfalls, außer sie erledigen einen übersprungenen Schritt (Abschnitt 4).

@@ -126,6 +126,8 @@ class StoppDienst {
   Aenderung _aendern(Datenbestand Function(Datenbestand d) f) {
     tagesSicherstellen();
     _setzen(f(_daten));
+    // Bekommt heute durch die Änderung eine Kette, gilt sie sofort.
+    tagesSicherstellen();
     return Aenderung(_version);
   }
 
@@ -158,7 +160,8 @@ class StoppDienst {
   static Tageslauf? _tageslaufAus(Datenbestand d, Tag tag) {
     final k = tageskette(d, tag).kette;
     if (k == null) return null;
-    return Tageslauf(tag: tag, ketteId: k.id, ketteName: k.name, schritte: List.of(k.schritte));
+    return Tageslauf(tag: tag, ketteId: k.id, ketteName: k.name, schritte: List.of(k.schritte),
+        naechster: k.schritte.isEmpty ? Tageslauf.mitwachsend : null);
   }
 
   /// Legt den Tageslauf von heute neu an, wenn sich die Tageskette geändert hat.
@@ -177,6 +180,18 @@ class StoppDienst {
 
   Datenbestand _mitMessung(Datenbestand d, Messung m) =>
       d.kopie(messungen: {...d.messungen, m.id: m});
+
+  /// Startzeit jetzt. Wurde die Uhr zurückgestellt und liegt „jetzt“ in einer
+  /// schon gemessenen Zeit, beginnt die neue Messung an deren Ende.
+  DateTime _startJetzt() {
+    var start = jetzt.toUtc();
+    final fertige = _daten.messungen.values.where((m) => !m.laeuft).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (final m in fertige) {
+      if (!m.start.isAfter(start) && m.stopp!.isAfter(start)) start = m.stopp!;
+    }
+    return start;
+  }
 
   void _keineLaufende() {
     if (_daten.laufendeMessung != null) throw const FachFehler('Es läuft schon eine Messung.');
@@ -198,7 +213,7 @@ class StoppDienst {
       final m = Messung(
         id: naechsteId(d.messungen.keys),
         ereignisId: lauf.schritte[n],
-        start: (zeit ?? jetzt).toUtc(),
+        start: zeit?.toUtc() ?? _startJetzt(),
         tag: z.tag,
         ketteName: lauf.ketteName,
         schrittPosition: n,
@@ -230,7 +245,7 @@ class StoppDienst {
           ...d.tageslaeufe,
           z.tag: lauf.kopie(
             uebersprungen: {...lauf.uebersprungen, n},
-            naechsterLoeschen: lauf.naechster == n,
+            naechsterLoeschen: lauf.naechster == n || lauf.waechstMit,
           ),
         }));
   }
@@ -275,7 +290,7 @@ class StoppDienst {
       Messung(
         id: naechsteId(d.messungen.keys),
         ereignisId: ereignisId,
-        start: jetzt.toUtc(),
+        start: _startJetzt(),
         tag: tag,
         ketteName: d.tageslaeufe[tag]?.ketteName,
       ),
@@ -428,8 +443,31 @@ class StoppDienst {
   (Datenbestand, int) _ereignisAnlegenIn(Datenbestand d, String roh) {
     final name = _nameNormal(roh);
     _namePruefen(name, d.ereignisse.values.map((e) => e.name), 'Ein Ereignis');
-    final id = naechsteId(d.ereignisse.keys);
+    // Verweist noch etwas auf eine frühere ID, bekommt sie kein anderes Ereignis.
+    final id = naechsteId([
+      ...d.ereignisse.keys,
+      ...d.messungen.values.map((m) => m.ereignisId),
+      ...d.tageslaeufe.values.expand((l) => l.schritte),
+    ]);
     return (d.kopie(ereignisse: {...d.ereignisse, id: Ereignis(id: id, name: name)}), id);
+  }
+
+  /// Legt ein Ereignis an und führt damit [f] aus, als eine einzige Änderung.
+  /// Scheitert [f], gibt es auch das Ereignis nicht.
+  Aenderung mitNeuemEreignis(String name, Aenderung Function(int id) f) {
+    tagesSicherstellen();
+    final vorher = _daten;
+    final (_, id) = ereignisAnlegen(name);
+    try {
+      final a = f(id);
+      _vorher = vorher;
+      return a;
+    } catch (_) {
+      _vorher = null;
+      _rueckgaengigVersion = null;
+      _setzen(vorher, rueckgaengig: false);
+      rethrow;
+    }
   }
 
   (Aenderung, int) ereignisAnlegen(String name) {
@@ -452,12 +490,18 @@ class StoppDienst {
 
   bool hatMessungen(int ereignisId) => _daten.messungen.values.any((m) => m.ereignisId == ereignisId);
 
-  /// Mit Messungen wird das Ereignis archiviert und aus allen Ketten
-  /// entfernt, ohne Messungen gelöscht.
+  /// Wird [ereignisId] beim Entfernen archiviert statt gelöscht? Das gilt mit
+  /// Messungen und solange ein Tageslauf darauf verweist (heute noch messbar,
+  /// an vergangenen Tagen nachtragbar).
+  bool wirdArchiviert(int ereignisId) =>
+      hatMessungen(ereignisId) || _daten.tageslaeufe.values.any((l) => l.schritte.contains(ereignisId));
+
+  /// Entfernt ein Ereignis aus allen Ketten und archiviert oder löscht es,
+  /// siehe [wirdArchiviert].
   (Aenderung, EntfernenErgebnis) ereignisEntfernen(int id) {
     final e = _daten.ereignisse[id];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    final archivieren = hatMessungen(id);
+    final archivieren = wirdArchiviert(id);
     final a = _aendern((d) {
       final ketten = {
         for (final k in d.ketten.values)
@@ -490,12 +534,16 @@ class StoppDienst {
     final name = _nameNormal(roh);
     _namePruefen(name, _daten.ketten.values.map((k) => k.name), 'Eine Kette');
     _farbePruefen(farbe);
-    final id = naechsteId(_daten.ketten.keys);
+    final id = _naechsteKettenId();
     final sort = naechsteId(_daten.ketten.values.map((k) => k.sortierung));
     final a = _aendern((d) => d.kopie(
         ketten: {...d.ketten, id: Kette(id: id, name: name, farbe: farbe, sortierung: sort)}));
     return (a, id);
   }
+
+  /// Auch IDs, die nur noch in Tagesläufen stehen, werden nicht neu vergeben.
+  int _naechsteKettenId() =>
+      naechsteId([..._daten.ketten.keys, ..._daten.tageslaeufe.values.map((l) => l.ketteId).nonNulls]);
 
   Kette _kette(int id) {
     final k = _daten.ketten[id];
@@ -518,7 +566,7 @@ class StoppDienst {
     for (var i = 2; namen.contains(name.toLowerCase()); i++) {
       name = '${k.name} (Kopie $i)';
     }
-    final neuId = naechsteId(_daten.ketten.keys);
+    final neuId = _naechsteKettenId();
     final a = _aendern((d) {
       final sortiert = d.kettenSortiert;
       final ketten = <int, Kette>{};
@@ -554,13 +602,30 @@ class StoppDienst {
         ketten: Map.of(d.ketten)..remove(id),
         wochenregel: regel,
         tagesausnahmen: ausnahmen,
+        tageslaeufe: {
+          for (final e in d.tageslaeufe.entries) e.key: e.value.ketteId == id ? e.value.ohneKette() : e.value,
+        },
       );
     });
   }
 
   Aenderung _schritteAendern(int ketteId, List<int> Function(List<int>) f) {
     final k = _kette(ketteId);
-    return _aendern((d) => d.kopie(ketten: {...d.ketten, ketteId: k.kopie(schritte: f(List.of(k.schritte)))}));
+    return _aendern((d) => _mitSchritten(d, k, f(List.of(k.schritte))));
+  }
+
+  /// Setzt die Schritte einer Kette. War sie leer, als sie heute zugewiesen
+  /// wurde, bekommt auch der Tageslauf sie, solange er keinen Fortschritt hat.
+  Datenbestand _mitSchritten(Datenbestand d, Kette k, List<int> schritte) {
+    final neu = d.kopie(ketten: {...d.ketten, k.id: k.kopie(schritte: schritte)});
+    final tag = heute;
+    final lauf = d.tageslaeufe[tag];
+    if (lauf == null || lauf.ketteId != k.id || !lauf.waechstMit) return neu;
+    return neu.kopie(tageslaeufe: {
+      ...d.tageslaeufe,
+      tag: Tageslauf(
+          tag: tag, ketteId: k.id, ketteName: k.name, schritte: schritte, naechster: Tageslauf.mitwachsend),
+    });
   }
 
   Aenderung schrittHinzufuegen(int ketteId, int ereignisId) {
@@ -574,7 +639,7 @@ class StoppDienst {
     final k = _kette(ketteId);
     return _aendern((d) {
       final (d2, id) = _ereignisAnlegenIn(d, name);
-      return d2.kopie(ketten: {...d2.ketten, ketteId: k.kopie(schritte: [...k.schritte, id])});
+      return _mitSchritten(d2, k, [...k.schritte, id]);
     });
   }
 
@@ -583,10 +648,10 @@ class StoppDienst {
     final k = _kette(ketteId);
     final e = _daten.ereignisse[ereignisId];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    return _aendern((d) => d.kopie(
-          ereignisse: {...d.ereignisse, ereignisId: e.kopie(archiviert: false)},
-          ketten: {...d.ketten, ketteId: k.kopie(schritte: [...k.schritte, ereignisId])},
-        ));
+    return _aendern((d) => _mitSchritten(
+        d.kopie(ereignisse: {...d.ereignisse, ereignisId: e.kopie(archiviert: false)}),
+        k,
+        [...k.schritte, ereignisId]));
   }
 
   Aenderung schrittEntfernen(int ketteId, int position) => _schritteAendern(ketteId, (s) {
@@ -607,7 +672,7 @@ class StoppDienst {
   (int, int)? laeuftHeute(int ketteId) {
     final z = heuteZustandVon(_daten, jetzt);
     final lauf = z.tageslauf;
-    if (lauf == null || lauf.ketteId != ketteId) return null;
+    if (lauf == null || lauf.ketteId != ketteId || lauf.waechstMit) return null;
     return (z.erledigt, z.anzahlSchritte);
   }
 
