@@ -87,13 +87,13 @@ Keine Geheimnisse, Prüfsummen und Actions-SHAs stimmen, keine bekannten Schwach
 - [x] a15 niedrig: Lücke unter anderem Tageswechsel: geänderte Zeit landet am falschen Datum.
 
 ### Runde 1, PWA (c)
-- [ ] c1 mittel: Service Worker vergleicht die Prüfsumme nicht mit dem geladenen Inhalt, eine veraltete Datei bliebe dauerhaft im Cache.
-- [ ] c2 mittel: „Neu laden“ bei zwei Tabs gibt die App an den wartenden Tab mit alter Fassung ab.
-- [ ] c3 mittel: `pages.yml`: WIP-Läufe können eine wartende Veröffentlichung verdrängen (`concurrency` an den Deploy-Job).
-- [ ] c4 niedrig: `viewport` fehlt in `index.html`, Startbild auf dem Handy zu klein.
-- [ ] c5 niedrig: Andere Seiten unter derselben Herkunft verhindern die stille Übernahme einer neuen Fassung.
-- [ ] c6 niedrig: Job „live“ prüft nicht, ob die neue Fassung ausgeliefert wird.
-- [ ] c7 niedrig: Spätes Neuladen nach Ablauf der 3 Sekunden (`pwa.js`).
+- [x] c1 mittel: Service Worker vergleicht die Prüfsumme nicht mit dem geladenen Inhalt, eine veraltete Datei bliebe dauerhaft im Cache.
+- [x] c2 mittel: „Neu laden“ bei zwei Tabs gibt die App an den wartenden Tab mit alter Fassung ab.
+- [x] c3 mittel: `pages.yml`: WIP-Läufe können eine wartende Veröffentlichung verdrängen (`concurrency` an den Deploy-Job).
+- [x] c4 niedrig: `viewport` fehlt in `index.html`, Startbild auf dem Handy zu klein.
+- [x] c5 niedrig: Andere Seiten unter derselben Herkunft verhindern die stille Übernahme einer neuen Fassung.
+- [x] c6 niedrig: Job „live“ prüft nicht, ob die neue Fassung ausgeliefert wird.
+- [x] c7 niedrig: Spätes Neuladen nach Ablauf der 3 Sekunden (`pwa.js`).
 
 ### Runde 1, README (g)
 - [x] g1 mittel: „Heute“ nach der Wochenregel bis zu 1 Min ohne Kette (gleich a4).

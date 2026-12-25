@@ -80,7 +80,7 @@ try {
   assert.ok(!server.anfragen.some((a) => a.endsWith('canvaskit.wasm')), 'Unverändertes neu geladen');
   ok('neue Fassung meldet sich, Messung läuft ungestört weiter, nur Geändertes geladen');
 
-  await p.getByRole('button', { name: 'Neu laden' }).click();
+  await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
   await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.3');
   await da(p.getByRole('button', { name: /Stopp/ }));
   await p.waitForFunction(async () => (await caches.keys()).length === 1);
@@ -107,10 +107,11 @@ try {
   assert.equal(await version(p), '1.0.4');
   ok('bei zwei offenen Tabs wird keinem die Fassung ausgetauscht');
 
-  await p.getByRole('button', { name: 'Neu laden' }).click();
+  const qLaedt = q.waitForEvent('load', { timeout: 20000 });
+  await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
   await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.5');
   await da(p.getByRole('button', { name: /Stopp/ }));
-  await q.waitForEvent('load', { timeout: 10000 });
+  await qLaedt;
   await da(q.getByText('Schon woanders offen'));
   await da(p.getByRole('button', { name: /Stopp/ }));
   assert.equal(await p.getByText('Schon woanders offen').count(), 0);
