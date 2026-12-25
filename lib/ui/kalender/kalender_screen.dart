@@ -147,7 +147,10 @@ class _KalenderScreenState extends ConsumerState<KalenderScreen> {
                   ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
                           flex: 6,
-                          child: ListView(padding: const EdgeInsets.fromLTRB(32, 20, 24, 24), children: raster)),
+                          // Enger, solange sonst sieben Tage nicht je 48 px breit wären.
+                          child: ListView(
+                              padding: EdgeInsets.fromLTRB(c.maxWidth < 760 ? 20 : 32, 20, c.maxWidth < 760 ? 12 : 24, 24),
+                              children: raster)),
                       Expanded(
                           flex: 5,
                           child: SingleChildScrollView(
