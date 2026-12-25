@@ -10,23 +10,6 @@ try {
   Object.defineProperty(navigator, 'languages', { value: ['de-AT'] });
 }
 
-// Bricht das Laden ab, bliebe sonst nur das Symbol stehen.
-function gescheitert() {
-  const huelle = document.getElementById('start');
-  if (!huelle || huelle.querySelector('button')) return;
-  const text = document.createElement('p');
-  text.textContent = 'Die StoppApp konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.';
-  const knopf = document.createElement('button');
-  knopf.textContent = 'Neu laden';
-  knopf.onclick = () => location.reload();
-  text.append(knopf);
-  huelle.append(text);
-}
-// Fehler beim Laden eines Scripts steigen nicht auf, deshalb schon beim Einfangen.
-window.addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) gescheitert(); }, true);
-// Fehlt eine Datei der Engine, bleibt initializeEngine ohne Ergebnis hängen.
-window.addEventListener('unhandledrejection', gescheitert);
-
 (async () => {
   // Erst eine wartende neue Fassung übernehmen (pwa.js), dann starten.
   await window.stoppappBereit;
@@ -46,7 +29,7 @@ window.addEventListener('unhandledrejection', gescheitert);
         const app = await start.initializeEngine(config);
         await app.runApp();
       } catch (e) {
-        gescheitert();
+        window.stoppappPwa.gescheitert();
         throw e;
       }
       const huelle = document.getElementById('start');

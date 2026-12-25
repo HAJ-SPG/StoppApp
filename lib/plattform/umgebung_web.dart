@@ -21,6 +21,7 @@ extension type _Pwa(JSObject _) implements JSObject {
   external set wartenAbbrechen(JSFunction f);
   external JSPromise<JSAny?> installieren();
   external void neueVersionLaden();
+  external JSFunction workerNehmen();
 }
 
 _Pwa? get _pwa => globalContext.getProperty<JSObject?>('stoppappPwa'.toJS) as _Pwa?;
@@ -46,6 +47,7 @@ class _Browser implements WebUmgebung {
   final ValueNotifier<EdgeInsets> sichereRaender = ValueNotifier(EdgeInsets.zero);
   @override
   final _WebSperre sperre = _WebSperre();
+  final _schreibwache = _Schreibwache();
 
   void _aktualisieren() {
     installWeg.value = _wegErmitteln();
@@ -91,19 +93,36 @@ class _Browser implements WebUmgebung {
 
   @override
   Future<GeoeffneteDatenbank> datenbankOeffnen() async {
-    final ergebnis = await WasmDatabase.open(
-      databaseName: 'stoppapp',
-      sqlite3Uri: Uri.parse('sqlite3.wasm'),
-      driftWorkerUri: await _workerAdresse(),
-    );
+    final adresse = await _workerAdresse();
+    await _schreibwache.abwarten();
+    _pwa?.workerNehmen();
+    final WasmDatabaseResult ergebnis;
+    try {
+      ergebnis = await WasmDatabase.open(
+        databaseName: 'stoppapp',
+        sqlite3Uri: Uri.parse('sqlite3.wasm'),
+        driftWorkerUri: adresse,
+      );
+    } catch (_) {
+      _pwa?.workerNehmen().callAsFunction();
+      rethrow;
+    }
     final db = StoppDatenbank(ergebnis.resolvedExecutor);
+    final beenden = _pwa?.workerNehmen();
+    db.beenden = () {
+      beenden?.callAsFunction();
+      _schreibwache.freigeben(db);
+    };
+    if (ergebnis.chosenImplementation case WasmStorageImplementation.unsafeIndexedDb || WasmStorageImplementation.opfsLocks) {
+      db.schreibt = (an) => an ? _schreibwache.halten(db) : _schreibwache.freigeben(db);
+    }
     final dauerhaft = ergebnis.chosenImplementation != WasmStorageImplementation.inMemory;
     if (dauerhaft) {
       _merken();
     } else if (_hatDaten()) {
       // Zum Beispiel bei vollem Speicher weicht drift still in den Arbeitsspeicher
       // aus. Die App sähe leer aus, obwohl es Daten gibt.
-      unawaited(db.close());
+      unawaited(db.schliessen());
       throw StateError('Der dauerhafte Speicher ist gerade nicht erreichbar');
     }
     return GeoeffneteDatenbank(db, dauerhaft: dauerhaft);
@@ -205,6 +224,39 @@ class _Browser implements WebUmgebung {
       await speicher.persist().toDart;
     } catch (_) {
       // Kein Anspruch darauf: Der Browser entscheidet selbst.
+    }
+  }
+}
+
+/// Ohne gemeinsamen Worker (Chrome auf Android) hat jeder Tab seinen eigenen.
+/// Hängt der beim Schreiben, darf kein zweiter dieselbe Datei öffnen, er würde
+/// sonst überschrieben. Die Sperre gilt vom Beginn des Schreibens, bis der
+/// Worker fertig oder beendet ist. Schließt man den Tab, ist beides weg.
+class _Schreibwache {
+  static const _name = 'stoppapp-schreibt';
+  final _offen = <StoppDatenbank, Completer<void>>{};
+
+  web.LockManager? get _locks => (web.window.navigator as JSObject).getProperty<web.LockManager?>('locks'.toJS);
+
+  void halten(StoppDatenbank db) {
+    freigeben(db);
+    final ende = _offen[db] = Completer<void>();
+    JSPromise<JSAny?> warten(web.Lock? _) => ende.future.then<JSAny?>((_) => null).toJS;
+    _locks?.request(_name, warten.toJS as JSObject).toDart.ignore();
+  }
+
+  void freigeben(StoppDatenbank db) => _offen.remove(db)?.complete();
+
+  Future<void> abwarten() async {
+    final locks = _locks;
+    if (locks == null) return;
+    final abbruch = web.AbortController();
+    final uhr = Timer(const Duration(seconds: 50), abbruch.abort);
+    JSPromise<JSAny?> sofort(web.Lock? _) => Future<JSAny?>.value().toJS;
+    try {
+      await locks.request(_name, web.LockOptions(signal: abbruch.signal), sofort.toJS).toDart;
+    } finally {
+      uhr.cancel();
     }
   }
 }

@@ -21,7 +21,23 @@
   });
   window.addEventListener('appinstalled', () => { angebot = null; melden(); });
 
+  // Merkt sich die eigenen Worker. drift gibt sie nicht heraus, die App muss einen
+  // hängenden aber beenden können (umgebung_web.dart).
+  const EchterWorker = window.Worker;
+  let neueWorker = [];
+  if (EchterWorker) {
+    window.Worker = class extends EchterWorker {
+      constructor(...a) { super(...a); neueWorker.push(this); }
+    };
+  }
+
   window.stoppappPwa = {
+    /// Liefert eine Funktion, die alle seit dem letzten Aufruf gestarteten Worker beendet.
+    workerNehmen() {
+      const meine = neueWorker;
+      neueWorker = [];
+      return () => meine.forEach((w) => w.terminate());
+    },
     get installBereit() { return angebot !== null; },
     get neueVersion() { return veraltet || !!(registrierung && registrierung.waiting); },
     set beiAenderung(f) { beiAenderung = f; },
@@ -40,6 +56,49 @@
       registrierung.waiting.postMessage('aktivieren');
     },
   };
+
+  // Bricht das Laden ab, bliebe sonst nur das Symbol stehen. Steht hier und nicht in
+  // flutter_bootstrap.js, weil auch diese Datei fehlen kann.
+  function gescheitert(text) {
+    const huelle = document.getElementById('start');
+    if (!huelle || huelle.querySelector('button')) return;
+    const absatz = document.createElement('p');
+    absatz.textContent = typeof text === 'string' ? text
+      : 'Die StoppApp konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.';
+    const knopf = document.createElement('button');
+    knopf.textContent = 'Neu laden';
+    knopf.onclick = async () => {
+      knopf.disabled = true;
+      await reparieren();
+      location.reload();
+    };
+    absatz.append(knopf);
+    huelle.append(absatz);
+  }
+  window.stoppappPwa.gescheitert = gescheitert;
+  // Fehler beim Laden eines Scripts steigen nicht auf, deshalb schon beim Einfangen.
+  // Ein beschädigtes Script meldet sich mit seiner Adresse. Startet die App trotzdem,
+  // verschwindet die Meldung mit dem Symbol.
+  window.addEventListener('error', (e) => {
+    if (e.target instanceof HTMLScriptElement || (e.filename || '').startsWith(document.baseURI)) gescheitert();
+  }, true);
+  // Fehlt eine Datei der Engine, bleibt initializeEngine ohne Ergebnis hängen.
+  window.addEventListener('unhandledrejection', gescheitert);
+  // Bleibt der Start ohne Fehler hängen. Beim ersten Mal wird noch geladen.
+  setTimeout(() => gescheitert('Das Laden dauert ungewöhnlich lange. Wenn nichts mehr passiert, lade die Seite neu.'),
+    navigator.serviceWorker && navigator.serviceWorker.controller ? 20000 : 90000);
+
+  /// Lässt den Service Worker beschädigte Dateien aussortieren. Sie kommen dann neu aus dem Netz.
+  function reparieren() {
+    return new Promise((fertig) => {
+      const aktiver = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!aktiver) { fertig(); return; }
+      const kanal = new MessageChannel();
+      kanal.port1.onmessage = fertig;
+      setTimeout(fertig, 5000);
+      aktiver.postMessage('nachpruefen', [kanal.port2]);
+    });
+  }
 
   if (!('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;

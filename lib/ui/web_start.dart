@@ -79,7 +79,7 @@ class _WebStartState extends State<WebStart> {
       final oeffnen = widget.umgebung.datenbankOeffnen();
       db = await oeffnen.timeout(_hoechstens, onTimeout: () {
         // Kommt sie doch noch, wird sie nicht mehr gebraucht.
-        oeffnen.then((d) => d.db.close(), onError: (Object _) {}).ignore();
+        oeffnen.then((d) => d.db.schliessen(), onError: (Object _) {}).ignore();
         throw TimeoutException('Datenbank öffnen');
       });
       final dauerhaft = db.dauerhaft;
@@ -88,14 +88,14 @@ class _WebStartState extends State<WebStart> {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         final neu = await widget.umgebung.datenbankOeffnen();
         if (dauerhaft && !neu.dauerhaft) {
-          await neu.db.close();
+          await neu.db.schliessen();
           throw StateError('Kein dauerhafter Speicher');
         }
         return neu.db;
       });
       final daten = await speicher.laden().timeout(_hoechstens);
       if (runde != _runde) {
-        await db.db.close();
+        await db.db.schliessen();
         return;
       }
       final dienst = StoppDienst(daten: daten, uhr: widget.uhr, speicher: speicher);
@@ -108,9 +108,7 @@ class _WebStartState extends State<WebStart> {
       _setzen(_Phase.laeuft);
     } catch (e) {
       debugPrint('Datenbank: $e');
-      try {
-        await db?.db.close();
-      } catch (_) {}
+      await db?.db.schliessen();
       if (runde == _runde) _setzen(_Phase.fehler);
     }
   }
@@ -212,8 +210,8 @@ class _WebStartState extends State<WebStart> {
         _Phase.fehler => StartMeldung(
             titel: 'Daten nicht erreichbar',
             text: 'Der Browser konnte die gespeicherten Daten nicht öffnen. '
-                'Es wurde nichts gelöscht. Vielleicht ist der Speicher des Geräts voll: '
-                'Schaffe etwas Platz und versuche es noch einmal.',
+                'Es wurde nichts gelöscht. Prüfe die Verbindung und schließe andere Tabs der StoppApp. '
+                'Hilft das nicht, ist vielleicht der Speicher des Geräts voll.',
             knopf: 'Erneut versuchen',
             onTap: _oeffnen,
           ),

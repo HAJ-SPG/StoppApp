@@ -81,6 +81,15 @@ async function aufraeumen(darf) {
   }
 }
 
+/// Wirft beschädigte Dateien weg, [antworten] holt sie neu.
+async function nachpruefen() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(Object.entries({ ...DATEIEN.kern, ...DATEIEN.zusatz }).map(async ([pfad, summe]) => {
+    const treffer = await cache.match(url(pfad));
+    if (treffer && await pruefsumme(await treffer.arrayBuffer()) !== summe) await cache.delete(url(pfad));
+  }));
+}
+
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await aufraeumen(() => true);
   await self.clients.claim();
@@ -91,6 +100,9 @@ self.addEventListener('message', (e) => {
   // Ein gerade abgelöster Service Worker darf den Cache des neuen nicht löschen.
   if (e.data === 'aufraeumen') {
     e.waitUntil(aufraeumen(() => !!self.serviceWorker && self.serviceWorker.state === 'activated'));
+  }
+  if (e.data === 'nachpruefen') {
+    e.waitUntil(nachpruefen().catch(() => {}).then(() => e.ports[0].postMessage('fertig')));
   }
   if (e.data === 'fenster') {
     const port = e.ports[0];

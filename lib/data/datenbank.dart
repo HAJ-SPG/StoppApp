@@ -103,6 +103,20 @@ class Einstellungen extends Table {
 class StoppDatenbank extends _$StoppDatenbank {
   StoppDatenbank(super.e);
 
+  /// Nur im Browser: beendet den Worker, der allein zu dieser Verbindung gehört.
+  void Function()? beenden;
+
+  /// Nur im Browser ohne gemeinsamen Worker: Schreiben beginnt oder ist fertig.
+  void Function(bool an)? schreibt;
+
+  /// Schließt auch dann, wenn der Worker nicht mehr antwortet.
+  Future<void> schliessen() async {
+    try {
+      await close().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    beenden?.call();
+  }
+
   @override
   int get schemaVersion => 1;
 

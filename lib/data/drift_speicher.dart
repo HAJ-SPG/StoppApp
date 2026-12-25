@@ -39,10 +39,8 @@ class DriftSpeicher implements d.Speicher {
   Future<void> _verbindungSchliessen() async {
     if (!_offen) return;
     _offen = false;
-    try {
-      // Ein toter Worker bestätigt auch das Schließen nicht.
-      neuOeffnen == null ? await _db.close() : await _db.close().timeout(const Duration(seconds: 2));
-    } catch (_) {}
+    // Ein toter Worker bestätigt auch das Schließen nicht.
+    neuOeffnen == null ? await _db.close().catchError((Object _) {}) : await _db.schliessen();
   }
 
   @override
@@ -77,7 +75,7 @@ class DriftSpeicher implements d.Speicher {
         try {
           pruefen();
         } catch (_) {
-          unawaited(frisch.close());
+          unawaited(frisch.schliessen());
           rethrow;
         }
         _db = frisch;
@@ -87,7 +85,11 @@ class DriftSpeicher implements d.Speicher {
       pruefen();
     }
     _unsicher = true;
+    final db = _db;
+    db.schreibt?.call(true);
     await _schreiben(stand, neu);
+    // Nach einem Fehler gibt erst das Schließen frei.
+    db.schreibt?.call(false);
     pruefen();
     _unsicher = false;
   }
