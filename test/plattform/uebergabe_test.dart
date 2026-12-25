@@ -13,6 +13,7 @@ import 'package:stoppapp/domain/domain.dart';
 import 'package:stoppapp/plattform/umgebung.dart';
 import 'package:stoppapp/state/providers.dart';
 import 'package:stoppapp/ui/app.dart';
+import 'package:stoppapp/ui/hinweise.dart';
 import 'package:stoppapp/ui/web_start.dart';
 
 import '../domain/hilfen.dart';
@@ -128,8 +129,80 @@ void main() {
     await ruhe();
     unawaited(a.sperre.anfrage());
     await ruhe();
-    expect(find.textContaining('konnte nicht gespeichert werden'), findsOneWidget);
+    expect(find.textContaining('vielleicht nicht gespeichert'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await ruhe();
   });
+
+  testWidgets('Sperre weg, während noch geschrieben wird: Der alte Tab warnt', (tester) async {
+    await initializeDateFormatting('de_AT');
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final haengt = _Haengt();
+    final a = FalscheUmgebung(() => StoppDatenbank(NativeDatabase.memory().interceptWith(haengt)));
+    await tester.pumpWidget(WebStart(umgebung: a, uhr: FesteUhr(um(7, 0))));
+    Future<void> ruhe([int n = 12]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await ruhe();
+    haengt.an = true;
+    ProviderScope.containerOf(tester.element(find.byType(Hauptnavigation)))
+        .read(dienstProvider)
+        .einschiebenNeu('Lesen');
+    await ruhe();
+    unawaited(a.sperre.anfrage());
+    await ruhe();
+    a.sperre.verlust();
+    // Nicht gleich wieder bekommen: Die Sperre hält jetzt ein anderer Tab.
+    await tester.pump();
+    expect(find.textContaining('vielleicht nicht gespeichert'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await ruhe(150);
+  });
+
+  testWidgets('startet der Worker nie, kommt eine Meldung statt ewigem Laden', (tester) async {
+    final u = _NieOffen();
+    await tester.pumpWidget(WebStart(umgebung: u));
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pump();
+    expect(find.text('Daten nicht erreichbar'), findsOneWidget);
+  });
+
+  test('„Neu laden“ lässt die App offen, wenn das Speichern scheitert', () async {
+    final s = _Scheitert();
+    final d = StoppDienst(daten: const Datenbestand(), uhr: const SystemUhr(), speicher: s);
+    final web = FalscheUmgebung.leer();
+    d.einschiebenNeu('Lesen');
+    await neueVersionLaden(d, web);
+    expect(web.geladen, 0);
+    s.kaputt = false;
+    await neueVersionLaden(d, web);
+    expect(web.geladen, 1);
+  });
+}
+
+class _Haengt extends QueryInterceptor {
+  bool an = false;
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) =>
+      an ? Completer<void>().future : super.commitTransaction(inner);
+}
+
+class _NieOffen extends FalscheUmgebung {
+  _NieOffen() : super(() => throw StateError('nie'));
+  @override
+  Future<GeoeffneteDatenbank> datenbankOeffnen() => Completer<GeoeffneteDatenbank>().future;
+}
+
+class _Scheitert implements Speicher {
+  bool kaputt = true;
+  @override
+  Future<Datenbestand> laden() async => const Datenbestand();
+  @override
+  Future<void> speichern(Datenbestand alt, Datenbestand neu) async {
+    if (kaputt) throw StateError('voll');
+  }
 }

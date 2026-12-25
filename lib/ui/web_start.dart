@@ -36,6 +36,10 @@ class _WebStartState extends State<WebStart> {
   /// Bei der letzten Abgabe ließ sich etwas nicht mehr speichern.
   bool _verworfen = false;
 
+  /// Startet der Datenbank-Worker nicht, kommt nie eine Antwort. Großzügig,
+  /// weil beim allerersten Mal noch geladen wird.
+  static const _hoechstens = Duration(seconds: 60);
+
   /// Zählt jede Übergabe der Sperre; ein überholtes Öffnen bricht damit ab.
   int _runde = 0;
 
@@ -72,7 +76,12 @@ class _WebStartState extends State<WebStart> {
     _setzen(_Phase.laedt);
     GeoeffneteDatenbank? db;
     try {
-      db = await widget.umgebung.datenbankOeffnen();
+      final oeffnen = widget.umgebung.datenbankOeffnen();
+      db = await oeffnen.timeout(_hoechstens, onTimeout: () {
+        // Kommt sie doch noch, wird sie nicht mehr gebraucht.
+        oeffnen.then((d) => d.db.close(), onError: (Object _) {}).ignore();
+        throw TimeoutException('Datenbank öffnen');
+      });
       final dauerhaft = db.dauerhaft;
       final speicher = DriftSpeicher(db.db, neuOeffnen: () async {
         // Dem Worker Zeit geben, die alte Verbindung ganz zu schließen.
@@ -84,7 +93,7 @@ class _WebStartState extends State<WebStart> {
         }
         return neu.db;
       });
-      final daten = await speicher.laden();
+      final daten = await speicher.laden().timeout(_hoechstens);
       if (runde != _runde) {
         await db.db.close();
         return;
@@ -133,7 +142,7 @@ class _WebStartState extends State<WebStart> {
       // Es dauerte zu lange, der andere Tab hat die Daten schon.
       if (_abgebend != ich) return;
       _abgebend = null;
-      if (dienst.speicherFehler != null && mounted) setState(() => _verworfen = true);
+      if (!dienst.allesGespeichert && mounted) setState(() => _verworfen = true);
       dienst.schliessen();
       await speicher.schliessen();
     }
@@ -143,6 +152,8 @@ class _WebStartState extends State<WebStart> {
 
   void _verloren() {
     _runde++;
+    // Auch was noch unterwegs ist, kommt vielleicht nicht mehr an.
+    if (!(_dienst?.allesGespeichert ?? true)) _verworfen = true;
     _dienst?.schliessen();
     final speicher = _speicher;
     _dienst = null;
@@ -150,7 +161,7 @@ class _WebStartState extends State<WebStart> {
     unawaited(speicher?.schliessen());
     if (_abgebend case (final d, final s)) {
       // Schreibt noch: abbrechen, sonst überschriebe es die Daten des neuen Tabs.
-      _verworfen = d.speicherFehler != null;
+      if (!d.allesGespeichert) _verworfen = true;
       _abgebend = null;
       d.schliessen();
       unawaited(s.schliessen());
@@ -160,6 +171,8 @@ class _WebStartState extends State<WebStart> {
 
   Future<void> _uebernehmen() async {
     _setzen(_Phase.uebernimmt);
+    // Gibt gerade selbst noch ab: Danach stellt sich der Tab von allein wieder an.
+    if (_abgebend != null) return;
     await _sperre.uebernehmen();
     await _oeffnen();
   }
@@ -192,7 +205,7 @@ class _WebStartState extends State<WebStart> {
             titel: 'Schon woanders offen',
             text: 'Die StoppApp läuft in einem anderen Tab oder Fenster. '
                 'Damit keine Messung verloren geht, arbeitet immer nur eines davon.'
-                '${_verworfen ? '\n\nDie letzte Änderung hier konnte nicht gespeichert werden und fehlt.' : ''}',
+                '${_verworfen ? '\n\nDie letzte Änderung hier wurde vielleicht nicht gespeichert. Sieh nach, ob sie fehlt.' : ''}',
             knopf: 'Hier weitermachen',
             onTap: _uebernehmen,
           ),

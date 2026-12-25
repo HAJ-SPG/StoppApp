@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
 import 'theme.dart';
@@ -49,15 +50,18 @@ class MitHinweisleiste extends ConsumerWidget {
     return _Streifen(
       text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
       knopf: 'Neu laden',
-      onTap: () => neueVersionLaden(dienst.gespeichert, web),
+      onTap: () => neueVersionLaden(dienst, web),
       farbe: f.bandLeise,
     );
   }
 }
 
-/// Erst fertig schreiben, dann neu laden.
-Future<void> neueVersionLaden(Future<void> gespeichert, WebUmgebung web) async {
-  await gespeichert;
+/// Erst fertig schreiben, dann neu laden. Lässt sich nicht speichern, bleibt
+/// die App offen, sonst wäre die Änderung weg.
+Future<void> neueVersionLaden(StoppDienst dienst, WebUmgebung web) async {
+  await dienst.gespeichert;
+  if (!dienst.allesGespeichert) await dienst.erneutSpeichern();
+  if (!dienst.allesGespeichert) return;
   web.neueVersionLaden();
 }
 

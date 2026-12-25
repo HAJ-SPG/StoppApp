@@ -62,6 +62,10 @@ class StoppDienst {
   /// Der letzte Schreibfehler, solange der aktuelle Stand nicht gespeichert ist.
   Object? get speicherFehler => _speicherFehler;
 
+  /// `false`, solange eine Änderung noch unterwegs ist oder ihr Schreiben scheiterte.
+  bool get allesGespeichert =>
+      speicher == null || (_speicherFehler == null && identical(_geschrieben, _daten));
+
   /// Wartet, bis alle Änderungen geschrieben sind.
   Future<void> get gespeichert => _schreiben;
 

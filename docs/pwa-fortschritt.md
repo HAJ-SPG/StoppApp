@@ -63,6 +63,12 @@ README vollständig nachvollzogen, stimmt.
 - [x] 3d3 niedrig: Datumsachse „Jahr“: letzte zwei Angaben ohne Abstand.
 - [x] 3d4 niedrig: Minutenachse ohne Maßstab, wenn alle Messungen unter 5 s liegen.
 
+### Runde 3, Datenspeicherung (3b)
+- [x] 3b1 mittel: Übernahme, während ein Tab noch schreibt: Änderung fehlt ohne Meldung (Rest von 2b5).
+- [x] 3b2 niedrig: „Neu laden“ lädt auch bei gescheitertem Speichern neu.
+- [x] 3b3 niedrig: Startet der Datenbank-Worker nicht, lädt die App ewig.
+- [x] 3b4 niedrig: Tab holt sich die Daten zurück, während er noch abgibt, und wartet auf sich selbst.
+
 ## Befunde Runde 2
 
 ### Runde 2, Fachlogik (2a)

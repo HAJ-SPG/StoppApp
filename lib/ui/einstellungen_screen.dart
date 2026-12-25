@@ -71,7 +71,7 @@ class EinstellungenScreen extends ConsumerWidget {
                     ? Align(
                         alignment: Alignment.centerLeft,
                         child: FilledButton(
-                          onPressed: () => neueVersionLaden(ref.read(dienstProvider).gespeichert, web),
+                          onPressed: () => neueVersionLaden(ref.read(dienstProvider), web),
                           child: const Text('Neue Version laden'),
                         ),
                       )
