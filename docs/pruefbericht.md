@@ -1,31 +1,53 @@
 # Prüfbericht StoppApp
 
-**Stand: in Arbeit.** Runde 1 ist ausgewertet und behoben, Runde 2 und die Schlussprüfung gegen den Endstand stehen aus. Alle Einzelbefunde mit Status stehen in [`pwa-fortschritt.md`](pwa-fortschritt.md).
+Vier Prüfrunden und eine Nachprüfung vom 25.12.2026. Alle Einzelbefunde mit Status stehen in [`pwa-fortschritt.md`](pwa-fortschritt.md).
 
 ## Wie geprüft wurde
 
-Neun unabhängige Prüfer mit getrennten Kopien des Projekts: Fachlogik gegen die Spezifikation, Datenspeicherung und mehrere Tabs, PWA mit Offline und Updates, Oberfläche, Gestaltung und Barrierefreiheit, Android- und iOS-Code, README, Sicherheit von App und Web, Sicherheit von Repo und Lieferkette. Jeder Befund wurde nachgestellt und danach mit Test oder Browser-Abnahme abgesichert, wo das möglich ist.
+- **Runde 1 bis 3:** unabhängige Prüfer mit getrennten Kopien des Projekts für Fachlogik, Datenspeicherung und mehrere Tabs, PWA mit Offline und Updates, Oberfläche, Gestaltung und Barrierefreiheit, Android- und iOS-Code, README und Sicherheit.
+- **Runde 4** war die Schlussprüfung des ganzen Standes nach Redesign und README, mit zwei eigenen Prüfungen für Sicherheit (App und Web, Repo und Lieferkette).
+- **Nachprüfung:** Vier frische Prüfer haben die Fixes aus Runde 4 und den Stand danach geprüft.
+- Jeder Befund wurde nachgestellt und danach mit einem Test oder der Abnahme im Browser (`tool/abnahme/`) abgesichert, wo das möglich ist.
+- Die Abnahme läuft bei jedem Push gegen den fertigen Build. Nach jeder Veröffentlichung prüft ein Browser die App unter ihrer echten Adresse.
 
-## Was Runde 1 gefunden hat
+## Die wichtigsten Fehler, alle behoben
 
-| Bereich | Wichtigste Fehler, alle behoben |
+| Bereich | Fehler |
 |---|---|
-| Fachlogik | Ein gelöschtes Ereignis ließ im heutigen Ablauf einen Schritt „?“ zurück, ein neues konnte dessen Platz erben. Ebenso galt eine neue Kette als eine gelöschte. |
-| Daten | War der Speicher des Browsers voll, meldete „Erneut speichern“ Erfolg, obwohl die Änderung fehlte. |
+| Daten | War der Speicher des Browsers voll, meldete „Erneut speichern“ Erfolg, obwohl die Änderung fehlte, und die App startete leer. |
+| Daten | Hing der Datenbank-Worker, startete ein zweiter daneben. Beide überschrieben einander. |
+| Fachlogik | Ein gelöschtes Ereignis ließ im heutigen Tageslauf einen Schritt „?“ zurück, ein neues konnte dessen Platz erben. |
+| Fachlogik | Nach einem Kettenwechsel am selben Tag galten nie gemessene Schritte als erledigt. |
+| Bedienung | Ein Doppelklick auf „Stopp“ oder eine gehaltene Eingabetaste startete gleich die nächste Messung. |
+| Start | Nach etwa jedem zwölften Update blieb die App 60 Sekunden lang im Ladekreis. Meldete der Browser eine ungültige Sprache (Linux ohne Spracheinstellung), startete sie nie. |
+| Updates | Eine veraltete oder beschädigte Datei konnte dauerhaft im Cache bleiben. |
 | Sicherheit | Emojis luden Schriften von Google-Servern. Jetzt kommt alles von der eigenen Adresse, eine Content-Security-Policy erzwingt das. |
-| Updates | Eine veraltete Datei konnte dauerhaft im Cache bleiben. „Neu laden“ gab bei zwei Tabs die App an den alten Tab ab. |
-| Android | Ein Tipp im Widget ging verloren, wenn das Speichern fehlschlug. „+“ im Widget öffnete die App an der falschen Stelle. Daten gelangten in das System-Backup. |
-| Barrierefreiheit | Diagramme ohne Werte für Screenreader, Umsortieren nur durch Ziehen, abgeschnittene Texte bei großer Schrift. |
+| Android | Ein Tipp im Widget ging verloren, wenn das Speichern fehlschlug. Daten gelangten in das System-Backup. |
+| Barrierefreiheit | Diagramme ohne Werte für Screenreader, Umsortieren nur durch Ziehen, Tastaturfokus teils unsichtbar, abgeschnittene Texte bei großer Schrift. |
+
+## Sicherheit
+
+- Einschleusen von HTML, Script oder SQL über Namen ist nicht gelungen. Die App stellt keine Anfragen an fremde Server.
+- Keine Geheimnisse in Dateien und Historie. Die Datenbank-Dateien entsprechen ihrer dokumentierten Herkunft.
+- GitHub Actions sind auf Commits festgelegt. Schreibrechte hat nur der Job, der veröffentlicht.
+- Jede andere Seite unter `haj-spg.github.io` könnte die Daten der App lesen. Dort deshalb keinen fremden Code veröffentlichen.
 
 ## Ungetestet
 
 - Echte Geräte: iPhone, Android, Mac, Windows, echte Screenreader.
 - Safari und Firefox. Geprüft wurde nur in Chromium.
 - Widget, Notification und Live Activity im Betrieb. Geprüft ist nur, dass der Code baut.
+- Datenbanken mit bekannten Schwachstellen (OSV, GitHub Advisories) waren in der Schlussprüfung nicht erreichbar.
 
-## Offen
+## Offen, Schweregrad niedrig
 
+- Lädt man die Seite innerhalb von etwa 0,1 s nach einem Tipp neu, kann diese eine Änderung fehlen.
+- Etwa 0,3 s lang nach dem Öffnen oder Schließen einer Seite nimmt die App keine Klicks an. Das verhindert Folgen von Doppelklicks.
+- Hängt ein anderer Tab ganz, dauert die Übernahme bis zu einer Minute.
 - Bei sehr kleinen Handys (360×640) verdeckt der Hinweis mit „Rückgängig“ fünf Sekunden lang die Aktionen unter dem Knopf.
-- Wird die Uhr des Geräts zurückgestellt, während eine Messung läuft, sind Überschneidungen mit früheren Messungen möglich.
+- Löscht jemand die Datenbank von außen, startet die App leer, ohne darauf hinzuweisen.
 - Für den Gradle-Wrapper fehlt eine Prüfsumme.
-- Nur die Eigentümerin kann entscheiden: Lizenz, Regeln für die Branches, Dependabot, E-Mail-Einstellungen für Commits.
+
+## Entscheidet nur die Eigentümerin
+
+Lizenz, Regeln für die Branches, Dependabot, E-Mail-Einstellung für Commits (ältere Commits enthalten eine persönliche Angabe im Autor-Feld).

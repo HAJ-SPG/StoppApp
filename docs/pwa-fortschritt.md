@@ -56,7 +56,7 @@ Alle Befunde der Runde 4 (Schlussprüfung) sind behoben (`ad45f8b`). Gerade prü
 - [x] Nd1 mittel: CI rot. Ursache: Meldet der Browser eine ungültige Sprache (`en-US@posix`, Linux ohne Spracheinstellung), startete die App nie (`web/flutter_bootstrap.js`).
 - [x] Nd2 niedrig: Zwischen 840 und 900 px Fensterbreite wieder einspaltig (`heute_screen.dart`, `kalender_screen.dart`: Grenze 760 ohne die seitliche Navigation gerechnet).
 - [x] Nd3 niedrig: Zwei Widget-Tipps stapeln zwei Sheets (`app.dart`, `_zielOeffnen`; schon in `build/v1`).
-- [ ] Nd4 niedrig: `docs/pruefbericht.md` überholt.
+- [x] Nd4 niedrig: `docs/pruefbericht.md` überholt.
 - [x] Nd5 niedrig: ADR 0001 (`table_calendar`, Glance) und SPEC Abschnitt 2/3 (Fortschritt unter dem Button, breite Ansicht) stimmen nicht mit dem Code überein.
 - [ ] Nd6 niedrig: README auf `main` veraltet (wird am Ende angeglichen).
 
