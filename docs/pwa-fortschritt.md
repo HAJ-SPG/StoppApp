@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T17:37Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Runde 3 ist behoben bis auf 3f1 (hängender Datenbank-Worker). Danach prüfen frische Subagents die Fixes. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
+Runde 3 ist behoben. Runde 4 ist zugleich die Schlussprüfung: frische Subagents prüfen den ganzen Stand samt Sicherheit. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -35,7 +35,8 @@ Runde 3 ist behoben bis auf 3f1 (hängender Datenbank-Worker). Danach prüfen fr
 ## Phase 3: Prüfung
 - [x] Runde 1 (Befunde unten, behoben bis auf d7, i2, i4, i7, i8)
 - [x] Runde 2 (Befunde unten)
-- [ ] Runde 3
+- [x] Runde 3
+- [ ] Runde 4
 - [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
 - [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
 - [ ] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
@@ -70,7 +71,7 @@ README vollständig nachvollzogen, stimmt.
 - [x] 3b4 niedrig: Tab holt sich die Daten zurück, während er noch abgibt, und wartet auf sich selbst.
 
 ### Runde 3, Design und Barrierefreiheit (3e)
-- [ ] 3f1 hoch: Nach einem Fassungswechsel startet der Datenbank-Worker manchmal nicht (etwa jedes zehnte Mal in `update.mjs` unter Last, auch in der CI): Die App zeigt nur den Ladekreis.
+- [x] 3f1 hoch: Nach etwa 8 % der Fassungswechsel bleibt der gemeinsame Datenbank-Worker in Chromium stumm, die App zeigte 60 s nur den Ladekreis. Jetzt klopft `umgebung_web.dart` an und nimmt nach 3 s einen frischen Worker (Test in `pwa.mjs`, 48 Wechsel unter Last ohne Hänger).
 - [x] 3e1 mittel: Fokusring verdeckt Zahlen und Anfangsbuchstaben (Folge von 2e3).
 - [x] 3e2 mittel: Tab-Taste springt zwischen Listenzeilen in die Navigation.
 - [x] 3e3 mittel: Hinweisstreifen bei 200 % Schrift: Text zerfällt, Startknopf verschwindet.

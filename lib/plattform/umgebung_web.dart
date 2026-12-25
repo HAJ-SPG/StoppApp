@@ -94,7 +94,7 @@ class _Browser implements WebUmgebung {
     final ergebnis = await WasmDatabase.open(
       databaseName: 'stoppapp',
       sqlite3Uri: Uri.parse('sqlite3.wasm'),
-      driftWorkerUri: Uri.parse('drift_worker.js'),
+      driftWorkerUri: await _workerAdresse(),
     );
     final db = StoppDatenbank(ergebnis.resolvedExecutor);
     final dauerhaft = ergebnis.chosenImplementation != WasmStorageImplementation.inMemory;
@@ -107,6 +107,33 @@ class _Browser implements WebUmgebung {
       throw StateError('Der dauerhafte Speicher ist gerade nicht erreichbar');
     }
     return GeoeffneteDatenbank(db, dauerhaft: dauerhaft);
+  }
+
+  /// Kurz nach einem Fassungswechsel bleibt der gemeinsame Worker von drift in
+  /// Chromium manchmal stumm, und drift wartet ohne Ende. Deshalb zuerst
+  /// anklopfen. Antwortet er nicht, startet eine andere Adresse einen frischen.
+  static Future<Uri> _workerAdresse() async {
+    const datei = 'drift_worker.js';
+    if (!globalContext.has('SharedWorker')) return Uri.parse(datei);
+    web.MessagePort? port;
+    try {
+      // Name und Anfrage wie in drift (wasm_setup.dart), damit es derselbe Worker ist.
+      port = web.SharedWorker(datei.toJS, 'drift worker'.toJS).port;
+      final antwort = Completer<void>();
+      port.onmessage = ((JSAny _) {
+        if (!antwort.isCompleted) antwort.complete();
+      }).toJS;
+      port.postMessage({'type': 'RequestCompatibilityCheck', 'payload': 'stoppapp'}.jsify());
+      await antwort.future.timeout(const Duration(seconds: 3));
+      return Uri.parse(datei);
+    } on TimeoutException {
+      return Uri.parse('$datei?${DateTime.now().millisecondsSinceEpoch}');
+    } catch (_) {
+      // Keine Worker erlaubt: Damit kommt drift selbst zurecht.
+      return Uri.parse(datei);
+    } finally {
+      port?.close();
+    }
   }
 
   static const _merkmal = 'stoppapp-daten';

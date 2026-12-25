@@ -126,6 +126,23 @@ try {
     await p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first().click();
     await da(p.getByText(/Lesen/));
   });
+  await schritt('stummer Datenbank-Worker: ein frischer springt ein', async () => {
+    const q = await browserStarten('b');
+    try {
+      const s = q.pages()[0] ?? await q.newPage();
+      // Wie manchmal nach einem Fassungswechsel: Der gemeinsame Worker antwortet nie.
+      await s.addInitScript(() => {
+        const Echt = window.SharedWorker;
+        window.SharedWorker = function (url, name) {
+          return String(url).includes('?') ? new Echt(url, name) : { port: new MessageChannel().port1 };
+        };
+      });
+      await s.goto(server.url);
+      await da(knopf(s, 'Erste Messung'));
+    } finally {
+      await q.close();
+    }
+  });
   await schritt('offline neu laden', async () => {
     await c.setOffline(true);
     await server.schliessen();
