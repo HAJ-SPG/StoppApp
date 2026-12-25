@@ -53,6 +53,13 @@ Kein hoher oder mittlerer Befund, 800 Zufallsläufe ohne Fehler.
 - [x] 4a1 niedrig: „Begonnen vor“ über den Tageswechsel hinweg lässt die Messung am falschen Tag (`stopp_dienst.dart`, `begonnenVor`).
 - [x] 4a2 niedrig: Anfangs leere Kette wächst auch nach einer eingeschobenen Messung weiter, der Einschub erledigt dann einen Schritt (`_mitSchritten`).
 
+### Runde 4, Sicherheit App und Web (4f)
+Einschleusen nicht möglich, keine fremden Server, CSP greift (nicht für Worker, das ginge nur mit HTTP-Headern).
+- [ ] 4f1 mittel: Beschädigte oder ausgetauschte Datei im Cache wird in jede neue Fassung übernommen, die App startet dann nie wieder (`web/sw.js`, `uebernehmen`).
+- [ ] 4f2 niedrig: Unlesbare Prüfsummenliste im Cache verhindert Updates (`web/sw.js`, `einrichten`).
+- [x] 4f3 niedrig: Hat etwas anderes die Datenbank gelöscht, startet die App leer ohne Hinweis. Bleibt so: Die App kann das nicht sicher vom ersten Start unterscheiden und löscht selbst nichts.
+- [ ] 4f4 niedrig: `docs/pwa.md`, Abschnitt „Sicherheit“ ungenau.
+
 ## Befunde Runde 3
 
 ### Runde 3, PWA und Lieferkette (3c)

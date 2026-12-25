@@ -151,6 +151,20 @@ try {
   assert.equal(await version(p), '1.0.8');
   ok('nach hartem Neuladen wirkt „Neu laden“ auch');
 
+  for (const [name, was] of [['1.0.9', 'main.dart.js'], ['1.0.10', '__pruefsummen']]) {
+    await p.evaluate(async (datei) => {
+      const [cache] = await caches.keys();
+      await (await caches.open(cache)).put(new URL(datei, location.href).href, new Response('{kaputt'));
+    }, was);
+    server.ordner = fassung(name);
+    await nachsehen(p);
+    await da(p.getByRole('button', { name: 'Neu laden' }));
+    await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
+    await da(p.getByRole('button', { name: /Stopp/ }));
+    assert.equal(await version(p), name);
+  }
+  ok('eine beschädigte Datei im Cache wird nicht in die nächste Fassung übernommen');
+
   await p.evaluate(async () => {
     const [name] = await caches.keys();
     await (await caches.open(name + '-rest')).put('/x', new Response('x'));
