@@ -82,12 +82,12 @@ Kein hoher oder mittlerer Befund. Pages-Lauf und Job „live“ für `2ae4a0c` g
 
 ### Runde 4, Oberfläche und README (4d)
 README auf `claude/pwa` stimmt vollständig, auf `main` veraltet (wird am Ende angeglichen).
-- [ ] 4d1 mittel: Doppelklick auf „Stopp“ startet den nächsten Schritt (`heute_aktionen.dart`).
-- [ ] 4d2 mittel: Fenster bei offenem Sheet über 760 px vergrößern: Fokus springt auf den großen Knopf dahinter, Eingabetaste startet eine Messung (`heute_screen.dart`, `band.dart`, autofocus).
-- [ ] 4d3 niedrig: Doppelklick auf × entfernt zwei Schritte.
-- [ ] 4d4 niedrig: Abgelehnter Ketten- oder Ereignisname schließt das Formular.
-- [ ] 4d5 niedrig: Tooltip bleibt nach dem Tabwechsel stehen (Folge von 2e7).
-- [ ] 4d6 niedrig: Doppelklick geht durch Sheets hindurch.
+- [x] 4d1 mittel: Doppelklick auf „Stopp“ startet den nächsten Schritt (`heute_aktionen.dart`).
+- [x] 4d2 mittel: Fenster bei offenem Sheet über 760 px vergrößern: Fokus springt auf den großen Knopf dahinter, Eingabetaste startet eine Messung (`heute_screen.dart`, `band.dart`, autofocus).
+- [x] 4d3 niedrig: Doppelklick auf × entfernt zwei Schritte.
+- [x] 4d4 niedrig: Abgelehnter Ketten- oder Ereignisname schließt das Formular.
+- [x] 4d5 niedrig: Tooltip bleibt nach dem Tabwechsel stehen (Folge von 2e7).
+- [x] 4d6 niedrig: Doppelklick geht durch Sheets hindurch.
 
 ## Befunde Runde 3
 

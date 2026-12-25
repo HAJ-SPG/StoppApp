@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -251,13 +252,20 @@ void main() {
 
   testWidgets('ein Tooltip bleibt nach dem Tabwechsel nicht stehen', (t) async {
     await starteApp(t);
-    await t.longPress(find.byTooltip('Einstellungen'));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('Einstellungen'), findsOneWidget);
-    await t.tap(find.text('Kalender'));
-    await t.pump();
+    final maus = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await maus.addPointer(location: Offset.zero);
+    addTearDown(maus.removePointer);
+    await maus.moveTo(t.getCenter(find.byTooltip('Einstellungen')));
+    await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Einstellungen'), findsNothing);
+    expect(find.text('Einstellungen'), findsOneWidget);
+    final kalender = t.getCenter(find.text('Kalender'));
+    await maus.moveTo(kalender);
+    await maus.down(kalender);
+    await maus.up();
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Einstellungen', skipOffstage: false), findsNothing);
     await t.pumpAndSettle(const Duration(seconds: 2));
   });
 }
