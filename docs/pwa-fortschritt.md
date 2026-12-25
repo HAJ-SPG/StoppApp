@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-25T17:37Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Runde 2 ist ausgewertet und behoben. Runde 3: frische Subagents prüfen die Fixes und den ganzen Stand. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
+Runde 3 ist behoben bis auf 3f1 (hängender Datenbank-Worker). Danach prüfen frische Subagents die Fixes. Danach Schlussprüfung gegen die veröffentlichte App, `docs/pruefbericht.md` fertig schreiben, README auf `main` angleichen.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -70,14 +70,15 @@ README vollständig nachvollzogen, stimmt.
 - [x] 3b4 niedrig: Tab holt sich die Daten zurück, während er noch abgibt, und wartet auf sich selbst.
 
 ### Runde 3, Design und Barrierefreiheit (3e)
-- [ ] 3e1 mittel: Fokusring verdeckt Zahlen und Anfangsbuchstaben (Folge von 2e3).
-- [ ] 3e2 mittel: Tab-Taste springt zwischen Listenzeilen in die Navigation.
-- [ ] 3e3 mittel: Hinweisstreifen bei 200 % Schrift: Text zerfällt, Startknopf verschwindet.
-- [ ] 3e4 niedrig: Tastaturfokus außerhalb des Bildes, wenn man von oben neu durchgeht.
-- [ ] 3e5 niedrig: Überschriften in Kalender und Sheets für Screenreader nicht als solche erkennbar.
-- [ ] 3e6 niedrig: Umbruch mitten im Wort in Statistik-Detail, Ereignisliste und Rückfrage.
-- [ ] 3e7 niedrig: Querformat mit großer Schrift: Name des nächsten Ereignisses unter dem Rand.
-- [ ] 3e8 niedrig: „Nächstes wählen“: übersprungener Schritt mit Tastaturfokus nur 2,15:1.
+- [ ] 3f1 hoch: Nach einem Fassungswechsel startet der Datenbank-Worker manchmal nicht (etwa jedes zehnte Mal in `update.mjs` unter Last, auch in der CI): Die App zeigt nur den Ladekreis.
+- [x] 3e1 mittel: Fokusring verdeckt Zahlen und Anfangsbuchstaben (Folge von 2e3).
+- [x] 3e2 mittel: Tab-Taste springt zwischen Listenzeilen in die Navigation.
+- [x] 3e3 mittel: Hinweisstreifen bei 200 % Schrift: Text zerfällt, Startknopf verschwindet.
+- [x] 3e4 niedrig: Tastaturfokus außerhalb des Bildes, wenn man von oben neu durchgeht.
+- [x] 3e5 niedrig: Überschriften in Kalender und Sheets für Screenreader nicht als solche erkennbar.
+- [x] 3e6 niedrig: Umbruch mitten im Wort in Statistik-Detail, Ereignisliste und Rückfrage.
+- [x] 3e7 niedrig: Querformat mit großer Schrift: Name des nächsten Ereignisses unter dem Rand.
+- [x] 3e8 niedrig: „Nächstes wählen“: übersprungener Schritt mit Tastaturfokus nur 2,15:1.
 
 ## Befunde Runde 2
 
