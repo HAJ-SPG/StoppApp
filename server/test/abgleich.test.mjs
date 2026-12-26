@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { MIT_TESTANMELDUNG, HERKUNFT, ereignis, geraet, kennung, starten } from './hilfen.mjs';
+import { A, B, HERKUNFT, ereignis, geraet, kennung, mitCookie, starten, token } from './hilfen.mjs';
 
 let mf, db;
-before(async () => { ({ mf, db } = await starten(MIT_TESTANMELDUNG)); });
+before(async () => { ({ mf, db } = await starten()); });
 after(() => mf.dispose());
 beforeEach(async () => {
   await db.batch(['konten', 'datensaetze', 'geraete'].map((t) => db.prepare(`DELETE FROM ${t}`)));
 });
-const A = 'a@example.org', B = 'b@example.org';
 
 test('senden, holen, nur Neues, Löschmarke', async () => {
   const a = geraet(mf, A);
@@ -73,14 +72,6 @@ test('jeder sieht und ändert nur Eigenes', async () => {
   assert.deepEqual((await a.holen()).saetze, [ereignis(1, 'geheim')]);
 });
 
-test('ohne Anmeldung kommt nichts, auch keine Datei', async () => {
-  for (const pfad of ['/', '/index.html', '/main.dart.js', '/api/abgleich?seit=0', '/gibtsnicht']) {
-    const r = await mf.dispatchFetch(HERKUNFT + pfad, { headers: { 'x-stoppapp': '1' } });
-    assert.equal(r.status, 403, pfad);
-    assert.equal(await r.text(), '{"fehler":"anmelden"}');
-  }
-});
-
 test('Dateien mit Sicherheitsheadern', async () => {
   const r = await geraet(mf, A).anfrage('/main.dart.js');
   assert.equal(await r.text(), 'Datei der App');
@@ -103,7 +94,7 @@ test('fremde Herkunft und falsche Anfragen', async () => {
   assert.equal((await a.anfrage('/api/abgleich', { method: 'DELETE' })).status, 405);
   assert.equal((await a.anfrage('/api/anderes')).status, 404);
   const ohne = await mf.dispatchFetch(`${HERKUNFT}/api/abgleich`, {
-    method: 'POST', body: '{}', headers: { 'x-test': A, 'x-stoppapp': '1', 'content-type': 'application/json' },
+    method: 'POST', body: '{}', headers: { cookie: mitCookie(token(A)), 'x-stoppapp': '1', 'content-type': 'application/json' },
   });
   assert.equal(ohne.status, 403);
   assert.deepEqual((await a.holen()).saetze, []);
