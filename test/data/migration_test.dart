@@ -87,6 +87,32 @@ void main() {
     await wieder.close();
   });
 
+  test('beim allerersten Anlegen abgebrochen: Der nächste Start geht', () async {
+    sqlite3.open(datei.path)
+      ..execute(_schema1)
+      ..execute('PRAGMA user_version = 0')
+      ..close();
+    final db = StoppDatenbank(NativeDatabase(datei));
+    addTearDown(db.close);
+    expect((await DriftSpeicher(db).laden()).messungen, isEmpty);
+  });
+
+  test('sehr viele Messungen lassen sich auf einmal entfernen', () async {
+    final db = StoppDatenbank(NativeDatabase.memory());
+    addTearDown(db.close);
+    final speicher = DriftSpeicher(db);
+    final start = DateTime.utc(2026);
+    final viele = Datenbestand(ereignisse: const {
+      1: Ereignis(id: 1, name: 'Lesen'),
+    }, messungen: {
+      for (var i = 1; i <= 33000; i++)
+        i: Messung(id: i, ereignisId: 1, start: start.add(Duration(minutes: i)), stopp: start.add(Duration(minutes: i, seconds: 1)), tag: freitag),
+    });
+    await speicher.speichern(const Datenbestand(), viele);
+    await speicher.speichern(viele, const Datenbestand());
+    expect((await speicher.laden()).messungen, isEmpty);
+  });
+
   test('Einschalten vergibt neue IDs, alles andere bleibt', () {
     final d = beispielDaten();
     final neu = abgleichEinschalten(d, Random(1));

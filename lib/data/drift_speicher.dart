@@ -196,6 +196,7 @@ class DriftSpeicher implements d.Speicher {
             d.Satz.lesen(d.Art.values.byName(o.art), o.schluessel, o.basis == null ? null : jsonDecode(o.basis!)),
         ]),
         unterwegs: unterwegs == null ? null : _sendung(unterwegs),
+        rueckkehr: d.Marke.fromJson(jsonDecode(werte['rueckkehr'] ?? 'null')),
       ),
     );
   }
@@ -218,6 +219,7 @@ class DriftSpeicher implements d.Speicher {
           'epoche': ?s.epoche,
           'nummer': '${s.nummer}',
           if (s.unterwegs case final u?) 'unterwegs': jsonEncode(u.toJson()),
+          if (s.rueckkehr case final r?) 'rueckkehr': jsonEncode(r.toJson()),
         };
 
   /// Offene Datensätze mit ihrem Inhalt in der Basis.
@@ -240,6 +242,13 @@ class DriftSpeicher implements d.Speicher {
         if (alt[e.key] != e.value || !alt.containsKey(e.key)) e.value,
     ];
     return (weg, geaendert);
+  }
+
+  /// SQLite nimmt höchstens 32.766 Werte je Anweisung an.
+  static Iterable<List<T>> _bloecke<T>(List<T> liste) sync* {
+    for (var i = 0; i < liste.length; i += 1000) {
+      yield liste.sublist(i, i + 1000 < liste.length ? i + 1000 : liste.length);
+    }
   }
 
   /// In einem Paket: Im Browser wäre jede Anweisung eine eigene Nachricht an
@@ -268,29 +277,29 @@ class DriftSpeicher implements d.Speicher {
     ];
 
     // 1. Löschen (Reihenfolge wegen Fremdschlüsseln und eindeutiger Namen)
-    if (messungWeg.isNotEmpty) {
-      b.deleteWhere(db.messungen, (m) => m.id.isIn(messungWeg));
+    for (final ids in _bloecke(messungWeg)) {
+      b.deleteWhere(db.messungen, (m) => m.id.isIn(ids));
     }
-    final ketteSchritteNeu = [...ketteWeg, ...ketteNeu.map((k) => k.id)];
-    if (ketteSchritteNeu.isNotEmpty) {
-      b.deleteWhere(db.schritte, (s) => s.ketteId.isIn(ketteSchritteNeu));
+    for (final ids in _bloecke([...ketteWeg, ...ketteNeu.map((k) => k.id)])) {
+      b.deleteWhere(db.schritte, (s) => s.ketteId.isIn(ids));
     }
-    final laufTageWeg = [...laufWeg, ...laufNeu.map((l) => l.tag)].map((t) => t.toString()).toList();
-    if (laufTageWeg.isNotEmpty) {
-      b.deleteWhere(db.uebersprungen, (u) => u.tag.isIn(laufTageWeg));
-      b.deleteWhere(db.tageslaeufe, (l) => l.tag.isIn(laufWeg.map((t) => t.toString())));
+    for (final tage in _bloecke([for (final t in [...laufWeg, ...laufNeu.map((l) => l.tag)]) '$t'])) {
+      b.deleteWhere(db.uebersprungen, (u) => u.tag.isIn(tage));
+    }
+    for (final tage in _bloecke([for (final t in laufWeg) '$t'])) {
+      b.deleteWhere(db.tageslaeufe, (l) => l.tag.isIn(tage));
     }
     if (regelWeg.isNotEmpty) {
       b.deleteWhere(db.wochenregel, (r) => r.wochentag.isIn(regelWeg));
     }
-    if (ausnahmeWeg.isNotEmpty) {
-      b.deleteWhere(db.tagesausnahmen, (a) => a.tag.isIn(ausnahmeWeg.map((t) => t.toString())));
+    for (final tage in _bloecke([for (final t in ausnahmeWeg) '$t'])) {
+      b.deleteWhere(db.tagesausnahmen, (a) => a.tag.isIn(tage));
     }
-    if (ketteWeg.isNotEmpty) {
-      b.deleteWhere(db.ketten, (k) => k.id.isIn(ketteWeg));
+    for (final ids in _bloecke(ketteWeg)) {
+      b.deleteWhere(db.ketten, (k) => k.id.isIn(ids));
     }
-    if (ereignisWeg.isNotEmpty) {
-      b.deleteWhere(db.ereignisse, (e) => e.id.isIn(ereignisWeg));
+    for (final ids in _bloecke(ereignisWeg)) {
+      b.deleteWhere(db.ereignisse, (e) => e.id.isIn(ids));
     }
 
     // Umbenannte bekommen kurz einen freien Namen, damit zwei Einträge ihre

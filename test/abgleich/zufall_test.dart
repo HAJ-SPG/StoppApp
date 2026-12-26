@@ -84,6 +84,9 @@ Future<void> _lauf(int saat) async {
       _Geraet('G$i', z.nextBool() ? beispielDaten() : const Datenbestand(), server, z, jetzt,
           uhrFalsch ? Duration(minutes: z.nextInt(400) - 200) : Duration.zero),
   ];
+  // In jedem dritten Lauf wird der Server zurückgesetzt, manchmal auf leer.
+  final mitZuruecksetzen = saat % 3 == 0;
+  var zuruecksetzen = server.leeren;
   final gesehen = <int>{}, geloescht = <int>{};
   for (var i = 0; i < 60; i++) {
     final g = geraete[z.nextInt(anzahl)];
@@ -92,6 +95,8 @@ Future<void> _lauf(int saat) async {
     for (final x in geraete) {
       x.uhr.vor(vor);
     }
+    if (mitZuruecksetzen && z.nextInt(12) == 0) zuruecksetzen = server.sichern();
+    if (mitZuruecksetzen && z.nextInt(25) == 0) zuruecksetzen();
     if (z.nextInt(10) == 0) g.netz.offline = !g.netz.offline;
     final vorher = g.dienst.daten.messungen.keys.toSet();
     if (z.nextInt(8) == 0 && g.letzte != null) {

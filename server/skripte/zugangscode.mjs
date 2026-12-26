@@ -121,7 +121,7 @@ await ausfuehren(async () => {
       sql('DELETE FROM zugangscodes');
       sql('DELETE FROM sitzungen');
       // Alle Geräte führen danach neu zusammen, statt auf dem alten Stand aufzubauen.
-      sql('UPDATE konten SET epoche = lower(hex(randomblob(16)))');
+      sql('UPDATE konten SET zurueck_epoche = epoche, zurueck_nummer = nummer, epoche = lower(hex(randomblob(16)))');
       console.log('Alle Codes und Anmeldungen sind gelöscht. Lege jetzt einen neuen Code an: node skripte/zugangscode.mjs neu');
       return;
     default:

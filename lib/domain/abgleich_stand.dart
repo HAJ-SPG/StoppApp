@@ -4,16 +4,39 @@ import 'datenbestand.dart';
 import 'datensatz.dart';
 import 'modelle.dart';
 
+/// Ein früherer Stand des Servers: Nummern sind nur innerhalb einer Epoche vergleichbar.
+class Marke {
+  const Marke(this.epoche, this.nummer);
+  final String epoche;
+  final int nummer;
+
+  /// Enthält alles, was bis [andere] galt.
+  bool umfasst(Marke andere) => epoche == andere.epoche && nummer >= andere.nummer;
+
+  Map<String, Object?> toJson() => {'epoche': epoche, 'nummer': nummer};
+  static Marke? fromJson(Object? j) =>
+      j is Map<String, Object?> ? Marke(j['epoche']! as String, j['nummer']! as int) : null;
+}
+
 /// Eine Sendung, deren Antwort noch aussteht. Sie wird gespeichert, bevor sie
 /// abgeht, und bis zu einer eindeutigen Antwort unverändert wiederholt.
 class Sendung {
-  const Sendung({required this.kennung, required this.saetze});
+  const Sendung({required this.kennung, required this.saetze, this.zurueck});
   final String kennung;
   final List<Satz> saetze;
 
-  Map<String, Object?> toJson() => {'kennung': kennung, 'saetze': [for (final s in saetze) s.toJson()]};
+  /// Mit dieser Sendung ist alles wieder auf dem Server, was dieses Gerät vor
+  /// dessen Zurücksetzen kannte (siehe [AbgleichStand.rueckkehr]).
+  final Marke? zurueck;
+
+  Map<String, Object?> toJson() => {
+        'kennung': kennung,
+        'saetze': [for (final s in saetze) s.toJson()],
+        'zurueck': ?zurueck?.toJson(),
+      };
   factory Sendung.fromJson(Map<String, Object?> j) => Sendung(
-      kennung: j['kennung']! as String, saetze: [for (final s in j['saetze']! as List) Satz.fromJson(s)]);
+      kennung: j['kennung']! as String, saetze: [for (final s in j['saetze']! as List) Satz.fromJson(s)],
+      zurueck: Marke.fromJson(j['zurueck']));
 }
 
 /// Was sich das Gerät über den Abgleich merkt (ADR 0004). `null` im
@@ -26,6 +49,7 @@ class AbgleichStand {
     this.nummer = 0,
     this.basis = const Datenbestand(),
     this.unterwegs,
+    this.rueckkehr,
   });
 
   /// Zufällige Kennung dieses Geräts, genauer: dieser Datenablage.
@@ -42,6 +66,10 @@ class AbgleichStand {
   final Datenbestand basis;
   final Sendung? unterwegs;
 
+  /// Der Server wurde zurückgesetzt. Bis hierher kannte ihn das Gerät vorher,
+  /// und noch ist nicht alles davon wieder übertragen.
+  final Marke? rueckkehr;
+
   AbgleichStand kopie({
     String? konto,
     String? epoche,
@@ -49,6 +77,7 @@ class AbgleichStand {
     Datenbestand? basis,
     Sendung? unterwegs,
     bool angekommen = false,
+    bool zurueckgekehrt = false,
   }) =>
       AbgleichStand(
         geraet: geraet,
@@ -57,6 +86,7 @@ class AbgleichStand {
         nummer: nummer ?? this.nummer,
         basis: basis ?? this.basis,
         unterwegs: angekommen ? null : (unterwegs ?? this.unterwegs),
+        rueckkehr: zurueckgekehrt ? null : rueckkehr,
       );
 }
 

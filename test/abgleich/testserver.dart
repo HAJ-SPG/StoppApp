@@ -11,6 +11,35 @@ class TestServer {
   final saetze = <(Art, String), (int, String)>{};
   final geraete = <String, (String, int)>{};
   int seite = 7;
+  Marke? zurueck;
+
+  /// Merkt sich den Stand. Der Rückgabewert stellt ihn wieder her, wie
+  /// Time Travel und danach `zugangscode.mjs nach-wiederherstellung`.
+  void Function() sichern() {
+    final (n, e, s, g) = (nummer, epoche, Map.of(saetze), Map.of(geraete));
+    return () {
+      nummer = n;
+      zurueck = Marke(e, n);
+      epoche = 'e${++_epochen}';
+      saetze
+        ..clear()
+        ..addAll(s);
+      geraete
+        ..clear()
+        ..addAll(g);
+    };
+  }
+
+  /// Eine neue, leere Datenbank.
+  void leeren() {
+    nummer = 0;
+    zurueck = null;
+    epoche = 'e${++_epochen}';
+    saetze.clear();
+    geraete.clear();
+  }
+
+  int _epochen = 1;
 
   Abholung holen(String konto, int seit) {
     final neu = saetze.entries.where((e) => e.value.$1 > seit).toList()
@@ -23,6 +52,7 @@ class TestServer {
       nummer: mehr ? teil.last.value.$1 : nummer,
       saetze: [for (final e in teil) Satz.fromJson(jsonDecode(e.value.$2))],
       mehr: mehr,
+      zurueck: zurueck,
     );
   }
 
@@ -32,6 +62,7 @@ class TestServer {
     for (final x in s.saetze) {
       saetze[x.kennung] = (++nummer, jsonEncode(x.toJson()));
     }
+    if (s.zurueck case final z? when !(zurueck?.umfasst(z) ?? false)) zurueck = z;
     geraete[geraet] = (s.kennung, nummer);
     return nummer;
   }
@@ -44,6 +75,10 @@ class TestNetz implements AbgleichNetz {
   final Random? zufall;
   double verlust;
   bool offline = false;
+  bool nurHolen = false;
+
+  /// So viele Sendungen gehen noch durch.
+  int? sendungen;
   String konto = 'person@example.org';
   final verspaetet = <void Function()>[];
 
@@ -66,6 +101,8 @@ class TestNetz implements AbgleichNetz {
       required Sendung sendung}) async {
     await Future<void>.value();
     final kopie = Sendung.fromJson(jsonDecode(jsonEncode(sendung.toJson())) as Map<String, Object?>);
+    if (nurHolen || sendungen == 0) _weg();
+    if (sendungen case final n?) sendungen = n - 1;
     if (offline || _pech()) {
       if (_pech()) verspaetet.add(() => server.senden(geraet, epoche, nummer, kopie));
       _weg();

@@ -179,3 +179,22 @@ test('ein Datenbankfehler verrät nichts', async () => {
     await db.prepare('ALTER TABLE konten_weg RENAME TO konten').run();
   }
 });
+
+test('nach dem Zurücksetzen: Die Marke steigt nur und kommt bei allen an', async () => {
+  const a = geraet(mf, A);
+  const { epoche, zurueck } = await a.holen();
+  assert.equal(zurueck, null);
+  const alt = kennung();
+  const marke = async (z, saetze, nummer) => {
+    const r = await a.senden({ epoche, nummer, saetze, zurueck: z });
+    assert.equal(r.status, 200);
+    return (await a.holen()).zurueck;
+  };
+  assert.deepEqual(await marke({ epoche: alt, nummer: 7 }, [ereignis(1, 'A')], 0), { epoche: alt, nummer: 7 });
+  assert.deepEqual(await marke({ epoche: alt, nummer: 5 }, [], 1), { epoche: alt, nummer: 7 });
+  assert.deepEqual(await marke({ epoche: alt, nummer: 9 }, [], 1), { epoche: alt, nummer: 9 });
+  assert.deepEqual(await marke(undefined, [ereignis(2, 'B')], 1), { epoche: alt, nummer: 9 });
+  for (const z of [null, {}, { epoche: 'x', nummer: 1 }, { epoche: alt, nummer: -1 }, { epoche: alt, nummer: '1' }]) {
+    assert.equal((await a.senden({ epoche, nummer: 2, saetze: [], zurueck: z })).status, 400);
+  }
+});

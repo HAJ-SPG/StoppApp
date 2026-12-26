@@ -19,10 +19,14 @@ class Zusammengefuehrt {
 /// (Regeln in ADR 0004). Das Ergebnis erfüllt alle Regeln der Fachlogik.
 ///
 /// Ohne eigene Änderungen ist es [server].
+///
+/// Nach dem Zurücksetzen des Servers ([zurueckgesetzt]) tauschen beide die Rollen:
+/// [server] ist dann das Gerät, das den neueren Stand hat.
 Zusammengefuehrt zusammenfuehren({
   required Datenbestand basis,
   required Datenbestand eigen,
   required Datenbestand server,
+  bool zurueckgesetzt = false,
 }) {
   if (unterschiede(basis, eigen).isEmpty) {
     // Schickt ein anderes Gerät viel auf einmal, kann es noch unvollständig sein.
@@ -36,12 +40,27 @@ Zusammengefuehrt zusammenfuehren({
     for (final s in unterschiede(b, server)) s.kennung,
   };
   final laeufe = <Tag>[];
+  final hinweise = <String>[];
   for (final (art, k) in kennungen) {
     final vb = satzWert(b, art, k), vl = satzWert(l, art, k), vs = satzWert(server, art, k);
     if (art == Art.tageslauf && vl != null && vs != null && vl != vs && vl != vb && vs != vb) {
       laeufe.add(Tag.parse(k));
     }
-    satz.add(Satz(art, k, _mischen(vb, vl, vs)));
+    if (vb is Messung &&
+        ((vl == null && vs is Messung && _nurAngepasst(vb, vs, server)) ||
+            (vs == null && vl is Messung && _nurAngepasst(vb, vl, l)))) {
+      satz.add(Satz(art, k, null));
+      continue;
+    }
+    final neu = _mischen(vb, vl, vs, zurueckgesetzt: zurueckgesetzt);
+    satz.add(Satz(art, k, neu));
+    if (!zurueckgesetzt && vb is Messung && vb.laeuft && vl is Messung && neu is Messung) {
+      final hier = vl.stopp, gilt = neu.stopp;
+      if (hier != null && gilt != null && gilt.isBefore(hier) && !_beginnt(l, hier, vl.id)) {
+        hinweise.add('„${l.ereignisName(vl.ereignisId)}“ endete auf einem anderen Gerät schon um ${formatUhrzeit(gilt)}. '
+            'Der Stopp um ${formatUhrzeit(hier)} auf diesem Gerät gilt deshalb nicht.');
+      }
+    }
   }
   var d = mitSaetzen(b, satz).kopie(abgleich: eigen.abgleich);
 
@@ -74,7 +93,22 @@ Zusammengefuehrt zusammenfuehren({
         if (d.tageslaeufe[m.tag] case final lauf?)
           if (quelle.tageslaeufe[m.tag] case final alter? when !_listeGleich(alter.schritte, lauf.schritte)) m.tag,
   };
-  return bereinigen(d, ersatz: [l, server, b], vorrang: server, neuZuordnen: fremderLauf);
+  final ergebnis = bereinigen(d, ersatz: [l, server, b], vorrang: server, neuZuordnen: fremderLauf);
+  return Zusammengefuehrt(ergebnis.daten, [...hinweise, ...ergebnis.hinweise]);
+}
+
+/// Beginnt in [d] genau um [zeit] eine andere Messung als [id]?
+bool _beginnt(Datenbestand d, DateTime zeit, int id) =>
+    d.messungen.values.any((m) => m.id != id && m.start.isAtSameMomentAs(zeit));
+
+/// Hat niemand [neu] geändert, sondern nur die App selbst? Sie ordnet Schritte
+/// neu zu und lässt eine Messung enden, wo eine andere beginnt. Das hebt eine
+/// absichtliche Löschung auf der anderen Seite nicht auf.
+bool _nurAngepasst(Messung alt, Messung neu, Datenbestand d) {
+  if (neu.ereignisId != alt.ereignisId || neu.start != alt.start || neu.tag != alt.tag) return false;
+  final ende = neu.stopp;
+  if (ende == alt.stopp) return true;
+  return ende != null && (alt.stopp == null || ende.isBefore(alt.stopp!)) && _beginnt(d, ende, neu.id);
 }
 
 bool _listeGleich(List<int> a, List<int> b) =>
@@ -127,7 +161,7 @@ bool _gleicheKette(Tageslauf a, Tageslauf b) =>
 
 /// Dreiwegevergleich eines Datensatzes. Geändertes schlägt Gelöschtes, bei
 /// Änderungen am selben Feld gilt der Server.
-Object? _mischen(Object? b, Object? l, Object? s) {
+Object? _mischen(Object? b, Object? l, Object? s, {required bool zurueckgesetzt}) {
   if (l == s || l == b) return s;
   if (s == b) return l;
   if (l == null) return s;
@@ -139,7 +173,7 @@ Object? _mischen(Object? b, Object? l, Object? s) {
           id: y.id,
           name: _feld(v?.name, x.name, y.name),
           // Unabhängig angelegt: Braucht es eine Seite noch, bleibt es in Gebrauch.
-          archiviert: v == null ? x.archiviert && y.archiviert : _feld(v.archiviert, x.archiviert, y.archiviert));
+          archiviert: v == null && !zurueckgesetzt ? x.archiviert && y.archiviert : _feld(v?.archiviert, x.archiviert, y.archiviert));
     case (final Kette x, final Kette y):
       final v = b as Kette?;
       return Kette(

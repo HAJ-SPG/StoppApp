@@ -409,6 +409,192 @@ void main() {
     final m = Messung(id: 5, ereignisId: 1, start: DateTime.utc(1969, 12, 30, 8), stopp: DateTime.utc(1969, 12, 30, 9), tag: const Tag(1969, 12, 30));
     expect(Satz.fromJson(Satz(Art.messung, '5', m).toJson()).wert, m);
   });
+
+  int id(StoppDienst d, String name) => d.daten.ereignisse.values.firstWhere((e) => e.name == name).id;
+
+  group('Server zurückgesetzt, ein Gerät ist veraltet', () {
+    test('alter Stand: Das neuere Gerät gilt, egal wer zuerst kommt', () async {
+      for (final aZuerst in [true, false]) {
+        server = TestServer();
+        uhr = FesteUhr(um(7, 0));
+        final (a, sa, _, _) = geraet(beispielDaten());
+        final (b, sb, _, _) = geraet();
+        a.starten();
+        uhr.vor(const Duration(minutes: 30));
+        a.stoppen();
+        await sa.abgleichen();
+        final zuruecksetzen = server.sichern();
+        await sb.abgleichen();
+        final m = a.daten.messungen.values.single;
+        a.messungBearbeiten(id: m.id, ereignisId: m.ereignisId, start: m.start, stopp: um(7, 10));
+        a.ereignisUmbenennen(id(a, 'Kaffee'), 'Espresso');
+        a.schrittHinzufuegenNeu(a.daten.kettenSortiert.first.id, 'Extra');
+        await sa.abgleichen();
+        final vorher = a.daten;
+        zuruecksetzen();
+        for (final s in aZuerst ? [sa, sb, sa] : [sb, sa, sb]) {
+          await s.abgleichen();
+        }
+        gleich(a, b);
+        expect(unterschiede(vorher, a.daten), isEmpty, reason: 'aZuerst $aZuerst');
+      }
+    });
+
+    test('leere Datenbank: Neueres und noch nicht Gesendetes bleibt', () async {
+      final (a, sa, _, _) = geraet(beispielDaten());
+      final (b, sb, _, _) = geraet();
+      await sa.abgleichen();
+      await sb.abgleichen();
+      a.ereignisUmbenennen(id(a, 'Kaffee'), 'Espresso');
+      await sa.abgleichen();
+      b.einschieben(id(b, 'Kaffee'));
+      server.leeren();
+      for (final s in [sa, sb, sa]) {
+        await s.abgleichen();
+      }
+      gleich(a, b);
+      expect(zeiten(a), 'Espresso 07:00–');
+    });
+
+    test('der echte Stopp bleibt, auch wenn das veraltete Gerät später stoppt', () async {
+      final (a, sa, _, _) = geraet(beispielDaten());
+      final (b, sb, _, _) = geraet();
+      a.starten();
+      await sa.abgleichen();
+      await sb.abgleichen();
+      final zuruecksetzen = server.sichern();
+      uhr.stellen(um(7, 10));
+      a.stoppen();
+      await sa.abgleichen();
+      zuruecksetzen();
+      await sa.abgleichen();
+      uhr.stellen(um(9, 0));
+      b.stoppen();
+      await sb.abgleichen();
+      await sa.abgleichen();
+      gleich(a, b);
+      expect(zeiten(a), 'Aufstehen 07:00–07:10');
+    });
+
+    test('Netz weg, bevor das neuere Gerät senden konnte', () async {
+      final (a, sa, na, _) = geraet(beispielDaten());
+      final (b, sb, _, _) = geraet();
+      await sa.abgleichen();
+      final zuruecksetzen = server.sichern();
+      a.ereignisUmbenennen(id(a, 'Kaffee'), 'Mokka');
+      await sa.abgleichen();
+      await sb.abgleichen();
+      a.ereignisUmbenennen(id(a, 'Mokka'), 'Espresso');
+      await sa.abgleichen();
+      zuruecksetzen();
+      na.nurHolen = true;
+      await expectLater(sa.abgleichen(), throwsA(isA<AbgleichFehler>()));
+      na.nurHolen = false;
+      for (final s in [sb, sa, sb]) {
+        await s.abgleichen();
+      }
+      gleich(a, b);
+      expect(a.daten.ereignisse.values.map((e) => e.name), contains('Espresso'));
+    });
+
+    test('in Teilen gesendet und abgebrochen: Das andere Gerät löscht nichts', () async {
+      final (a, _, na, _) = geraet(beispielDaten());
+      final (b, sb, _, _) = geraet();
+      final sa = Abgleicher(dienst: a, netz: na, saetzeJeSendung: 2);
+      await sa.abgleichen();
+      await sb.abgleichen();
+      final vorher = b.daten;
+      server.leeren();
+      na.sendungen = 1;
+      await expectLater(sa.abgleichen(), throwsA(isA<AbgleichFehler>()));
+      await sb.abgleichen();
+      expect(unterschiede(vorher, b.daten), isEmpty);
+    });
+
+    test('Archivierung bleibt', () async {
+      final (a, sa, _, _) = geraet(beispielDaten());
+      a.einschieben(id(a, 'Kaffee'));
+      uhr.vor(const Duration(minutes: 30));
+      a.stoppen();
+      for (final k in a.daten.ketten.values.toList()) {
+        for (var i = k.schritte.length - 1; i >= 0; i--) {
+          if (k.schritte[i] == id(a, 'Kaffee')) a.schrittEntfernen(k.id, i);
+        }
+      }
+      await sa.abgleichen();
+      final zuruecksetzen = server.sichern();
+      a.ereignisEntfernen(id(a, 'Kaffee'));
+      expect(a.daten.ereignisse[id(a, 'Kaffee')]!.archiviert, isTrue);
+      await sa.abgleichen();
+      zuruecksetzen();
+      await sa.abgleichen();
+      expect(a.daten.ereignisse[id(a, 'Kaffee')]!.archiviert, isTrue);
+    });
+  });
+
+  test('Ersetzt ein früheres Ende den eigenen Stopp, sagt die App es', () async {
+    final (a, sa, _, ha) = geraet(beispielDaten());
+    final (b, sb, _, _) = geraet();
+    await sa.abgleichen();
+    await sb.abgleichen();
+    a.starten();
+    await sa.abgleichen();
+    uhr.stellen(um(7, 5));
+    b.einschieben(id(b, 'Kaffee'));
+    await sb.abgleichen();
+    b.verwerfen();
+    await sb.abgleichen();
+    uhr.stellen(um(7, 30));
+    a.stoppen();
+    await sa.abgleichen();
+    expect(zeiten(a), 'Aufstehen 07:00–07:05');
+    expect(ha, ['„Aufstehen“ endete auf einem anderen Gerät schon um 07:05. '
+        'Der Stopp um 07:30 auf diesem Gerät gilt deshalb nicht.']);
+  });
+
+  test('automatische Kürzung oder neue Zuordnung holt Gelöschtes nicht zurück', () async {
+    final (a, sa, _, _) = geraet(beispielDaten());
+    final (b, sb, _, _) = geraet();
+    a.starten();
+    uhr.stellen(um(7, 10));
+    a.stoppen();
+    a.starten();
+    uhr.stellen(um(7, 20));
+    a.stoppen();
+    await sa.abgleichen();
+    await sb.abgleichen();
+    b.ketteFuerTageSetzen([freitag], b.daten.kettenSortiert.last.id);
+    await sb.abgleichen();
+    a.messungLoeschen(a.daten.messungenAm(freitag).last.id);
+    await sa.abgleichen();
+    await sb.abgleichen();
+    gleich(a, b);
+    expect(zeiten(a), 'Aufstehen 07:00–07:10');
+
+    a.einschieben(id(a, 'Aufstehen'));
+    await sa.abgleichen();
+    uhr.stellen(um(7, 40));
+    b.einschieben(id(b, 'Kaffee'));
+    await sb.abgleichen();
+    a.verwerfen();
+    await sa.abgleichen();
+    await sb.abgleichen();
+    gleich(a, b);
+    expect(zeiten(a), 'Aufstehen 07:00–07:10, Kaffee 07:40–');
+  });
+
+  test('Rückgängig nach dem Vereinen gleicher Namen erzeugt kein „Unbekannt“', () async {
+    final (_, sa, _, _) = geraet(beispielDaten());
+    await sa.abgleichen();
+    final (b, sb, _, _) = geraet(beispielDaten());
+    b.einschieben(id(b, 'Kaffee'));
+    uhr.vor(const Duration(minutes: 5));
+    b.stoppen();
+    final weg = b.messungLoeschen(b.daten.messungen.keys.single);
+    await sb.abgleichen();
+    b.rueckgaengig(weg);
+    expect(b.daten.ereignisse.values.map((e) => e.name), isNot(contains('Unbekannt')));
+  });
 }
 
 class _VerliertAntwort implements AbgleichNetz {

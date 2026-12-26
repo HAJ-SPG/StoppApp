@@ -189,11 +189,19 @@ class StoppDienst {
     if (vorher != null) {
       final fremd = unterschiede(_daten, neu);
       final eigene = {for (final s in unterschiede(vorher, _daten)) s.kennung};
-      if (fremd.any((s) => eigene.contains(s.kennung))) {
+      final danach = mitSaetzen(vorher, fremd);
+      // Beim Vereinen gleicher Namen kann ein Ereignis eine andere ID bekommen haben.
+      final verwendet = {
+        ...danach.messungen.values.map((m) => m.ereignisId),
+        ...danach.ketten.values.expand((k) => k.schritte),
+        ...danach.tageslaeufe.values.expand((l) => l.schritte),
+      };
+      if (fremd.any((s) => eigene.contains(s.kennung)) ||
+          verwendet.any((e) => !danach.ereignisse.containsKey(e) && !neu.ereignisse.containsKey(e))) {
         _vorher = null;
         _rueckgaengigVersion = null;
       } else {
-        _vorher = mitSaetzen(vorher, fremd);
+        _vorher = danach;
       }
     }
     _setzen(neu, rueckgaengig: false);

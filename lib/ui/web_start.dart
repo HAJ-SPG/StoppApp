@@ -283,7 +283,7 @@ class _WebStartState extends State<WebStart> {
         _Phase.fehler => StartMeldung(
             titel: 'Daten nicht erreichbar',
             text: 'Der Browser konnte die gespeicherten Daten nicht öffnen. '
-                'Es wurde nichts gelöscht. Prüfe die Verbindung und schließe andere Tabs der StoppApp. '
+                'Es wurde nichts gelöscht. Prüfe die Verbindung, schließe andere Tabs der StoppApp und lade die Seite neu. '
                 'Hilft das nicht, ist vielleicht der Speicher des Geräts voll.',
             knopf: 'Erneut versuchen',
             onTap: _oeffnen,

@@ -151,11 +151,12 @@ class StoppDatenbank extends _$StoppDatenbank {
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
+          // Bricht das mittendrin ab, beginnt der nächste Start von vorn. Alles muss dann noch einmal gehen.
           await m.createAll();
-          await customStatement('CREATE INDEX messungen_tag ON messungen (tag)');
+          await customStatement('CREATE INDEX IF NOT EXISTS messungen_tag ON messungen (tag)');
           // höchstens eine laufende Messung
           await customStatement(
-              'CREATE UNIQUE INDEX messungen_eine_laufende ON messungen ((stopp IS NULL)) WHERE stopp IS NULL');
+              'CREATE UNIQUE INDEX IF NOT EXISTS messungen_eine_laufende ON messungen ((stopp IS NULL)) WHERE stopp IS NULL');
         },
         onUpgrade: (m, von, bis) async {
           // Nur zusätzliche Tabellen, vorhandene Daten bleiben unberührt.

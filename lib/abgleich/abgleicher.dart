@@ -5,7 +5,7 @@ import '../domain/domain.dart';
 /// Seite der Änderungen vom Server.
 class Abholung {
   const Abholung(
-      {required this.konto, required this.epoche, required this.nummer, required this.saetze, required this.mehr, this.serverzeit});
+      {required this.konto, required this.epoche, required this.nummer, required this.saetze, required this.mehr, this.serverzeit, this.zurueck});
   final String konto;
   final String epoche;
 
@@ -14,6 +14,9 @@ class Abholung {
   final List<Satz> saetze;
   final bool mehr;
   final DateTime? serverzeit;
+
+  /// Der Server wurde zurückgesetzt. Alles, was bis zu dieser Marke galt, hat er wieder.
+  final Marke? zurueck;
 }
 
 /// Verbindung zum Server. Wirft einen [AbgleichFehler], wenn etwas nicht klappt.
@@ -127,15 +130,19 @@ class Abgleicher {
           dienst.abgleichStandSetzen(stand.kopie(angekommen: true));
         } else {
           dienst.abgleichStandSetzen(
-              stand.kopie(basis: mitSaetzen(stand.basis, sendung.saetze), nummer: nummer, angekommen: true));
+              stand.kopie(basis: mitSaetzen(stand.basis, sendung.saetze), nummer: nummer,
+              angekommen: true, zurueckgekehrt: sendung.zurueck != null));
         }
       }
       if (holen) await _holen();
       holen = false;
       final offen = unterschiede(_stand.basis, dienst.daten);
-      if (offen.isEmpty) return _sichern();
+      final rueckkehr = _stand.rueckkehr;
+      if (offen.isEmpty && rueckkehr == null) return _sichern();
+      final paket = _paket(offen);
       dienst.abgleichStandSetzen(_stand.kopie(
-          unterwegs: Sendung(kennung: zufallsKennung(), saetze: _paket(offen))));
+          unterwegs: Sendung(
+              kennung: zufallsKennung(), saetze: paket, zurueck: paket.length == offen.length ? rueckkehr : null)));
     }
     throw const AbgleichFehler(AbgleichProblem.fehler, 'Zu viele gleichzeitige Änderungen');
   }
@@ -153,11 +160,13 @@ class Abgleicher {
   }
 
   Future<void> _holen() async {
-    var stand = _stand;
+    final vorher = _stand;
+    var stand = vorher;
     var saetze = <Satz>[];
     var seit = stand.nummer;
     String? epoche = stand.epoche;
     var zurueckgesetzt = false;
+    Marke? zurueck;
     while (true) {
       final seite = await netz.holen(seit: seit);
       if (seite.serverzeit case final zeit?) uhrAbweichung = dienst.jetzt.difference(zeit);
@@ -167,7 +176,11 @@ class Abgleicher {
       if ((epoche != null && epoche != seite.epoche) || seite.nummer < seit) {
         // Der Server hat einen anderen Stand als den, den das Gerät kennt
         // (wiederhergestellt oder neu): alles neu zusammenführen.
-        stand = AbgleichStand(geraet: stand.geraet, konto: seite.konto, epoche: seite.epoche);
+        stand = AbgleichStand(
+            geraet: stand.geraet,
+            konto: seite.konto,
+            epoche: seite.epoche,
+            rueckkehr: vorher.epoche == null ? null : Marke(vorher.epoche!, vorher.nummer));
         zurueckgesetzt = true;
         saetze = [];
         seit = 0;
@@ -177,17 +190,28 @@ class Abgleicher {
       epoche = seite.epoche;
       saetze.addAll(seite.saetze);
       seit = seite.nummer;
+      zurueck = seite.zurueck;
       stand = stand.kopie(konto: seite.konto, epoche: seite.epoche, nummer: seite.nummer);
       if (!seite.mehr) break;
     }
     _pruefenObGleich(_stand, geraet: stand.geraet);
     final server = mitSaetzen(stand.basis, saetze);
     if (saetze.isEmpty && _stand.nummer == stand.nummer && _stand.epoche == stand.epoche) return;
-    // Nach einem Zurücksetzen ist das Gerät neuer als der Server. Dann hat es den
-    // Vorrang, den sonst der Server hat.
-    final ergebnis = zurueckgesetzt
-        ? zusammenfuehren(basis: stand.basis, eigen: server, server: dienst.daten)
-        : zusammenfuehren(basis: stand.basis, eigen: dienst.daten, server: server);
+    var basis = stand.basis;
+    var geraetNeuer = zurueckgesetzt;
+    if (stand.rueckkehr case final r?) {
+      geraetNeuer = !(zurueck?.umfasst(r) ?? false);
+      if (!geraetNeuer) {
+        // Der Server hat schon alles wieder, was dieses Gerät kannte, und vielleicht
+        // Neueres: ganz normal abgleichen, ausgehend vom alten Stand.
+        if (zurueckgesetzt) basis = vorher.basis;
+        stand = stand.kopie(zurueckgekehrt: true);
+      }
+    }
+    // Ein Gerät, das neuer ist als der Server, hat den Vorrang, den sonst der Server hat.
+    final ergebnis = geraetNeuer
+        ? zusammenfuehren(basis: basis, eigen: server, server: dienst.daten, zurueckgesetzt: true)
+        : zusammenfuehren(basis: basis, eigen: dienst.daten, server: server);
     dienst.abgleichUebernehmen(ergebnis.daten.kopie(abgleich: stand.kopie(basis: server)));
     dienst.tagesSicherstellen();
     if (ergebnis.hinweise.isNotEmpty) beiHinweis?.call(ergebnis.hinweise);

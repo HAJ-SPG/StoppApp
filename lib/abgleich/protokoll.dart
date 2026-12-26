@@ -32,6 +32,7 @@ class ServerNetz implements AbgleichNetz, GeraeteNetz {
           epoche: d['epoche']! as String,
           nummer: d['nummer']! as int,
           mehr: d['mehr']! as bool,
+          zurueck: Marke.fromJson(d['zurueck']),
           serverzeit: DateTime.fromMillisecondsSinceEpoch(d['zeit']! as int),
           saetze: [for (final s in d['saetze']! as List) Satz.fromJson(s)],
         ));
@@ -52,8 +53,7 @@ class ServerNetz implements AbgleichNetz, GeraeteNetz {
           'geraet': geraet,
           'epoche': epoche,
           'nummer': nummer,
-          'kennung': sendung.kennung,
-          'saetze': [for (final s in sendung.saetze) s.toJson()],
+          ...sendung.toJson(),
         }));
     return status == 409 ? null : _lesen(() => d['nummer']! as int);
   }
