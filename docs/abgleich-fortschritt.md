@@ -159,6 +159,11 @@ Kein hoher oder mittlerer Befund. c10, h30, h31 wirken. 2.219 rohe Anfragen ohne
 Alle fünf behoben durch die Fassung je Datensatz (ADR 0004, `test/abgleich/zuruecksetzen_test.dart`). Die Zufallsläufe des Prüfers zum Zurücksetzen, vorher mit Abweichungen, laufen 2.100-mal ohne eine.
 - [ ] a19 niedrig, bleibt: Kam ein früheres Ende von einer Messung, die nie übertragen und wieder verworfen wurde, erscheint der Hinweis nur auf dem Gerät, das zusammenführt.
 
+### Runde 4, Umbau zum Zurücksetzen (a), Stand a018e7e
+4.700 eigene Zufallsläufe, 176 im Gleichschritt mit dem echten Worker: Geräte immer gleich, keine Messung fehlte. 30.000 Messungen gehen ohne Probleme. Kein hoher Befund.
+- [x] a20 mittel, selten: Gelöscht und wieder angelegt, nach dem Zurücksetzen gewann der alte Wert. Das Gerät zählt die Fassung jetzt auch über Löschungen weiter.
+- [ ] Kontrolle von a20 durch einen frischen Prüfer
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

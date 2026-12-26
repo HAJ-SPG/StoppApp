@@ -83,8 +83,8 @@ class AbgleichStand {
       );
 
   /// Übernimmt [saetze] vom Server. Fehlt ihm seit einem Zurücksetzen etwas,
-  /// gilt je Datensatz die höhere Fassung.
-  AbgleichStand empfangen(List<Satz> saetze) {
+  /// gilt je Datensatz die höhere Fassung. [daten] ist der Bestand des Geräts.
+  AbgleichStand empfangen(List<Satz> saetze, Datenbestand daten) {
     if (saetze.isEmpty) return this;
     final neu = <Satz>[];
     final f = Map.of(fassungen);
@@ -92,6 +92,12 @@ class AbgleichStand {
     for (final s in saetze) {
       final k = s.kennung;
       final hier = f[k] ?? 0;
+      if (s.fassung < hier &&
+          satzWert(basis, s.art, s.schluessel) == null &&
+          satzWert(daten, s.art, s.schluessel) != null) {
+        // Hier gelöscht und neu angelegt, der Server bekam nur das Alte zurück.
+        rest.add(k);
+      }
       if (rest.contains(k) && s.fassung <= hier) {
         if (s.fassung < hier) continue;
         // Vor und nach dem Zurücksetzen geändert: beides behalten, soweit es geht.
@@ -103,7 +109,9 @@ class AbgleichStand {
         }
       }
       neu.add(s);
-      f[k] = s.fassung;
+      // Kommt Gelöschtes aus der Sicherung zurück, zählt die nächste Änderung
+      // trotzdem von der Löschung aus weiter.
+      f[k] = math.max(hier, s.fassung);
       rest.remove(k);
     }
     return kopie(basis: mitSaetzen(basis, neu), fassungen: f, fehlt: rest);
@@ -111,20 +119,15 @@ class AbgleichStand {
 
   /// Der Server hat plötzlich einen anderen Stand als den bekannten. Bis er
   /// etwas Neueres schickt, gilt alles, was dieses Gerät kannte. Löschungen
-  /// zählen nicht: Um Gelöschtes zurückzuholen, stellt man ja wieder her.
-  AbgleichStand zurueckgesetzt() {
+  /// zählen nur, wo es in [daten] inzwischen etwas Neues gibt: Um Gelöschtes
+  /// zurückzuholen, stellt man ja wieder her.
+  AbgleichStand zurueckgesetzt(Datenbestand daten) {
     final alle = {for (final s in unterschiede(const Datenbestand(), basis)) s.kennung};
-    if (fassungen.containsKey(_einstellung)) alle.add(_einstellung);
-    return AbgleichStand(
-      geraet: geraet,
-      konto: konto,
-      basis: basis,
-      fassungen: {for (final k in alle) k: fassungen[k] ?? 0},
-      fehlt: alle,
-    );
+    for (final (art, k) in fassungen.keys) {
+      if (satzWert(daten, art, k) != null) alle.add((art, k));
+    }
+    return kopie(fassungen: {for (final k in alle) k: 0, ...fassungen}, fehlt: alle);
   }
-
-  static const _einstellung = (Art.einstellung, 'tageswechsel');
 
   AbgleichStand kopie({
     String? konto,

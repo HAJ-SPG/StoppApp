@@ -173,6 +173,74 @@ void main() {
     expect(a.daten.messungen.values.single.stopp!.isAtSameMomentAs(um(7, 10)), isTrue);
   });
 
+  void montag(StoppDienst d, int? k) => d.wochenregelSetzen({...d.daten.wochenregel, 1: k});
+
+  test('gelöscht, neu gesetzt, noch nicht gesendet: Das Neue bleibt', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final [x, y, ...] = a.daten.ketten.keys.toList();
+    montag(a, x);
+    await sa.abgleichen();
+    final zurueck = server.sichern();
+    montag(a, null);
+    await sa.abgleichen();
+    montag(a, y);
+    zurueck();
+    await sa.abgleichen();
+    expect(a.daten.wochenregel[1], y);
+  });
+
+  test('gelöscht, danach neu gesetzt: Ein veraltetes Gerät ändert daran nichts', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final (b, sb, _) = g();
+    final [x, y, ...] = a.daten.ketten.keys.toList();
+    montag(a, y);
+    await sa.abgleichen();
+    montag(a, x);
+    await sa.abgleichen();
+    await sb.abgleichen();
+    montag(a, null);
+    await sa.abgleichen();
+    server.leeren();
+    await sa.abgleichen();
+    montag(a, y);
+    await sa.abgleichen();
+    await sb.abgleichen();
+    await sa.abgleichen();
+    expect([a.daten.wochenregel[1], b.daten.wochenregel[1]], [y, y]);
+  });
+
+  test('Messung gelöscht, zurückgeholt und bearbeitet: Der neue Stopp gilt', () async {
+    final (a, sa, _) = g(beispielDaten());
+    a.starten();
+    uhr.stellen(um(7, 10));
+    a.stoppen();
+    await sa.abgleichen();
+    final zurueck = server.sichern();
+    final m = a.daten.messungen.values.single;
+    final weg = a.messungLoeschen(m.id);
+    await sa.abgleichen();
+    expect(a.rueckgaengig(weg), isTrue);
+    a.messungBearbeiten(id: m.id, ereignisId: m.ereignisId, start: m.start, stopp: um(7, 5));
+    zurueck();
+    await sa.abgleichen();
+    expect(a.daten.messungen[m.id]!.stopp!.isAtSameMomentAs(um(7, 5)), isTrue);
+  });
+
+  test('gelöscht und neu gesetzt, während ein veraltetes Gerät das Alte zurückbringt', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final (_, sb, _) = g();
+    final [x, y, ...] = a.daten.ketten.keys.toList();
+    montag(a, x);
+    await alle([sa, sb]);
+    montag(a, null);
+    await sa.abgleichen();
+    server.leeren();
+    await alle([sa, sb]);
+    montag(a, y);
+    await alle([sa, sb]);
+    expect(a.daten.wochenregel[1], y);
+  });
+
   test('Zufall: Der neueste Stand kommt vollständig zurück', () async {
     for (var saat = 0; saat < 150; saat++) {
       server = TestServer();

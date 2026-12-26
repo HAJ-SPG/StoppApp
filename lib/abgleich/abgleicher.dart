@@ -165,7 +165,7 @@ class Abgleicher {
       if ((stand.epoche != null && stand.epoche != seite.epoche) || seite.nummer < seit) {
         // Der Server hat einen anderen Stand als den, den das Gerät kennt
         // (wiederhergestellt oder neu): alles neu zusammenführen.
-        stand = stand.zurueckgesetzt().kopie(epoche: seite.epoche);
+        stand = stand.kopie(epoche: seite.epoche, nummer: 0);
         zurueckgesetzt = true;
         saetze.clear();
         seit = 0;
@@ -183,11 +183,10 @@ class Abgleicher {
       // Gleichnamiges, das inzwischen neu auf den Server kam, ist dasselbe.
       final (basis, daten) = gleichesVereinen(stand.basis, eigen, mitSaetzen(const Datenbestand(), saetze));
       eigen = daten;
-      stand = stand.kopie(basis: basis).zurueckgesetzt()
-          .kopie(epoche: stand.epoche, nummer: stand.nummer);
+      stand = stand.kopie(basis: basis).zurueckgesetzt(daten);
     }
     final basis = stand.basis;
-    stand = stand.empfangen(saetze);
+    stand = stand.empfangen(saetze, eigen);
     final ergebnis = zusammenfuehren(
         basis: basis, eigen: eigen, server: stand.basis, gemischt: stand.fehlt.isNotEmpty);
     dienst.abgleichUebernehmen(ergebnis.daten.kopie(abgleich: stand));
