@@ -18,8 +18,8 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Prüfrunde 2 läuft: Bereiche b und i (in Runde 1 noch offen) und Kontrolle der Fixes aus Runde 1 (a, c, d, e, f, g, h). Befunde unten eintragen.
-Geprüft: 257 Flutter-Tests, 28 Worker-Tests, `flutter analyze`, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`.
+Runde 3 läuft: zwei frische Prüfer kontrollieren die Fixes aus Runde 2 (Stand 3486bb6). Danach CI prüfen und abschließen.
+Geprüft: 269 Flutter-Tests, 32 Worker-Tests, `flutter analyze`, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`, 18.000 Zufallsläufe.
 
 ## Checkliste
 ### Phase 1: Entwurf
@@ -43,8 +43,10 @@ Geprüft: 257 Flutter-Tests, 28 Worker-Tests, `flutter analyze`, Abnahmen `pwa.m
 - [x] README, Datenschutz
 ### Phase 4: Prüfung
 - [x] Runde 1 (a, c bis h)
-- [ ] Runde 2 (b, i, Kontrolle der Fixes)
-- [ ] Nachprüfung, `docs/pruefbericht.md`
+- [x] Runde 2 (b, i, Kontrolle der Fixes)
+- [ ] Runde 3 (Kontrolle der Fixes aus Runde 2)
+- [x] `docs/pruefbericht.md`
+- [ ] CI am PR grün
 
 ## Annahmen
 - Die Konfliktregeln in ADR 0004.
