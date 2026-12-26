@@ -18,7 +18,7 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Prüfrunde 1 mit Subagents.
+Prüfrunde 1 läuft (Stand c724775), Befunde unten eintragen.
 Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schritte), Oberflächentests für Geräte und Abmelden.
 
 ## Checkliste
