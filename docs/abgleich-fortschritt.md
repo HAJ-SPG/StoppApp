@@ -18,8 +18,7 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Runde 3: Die Kontrolle ohne Abgleich ist fertig. Seit 23:15 UTC prüfen zwei frische Prüfer den Abgleich (a9 bis a13) und die letzten Fixes (c10, h30, h31) am Stand d5d47bf. Danach CI prüfen und abschließen.
-Am Stand d5d47bf grün: `flutter analyze`, 269 Flutter-Tests, 33 Worker-Tests, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`, CI am PR (Web und Android).
+Runde 3 ist fertig. Offen sind a14 bis a19 (nur beim Zurücksetzen des Servers). Umbau dafür läuft: Statt der Marke bekommt jeder Datensatz eine eigene Fassungsnummer (`fassung`, je Änderung +1, bleibt beim Wiedereinspielen gleich). Nach dem Zurücksetzen gilt je Datensatz die höhere Fassung, das Gerät merkt sich je Datensatz, was dem Server noch fehlt. Danach Runde 4 (letzte): frischer Prüfer für den Umbau, CI, abschließen.
 
 ## Checkliste
 ### Phase 1: Entwurf
@@ -148,6 +147,15 @@ Fixes c7 bis c9, f1 bis f6, b1, b2, h20 bis h29 wirken.
 Kein hoher oder mittlerer Befund. c10, h30, h31 wirken. 2.219 rohe Anfragen ohne Sitzung: nur die Anmeldeseite.
 - [x] c11 niedrig: `nach-wiederherstellung` zweimal hintereinander hob den Schutz vor veralteten Geräten auf.
 - [x] h32, h33 niedrig: `npx.cmd` in Teil B, Frage „continue?“ beim Nachholen einer Migration.
+
+### Runde 3, Abgleich (a), Stand d5d47bf
+11.940 allgemeine Zufallsläufe ohne Verlust und ohne Regelverstoß, 19.725 zum Zurücksetzen: nie ein Regelverstoß, nie fehlte eine Messung, aber alte Werte konnten gewinnen. a10 bis a13 wirken.
+- [ ] a14 hoch, selten: Kehrt das neuere Gerät nach dem Zurücksetzen nicht in einem Zug zurück (Abbruch zwischen Teilsendungen), überschreibt ein veraltetes Gerät Neueres.
+- [ ] a15 hoch, sehr selten: Ein zweites Zurücksetzen vergisst die Marke des ersten.
+- [ ] a16 mittel: Arbeit nach dem Zurücksetzen verliert ohne Hinweis gegen ein später kommendes Gerät, auch wo dieses nichts geändert hatte.
+- [ ] a17 niedrig: Tageswechsel 04:00 geht beim Zurücksetzen verloren.
+- [ ] a18 niedrig: Ein nicht mehr übersprungener Schritt ist nach dem Zurücksetzen wieder übersprungen.
+- [ ] a19 niedrig, bleibt: Kam ein früheres Ende von einer Messung, die nie übertragen und wieder verworfen wurde, erscheint der Hinweis nur auf dem Gerät, das zusammenführt.
 
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
