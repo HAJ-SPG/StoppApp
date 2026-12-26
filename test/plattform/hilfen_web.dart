@@ -94,6 +94,8 @@ class FalscheUmgebung implements WebUmgebung {
   @override
   Future<GeoeffneteDatenbank> datenbankOeffnen() async => GeoeffneteDatenbank(oeffnen(), dauerhaft: dauerhaft);
   @override
+  void oeffnenAbbrechen() {}
+  @override
   Future<void> dauerhaftAnfragen() async => dauerhaftGefragt++;
   @override
   Future<void> installieren() async => installiert++;

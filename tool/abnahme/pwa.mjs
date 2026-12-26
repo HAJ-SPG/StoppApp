@@ -243,6 +243,44 @@ try {
       await da(knopf(s, /Stopp, Zwei/));
       await k.close();
     }),
+    schritt('ohne gemeinsamen Worker: hängt er beim allerersten Anlegen, überschreibt er den anderen Tab später nicht', async () => {
+      const k = await browser.newContext({ locale: 'de-AT', serviceWorkers: 'block' });
+      const inhalt = fs.readFileSync(path.join(build, 'drift_worker.js'), 'utf8');
+      let erster = true;
+      // Der Worker des ersten Tabs bleibt beim dritten Schreiben 22 s stehen.
+      await k.route('**/drift_worker.js*', (r) => {
+        const vorspann = erster ? `{const echt = IDBDatabase.prototype.transaction; let n = 0;
+          IDBDatabase.prototype.transaction = function (was, modus, ...rest) {
+            if (modus === 'readwrite' && ++n === 3) { const ende = Date.now() + 22000; while (Date.now() < ende); }
+            return echt.call(this, was, modus, ...rest);
+          };}` : '';
+        erster = false;
+        r.fulfill({ contentType: 'text/javascript', body: vorspann + inhalt });
+      });
+      const oeffnen = async () => {
+        const s = await k.newPage();
+        await s.addInitScript(() => { delete window.SharedWorker; });
+        await s.goto(server.url);
+        return s;
+      };
+      const seit = Date.now();
+      const a = await oeffnen();
+      await a.waitForTimeout(2500);
+      assert.equal(await knopf(a, 'Erste Messung').count(), 0, 'der erste Tab sollte hängen');
+      const b = await oeffnen();
+      await klick(knopf(b, 'Hier weitermachen'));
+      await klick(knopf(b, 'Erste Messung'));
+      await klick(b.getByRole('textbox'));
+      await b.keyboard.type('Eins');
+      await klick(b.getByText('als neues Ereignis anlegen'));
+      await da(knopf(b, /Stopp/));
+      await b.waitForTimeout(Math.max(1000, 26000 - (Date.now() - seit)));
+      await a.close();
+      await b.reload();
+      await da(knopf(b, /Stopp, Eins/));
+      assert.ok(!(await b.evaluate(() => navigator.locks.query())).held.some((l) => l.name === 'stoppapp-schreibt'), 'Schreibwache wieder frei');
+      await k.close();
+    }),
     schritt('beschädigte Dateien im Cache: Meldung, „Neu laden“ heilt', async () => {
       const k = await browser.newContext({ locale: 'de-AT' });
       const s = await k.newPage();
@@ -266,6 +304,13 @@ try {
       });
       await s.reload();
       await da(knopf(s, 'Erste Messung'));
+      await s.evaluate(async () => {
+        const [name] = await caches.keys();
+        await (await caches.open(name)).put(new URL('pwa.js', location.href).href, new Response('{kaputt'));
+      });
+      await s.reload();
+      await da(knopf(s, 'Erste Messung'));
+      assert.ok(await s.evaluate(() => !!window.stoppappPwa), 'pwa.js kommt neu');
       await k.close();
     }),
     schritt('ungültiger Name: Das Feld bekommt den Fokus wirklich zurück, gehaltene Eingabetaste schickt nichts ab', async () => {

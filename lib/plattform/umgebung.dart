@@ -39,6 +39,10 @@ class GeoeffneteDatenbank {
 abstract class WebUmgebung {
   Future<GeoeffneteDatenbank> datenbankOeffnen();
 
+  /// Bricht ein laufendes [datenbankOeffnen] ab und beendet dessen Worker. Der
+  /// könnte sonst später noch schreiben.
+  void oeffnenAbbrechen();
+
   /// Sorgt dafür, dass höchstens ein Tab die Daten hält.
   TabSperre get sperre;
 

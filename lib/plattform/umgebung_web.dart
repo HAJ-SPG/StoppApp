@@ -100,12 +100,43 @@ class _Browser implements WebUmgebung {
     // beschädigten Datei. Das zeigt sich erst beim Lesen, nicht hier.
     if (_schonGeoeffnet) await _pwa?.reparieren().toDart;
     _schonGeoeffnet = true;
-    return _oeffnen();
+    oeffnenAbbrechen();
+    final oeffnen = _laufend = _Oeffnen();
+    try {
+      return await _oeffnen(oeffnen);
+    } catch (_) {
+      _schreibwache.freigeben(oeffnen);
+      rethrow;
+    } finally {
+      if (identical(_laufend, oeffnen)) _laufend = null;
+    }
   }
 
-  Future<GeoeffneteDatenbank> _oeffnen() async {
+  _Oeffnen? _laufend;
+
+  @override
+  void oeffnenAbbrechen() {
+    final alt = _laufend;
+    if (alt == null) return;
+    _laufend = null;
+    alt.abgebrochen = true;
+    if (!alt.gestartet) {
+      _schreibwache.freigeben(alt);
+      return;
+    }
+    _pwa?.workerNehmen().callAsFunction();
+    // Ein beendeter Worker kann in Chromium noch bis zu 2 s weiterlaufen.
+    Timer(const Duration(seconds: 2), () => _schreibwache.freigeben(alt));
+  }
+
+  Future<GeoeffneteDatenbank> _oeffnen(_Oeffnen oeffnen) async {
     final adresse = await _workerAdresse();
-    await _schreibwache.abwarten();
+    oeffnen.pruefen();
+    // Schon das Anlegen der Tabellen schreibt, deshalb vom Öffnen an halten.
+    await _schreibwache.nehmen(oeffnen);
+    oeffnen.pruefen();
+    if (globalContext.has('SharedWorker')) _schreibwache.freigeben(oeffnen);
+    oeffnen.gestartet = true;
     _pwa?.workerNehmen();
     final WasmDatabaseResult ergebnis;
     try {
@@ -115,17 +146,26 @@ class _Browser implements WebUmgebung {
         driftWorkerUri: adresse,
       );
     } catch (_) {
-      _pwa?.workerNehmen().callAsFunction();
+      // Sonst träfe es die Worker des nächsten Versuchs.
+      if (!oeffnen.abgebrochen) _pwa?.workerNehmen().callAsFunction();
       rethrow;
     }
     final db = StoppDatenbank(ergebnis.resolvedExecutor);
+    if (oeffnen.abgebrochen) {
+      unawaited(db.schliessen());
+      oeffnen.pruefen();
+    }
     final beenden = _pwa?.workerNehmen();
     db.beenden = () {
       beenden?.callAsFunction();
-      _schreibwache.freigeben(db);
+      _schreibwache.freigeben(oeffnen);
     };
     if (ergebnis.chosenImplementation case WasmStorageImplementation.unsafeIndexedDb || WasmStorageImplementation.opfsLocks) {
-      db.schreibt = (an) => an ? _schreibwache.halten(db) : _schreibwache.freigeben(db);
+      db.schreibt = (an) => an ? _schreibwache.halten(oeffnen) : _schreibwache.freigeben(oeffnen);
+      // Frei gibt, wer die Daten geladen hat.
+      db.schreibt!(true);
+    } else {
+      _schreibwache.freigeben(oeffnen);
     }
     final dauerhaft = ergebnis.chosenImplementation != WasmStorageImplementation.inMemory;
     if (dauerhaft) {
@@ -239,33 +279,55 @@ class _Browser implements WebUmgebung {
   }
 }
 
+/// Ein Versuch, die Datenbank zu öffnen.
+class _Oeffnen {
+  /// Der Worker läuft vielleicht schon.
+  bool gestartet = false;
+  bool abgebrochen = false;
+
+  void pruefen() {
+    if (abgebrochen) throw StateError('Öffnen abgebrochen');
+  }
+}
+
 /// Ohne gemeinsamen Worker (Chrome auf Android) hat jeder Tab seinen eigenen.
 /// Hängt der beim Schreiben, darf kein zweiter dieselbe Datei öffnen, er würde
-/// sonst überschrieben. Die Sperre gilt vom Beginn des Schreibens, bis der
-/// Worker fertig oder beendet ist. Schließt man den Tab, ist beides weg.
+/// sonst überschrieben. Die Sperre gilt beim Öffnen, bis die Daten geladen sind,
+/// und beim Schreiben, bis der Worker fertig oder beendet ist. Schließt man den
+/// Tab, ist beides weg.
 class _Schreibwache {
   static const _name = 'stoppapp-schreibt';
-  final _offen = <StoppDatenbank, Completer<void>>{};
+  final _offen = <_Oeffnen, Completer<void>>{};
 
   web.LockManager? get _locks => (web.window.navigator as JSObject).getProperty<web.LockManager?>('locks'.toJS);
 
-  void halten(StoppDatenbank db) {
-    freigeben(db);
-    final ende = _offen[db] = Completer<void>();
+  void halten(_Oeffnen wer) {
+    if (_offen.containsKey(wer)) return;
+    final ende = _offen[wer] = Completer<void>();
     JSPromise<JSAny?> warten(web.Lock? _) => ende.future.then<JSAny?>((_) => null).toJS;
     _locks?.request(_name, warten.toJS as JSObject).toDart.ignore();
   }
 
-  void freigeben(StoppDatenbank db) => _offen.remove(db)?.complete();
+  void freigeben(_Oeffnen wer) => _offen.remove(wer)?.complete();
 
-  Future<void> abwarten() async {
+  /// Wartet, bis niemand mehr schreibt, und hält die Sperre dann selbst.
+  Future<void> nehmen(_Oeffnen wer) async {
     final locks = _locks;
     if (locks == null) return;
+    final ende = _offen[wer] = Completer<void>();
+    final erhalten = Completer<void>();
     final abbruch = web.AbortController();
     final uhr = Timer(const Duration(seconds: 50), () => abbruch.abort());
-    JSPromise<JSAny?> sofort(web.Lock? _) => Future<JSAny?>.value().toJS;
+    JSPromise<JSAny?> gewaehrt(web.Lock? _) {
+      erhalten.complete();
+      return ende.future.then<JSAny?>((_) => null).toJS;
+    }
+
+    locks.request(_name, web.LockOptions(signal: abbruch.signal), gewaehrt.toJS).toDart.then((_) {}, onError: (Object e) {
+      if (!erhalten.isCompleted) erhalten.completeError(e);
+    });
     try {
-      await locks.request(_name, web.LockOptions(signal: abbruch.signal), sofort.toJS).toDart;
+      await erhalten.future;
     } finally {
       uhr.cancel();
     }

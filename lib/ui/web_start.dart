@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/datenbank.dart';
 import '../data/drift_speicher.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
@@ -29,6 +30,9 @@ class _WebStartState extends State<WebStart> {
   StoppDienst? _dienst;
   DriftSpeicher? _speicher;
   bool _dauerhaft = true;
+
+  /// Geöffnet, aber noch nicht fertig geladen.
+  StoppDatenbank? _ladend;
 
   /// Gibt die Daten gerade ab und schreibt vielleicht noch.
   (StoppDienst, DriftSpeicher)? _abgebend;
@@ -78,10 +82,16 @@ class _WebStartState extends State<WebStart> {
     try {
       final oeffnen = widget.umgebung.datenbankOeffnen();
       db = await oeffnen.timeout(_hoechstens, onTimeout: () {
+        if (runde == _runde) widget.umgebung.oeffnenAbbrechen();
         // Kommt sie doch noch, wird sie nicht mehr gebraucht.
         oeffnen.then((d) => d.db.schliessen(), onError: (Object _) {}).ignore();
         throw TimeoutException('Datenbank öffnen');
       });
+      if (runde != _runde) {
+        await db.db.schliessen();
+        return;
+      }
+      _ladend = db.db;
       final dauerhaft = db.dauerhaft;
       final speicher = DriftSpeicher(db.db, neuOeffnen: () async {
         // Dem Worker Zeit geben, die alte Verbindung ganz zu schließen.
@@ -98,6 +108,8 @@ class _WebStartState extends State<WebStart> {
         await db.db.schliessen();
         return;
       }
+      _ladend = null;
+      db.db.schreibt?.call(false);
       final dienst = StoppDienst(daten: daten, uhr: widget.uhr, speicher: speicher);
       dienst.tagesSicherstellen();
       _speicher = speicher;
@@ -109,8 +121,19 @@ class _WebStartState extends State<WebStart> {
     } catch (e) {
       debugPrint('Datenbank: $e');
       await db?.db.schliessen();
-      if (runde == _runde) _setzen(_Phase.fehler);
+      if (runde != _runde) return;
+      _ladend = null;
+      _setzen(_Phase.fehler);
     }
+  }
+
+  /// Beendet, was gerade noch öffnet oder lädt. Beim allerersten Start legt der
+  /// Worker dabei die Tabellen an und überschriebe später den anderen Tab.
+  Future<void> _ladenAbbrechen() async {
+    widget.umgebung.oeffnenAbbrechen();
+    final db = _ladend;
+    _ladend = null;
+    await db?.schliessen();
   }
 
   /// Fragt nach der ersten Änderung um dauerhaften Speicher. Firefox zeigt
@@ -126,12 +149,13 @@ class _WebStartState extends State<WebStart> {
 
   /// Ein anderer Tab möchte weitermachen: fertig schreiben, dann loslassen.
   Future<void> _abgeben() async {
-    _runde++;
+    final runde = ++_runde;
     final dienst = _dienst;
     final speicher = _speicher;
     _dienst = null;
     _speicher = null;
     _setzen(_Phase.belegt);
+    if (dienst == null) await _ladenAbbrechen();
     if (dienst != null && speicher != null) {
       final ich = _abgebend = (dienst, speicher);
       await dienst.gespeichert;
@@ -143,13 +167,19 @@ class _WebStartState extends State<WebStart> {
       if (!dienst.allesGespeichert && mounted) setState(() => _verworfen = true);
       dienst.schliessen();
       await speicher.schliessen();
+      // Vielleicht öffnet noch ein gescheiterter Versuch zu speichern.
+      widget.umgebung.oeffnenAbbrechen();
     }
-    // Erst nach der Freigabe wieder anstellen.
-    Timer.run(_belegt);
+    // Erst wieder anstellen, wenn der andere Tab die Sperre hat. Sonst bekäme
+    // dieser sie kurz zurück und öffnete die Datenbank noch einmal.
+    Timer(const Duration(milliseconds: 500), () {
+      if (mounted && runde == _runde && !_uebernimmt) _belegt();
+    });
   }
 
   void _verloren() {
     _runde++;
+    unawaited(_ladenAbbrechen());
     // Auch was noch unterwegs ist, kommt vielleicht nicht mehr an.
     if (!(_dienst?.allesGespeichert ?? true)) _verworfen = true;
     _dienst?.schliessen();
@@ -167,11 +197,16 @@ class _WebStartState extends State<WebStart> {
     _belegt();
   }
 
+  /// Holt sich die Sperre gerade von einem anderen Tab.
+  bool _uebernimmt = false;
+
   Future<void> _uebernehmen() async {
     _setzen(_Phase.uebernimmt);
     // Gibt gerade selbst noch ab: Danach stellt sich der Tab von allein wieder an.
     if (_abgebend != null) return;
+    _uebernimmt = true;
     await _sperre.uebernehmen();
+    _uebernimmt = false;
     await _oeffnen();
   }
 
