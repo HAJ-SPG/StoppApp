@@ -1,5 +1,5 @@
 STATUS: IN ARBEIT
-LAUF AKTIV SEIT 2026-12-26T19:37Z
+LAUF AKTIV SEIT 2026-12-26T20:17Z
 
 ## Geänderter Auftrag der Eigentümerin (26.12.2026, 17:40), geht vor
 
@@ -130,6 +130,11 @@ Update von der veröffentlichten Fassung ohne Verlust, auch bei 45 harten Abbrü
 - [ ] b4 niedrig, bleibt (die Meldung rät künftig zum Neuladen): Alter Tab übernimmt nach dem Update, „Erneut versuchen“ hilft nicht, Neuladen schon.
 - [x] i1 niedrig: iOS-Prüfung bei Push auf main reagiert nicht auf `lib/aussen`.
 - [ ] i2 niedrig, bleibt: Beim Zusammenführen nach `main` den Branch `claude/pwa` aus `pages.yml` nehmen.
+
+### Runde 2, PWA und Oberfläche (e, f), Stand f1e3ee7
+Kein hoher Befund. Störungen, Updates mit und ohne Sitzung, Offline-Start und Cache in Ordnung.
+- [x] f1 mittel: Escape schloss Dialoge nur in der Hälfte der Fälle.
+- [x] f2 bis f6 niedrig: Geräteliste blieb auf „nicht erreichbar“, Rückweg bei falschem Zugangscode, „Anmelden“ ohne Reaktion bei schlechtem Netz, Abstand bei 320 px, Gerätename nach „Zu viele Versuche“.
 
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.

@@ -76,22 +76,18 @@ export function anschluss(ip: string): string {
 
 /** Nimmt das Formular der Anmeldeseite an. Die Herkunft ist schon geprüft. */
 export async function anmelden(anfrage: Request, env: Umgebung): Promise<Response> {
+  const lesbar = /^application\/x-www-form-urlencoded\s*(;|$)/i.test(anfrage.headers.get('content-type') ?? '');
+  const felder = new URLSearchParams((lesbar && (await koerper(anfrage, 4096))) || '');
+  // Ohne Steuerzeichen und ohne Zeichen, die die Schreibrichtung umkehren.
+  const name = [...(felder.get('geraet') ?? '').replace(/[\p{Cc}\s\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()].slice(0, NAME_ZEICHEN).join('');
+  const zurueck = felder.has('zurueck');
   // Je Anschluss, nie für alle zusammen: Sonst könnten Fremde die Anmeldung für alle sperren.
   const ip = anfrage.headers.get('cf-connecting-ip');
   if (env.DROSSEL && ip && !(await env.DROSSEL.limit({ key: anschluss(ip) })).success) {
-    return anmeldeseite(429, { meldung: 'Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.', zurueck: true });
+    return anmeldeseite(429, { meldung: 'Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.', zurueck: true, name });
   }
-  let name = '';
-  let zurueck = false;
   const falsch = () =>
     anmeldeseite(403, { meldung: 'Der Zugangscode stimmt nicht. Prüfe, ob du dich vertippt hast.', zurueck, name });
-  if (!/^application\/x-www-form-urlencoded\s*(;|$)/i.test(anfrage.headers.get('content-type') ?? '')) return falsch();
-  const roh = await koerper(anfrage, 4096);
-  if (roh === null) return falsch();
-  const felder = new URLSearchParams(roh);
-  // Ohne Steuerzeichen und ohne Zeichen, die die Schreibrichtung umkehren.
-  name = [...(felder.get('geraet') ?? '').replace(/[\p{Cc}\s\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()].slice(0, NAME_ZEICHEN).join('');
-  zurueck = felder.has('zurueck');
   const code = codeLesen(felder.get('code'));
   if (code === null) return falsch();
   const token = zufall(32);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsHitTestBehavior;
 
@@ -100,10 +101,67 @@ Widget dialogTitel(BuildContext context, String titel) {
 }
 
 /// Schließt den Dialog [c] mit Escape. Im Browser macht Flutter das nicht von selbst.
-Widget mitEscape(BuildContext c, Widget dialog) => CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(c)},
-      child: dialog,
-    );
+Widget mitEscape(BuildContext c, Widget dialog) => _Escape(route: c, child: dialog);
+
+class _Escape extends StatefulWidget {
+  const _Escape({required this.route, required this.child});
+  final BuildContext route;
+  final Widget child;
+  @override
+  State<_Escape> createState() => _EscapeState();
+}
+
+/// Hört auf die Tastatur selbst statt auf den Fokus: Der liegt gleich nach dem
+/// Öffnen oft noch außerhalb des Dialogs.
+class _EscapeState extends State<_Escape> {
+  bool _taste(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.escape) return false;
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    Navigator.maybePop(widget.route);
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_taste);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_taste);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Sperrt einen Knopf, solange seine Aufgabe läuft. [knopf] bekommt `null`,
+/// während sie läuft.
+class WarteKnopf extends StatefulWidget {
+  const WarteKnopf({super.key, required this.aufgabe, required this.knopf});
+  final FutureOr<void> Function() aufgabe;
+  final Widget Function(VoidCallback? los) knopf;
+  @override
+  State<WarteKnopf> createState() => _WarteKnopfState();
+}
+
+class _WarteKnopfState extends State<WarteKnopf> {
+  bool _laeuft = false;
+
+  Future<void> _los() async {
+    setState(() => _laeuft = true);
+    try {
+      await widget.aufgabe();
+    } finally {
+      if (mounted) setState(() => _laeuft = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.knopf(_laeuft ? null : _los);
+}
 
 Future<bool> bestaetigen(BuildContext context,
     {required String titel, String? text, required String knopf, bool gefaehrlich = false}) async {
@@ -298,7 +356,7 @@ class TextUndKnopf extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = knopf;
     if (k == null) return Align(alignment: Alignment.centerLeft, heightFactor: 1, child: text);
-    if (!context.grosseSchrift || context.flach) return Row(children: [Expanded(child: text), k]);
+    if (!context.grosseSchrift || context.flach) return Row(children: [Expanded(child: text), const SizedBox(width: 8), k]);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       text,
       Align(alignment: Alignment.centerRight, child: k),

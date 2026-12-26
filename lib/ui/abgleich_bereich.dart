@@ -34,7 +34,8 @@ String abgleichText(AbgleichZustand z, {required bool offen, required DateTime j
     AbgleichProblem.anmelden => 'Anmeldung nötig.$nachtrag$stand',
     AbgleichProblem.anderesKonto =>
       'Die Daten auf diesem Gerät gehören zu einem anderen Zugangscode als dem, mit dem du angemeldet bist. '
-          'Damit sich nichts vermischt, wird nicht abgeglichen.',
+          'Damit sich nichts vermischt, wird nicht abgeglichen. '
+          'War das ein Versehen, melde dieses Gerät unten ab, behalte die Daten und melde dich mit dem richtigen Zugangscode an.',
     AbgleichProblem.spaeter => 'Der Server hat seine Grenze für heute erreicht, es geht von selbst weiter.$nachtrag$stand',
     AbgleichProblem.veraltet => 'Für den Abgleich ist eine neue Version der App nötig. Lade die App neu.$nachtrag',
     AbgleichProblem.speicher => 'Die letzte Änderung ist noch nicht gespeichert, deshalb wartet der Abgleich.',
@@ -81,8 +82,11 @@ class AbgleichBereich extends ConsumerWidget {
         const SizedBox(height: 14),
         Wrap(spacing: 12, runSpacing: 12, children: [
           if (z.problem == AbgleichProblem.anmelden)
-            FilledButton(onPressed: () => anmelden(context, dienst, abgleich, web), child: const Text('Anmelden'))
-          else
+            WarteKnopf(
+              aufgabe: () => anmelden(context, dienst, abgleich, web),
+              knopf: (los) => FilledButton(onPressed: los, child: Text(los == null ? 'Moment …' : 'Anmelden')),
+            )
+          else if (z.problem != AbgleichProblem.anderesKonto)
             OutlinedButton(onPressed: z.laeuft ? null : abgleich.jetzt, child: const Text('Jetzt abgleichen')),
           if (z.problem == AbgleichProblem.anderesKonto || z.problem == AbgleichProblem.anmelden)
             OutlinedButton(
@@ -138,6 +142,19 @@ class _GeraeteState extends State<_Geraete> {
   void initState() {
     super.initState();
     unawaited(_laden());
+    widget.abgleich.beobachten(_abgeglichen);
+  }
+
+  @override
+  void dispose() {
+    widget.abgleich.nichtMehrBeobachten(_abgeglichen);
+    super.dispose();
+  }
+
+  /// Kam die Liste nicht, wird sie nach dem nächsten gelungenen Abgleich geholt.
+  void _abgeglichen() {
+    final z = widget.abgleich.zustand;
+    if (_fehler && !z.laeuft && (z.problem == null || z.problem == AbgleichProblem.anderesKonto)) unawaited(_laden());
   }
 
   Future<void> _laden() async {

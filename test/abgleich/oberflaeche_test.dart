@@ -258,6 +258,22 @@ void main() {
     await ende(tester);
   });
 
+  testWidgets('Geräteliste: War sie nicht erreichbar, kommt sie nach dem nächsten Abgleich', (tester) async {
+    final (_, g, _, _) = await mitGeraeten(tester);
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    g.offline = true;
+    await tester.tap(find.byTooltip('Einstellungen'));
+    await ruhe(tester);
+    expect(find.text('Die Liste ist gerade nicht erreichbar.'), findsOneWidget);
+    g.offline = false;
+    await tester.tap(find.text('Jetzt abgleichen'));
+    await ruhe(tester);
+    expect(find.text('Die Liste ist gerade nicht erreichbar.'), findsNothing);
+    expect(find.text('Überall abmelden'), findsOneWidget);
+    await ende(tester);
+  });
+
   testWidgets('überall abmelden und Daten entfernen: Server behält alles, nach der Anmeldung ist es wieder da', (tester) async {
     final (d, g, netz, server) = await mitGeraeten(tester);
     await tester.tap(find.text('Überall abmelden'));

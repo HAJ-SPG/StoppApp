@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,7 +57,7 @@ class MitHinweisleiste extends ConsumerWidget {
       return _Streifen(
         text: gekuerzt.value.length <= 2
             ? gekuerzt.value.join(' ')
-            : 'Beim Abgleich wurden ${gekuerzt.value.length} Messungen gekürzt, weil sie sich überschnitten. '
+            : 'Beim Abgleich wurden ${gekuerzt.value.length} Messungen angepasst, damit sie zusammenpassen. '
                 'Zuletzt: ${gekuerzt.value.last}',
         knopf: 'Verstanden',
         onTap: () => gekuerzt.value = const [],
@@ -118,7 +120,7 @@ class _Streifen extends StatelessWidget {
   final String text;
   final Color farbe;
   final String? knopf;
-  final VoidCallback? onTap;
+  final FutureOr<void> Function()? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -134,12 +136,19 @@ class _Streifen extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: TextUndKnopf(
                   text: Text(text, style: TextStyle(color: context.farben.ink, fontSize: 14)),
-                  knopf: knopf == null ? null : TextButton(
+                  knopf: knopf == null ? null : WarteKnopf(
+                    // Sonst übernähme der nächste Hinweis den Zustand des vorigen.
+                    key: ValueKey(knopf),
+                    aufgabe: onTap!,
+                    knopf: (los) => TextButton(
                       style: TextButton.styleFrom(
-                          foregroundColor: context.farben.ink, minimumSize: const Size(48, 48)),
-                      onPressed: onTap,
-                      child: Text(knopf!),
+                          foregroundColor: context.farben.ink,
+                          disabledForegroundColor: context.farben.ink,
+                          minimumSize: const Size(48, 48)),
+                      onPressed: los,
+                      child: Text(los == null ? 'Moment …' : knopf!),
                     ),
+                  ),
                 ),
               ),
             ),

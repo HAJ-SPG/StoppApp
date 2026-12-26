@@ -261,6 +261,15 @@ try {
       await pc.p.screenshot({ path: path.join(process.env.BILDER, 'einstellungen.png') });
     }
   });
+  await schritt('Escape schließt jeden Dialog, auch direkt nach dem Öffnen', async () => {
+    for (let i = 0; i < 8; i++) {
+      await klick(knopf(pc.p, 'Überall abmelden'));
+      await da(knopf(pc.p, 'Daten entfernen'));
+      await pc.p.waitForTimeout(100 + 100 * i);
+      await pc.p.keyboard.press('Escape');
+      await knopf(pc.p, 'Daten entfernen').waitFor({ state: 'detached', timeout: 3000 });
+    }
+  });
   await schritt('Handy vom PC aus abmelden: Daten bleiben dort, Abgleich endet', async () => {
     await klick(pc.p.getByRole('button', { name: 'Handy neu abmelden' }));
     await klick(pc.p.getByRole('button', { name: 'Abmelden', exact: true }));

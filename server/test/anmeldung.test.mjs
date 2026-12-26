@@ -215,6 +215,8 @@ test('Drossel: je Anschluss, andere bleiben unberührt', async () => {
     const von = async (ip, code = neuerCode()) => (await absenden({ code }, { 'cf-connecting-ip': ip }, eng.mf)).status;
     for (let i = 0; i < 3; i++) assert.equal(await von(`2001:db8:0:1::${i}`), 403);
     assert.equal(await von('2001:db8:0:1:ffff:1:2:3', codeA), 429);
+    const zuViele = await absenden({ code: codeA, geraet: 'Mein Tablet' }, { 'cf-connecting-ip': '2001:db8:0:1::9' }, eng.mf);
+    assert.match(await zuViele.text(), /value="Mein Tablet"/);
     assert.equal(await von('2001:db8:0:2::1', codeA), 303);
     assert.equal(await von('192.0.2.1', codeA), 303);
     const r = await eng.mf.dispatchFetch(`${HERKUNFT}/main.dart.js`, { headers: { cookie: mitCookie(token(A)), 'cf-connecting-ip': '2001:db8:0:1::1' } });
