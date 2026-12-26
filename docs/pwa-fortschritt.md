@@ -1,13 +1,11 @@
-STATUS: IN ARBEIT
-
-LAUF AKTIV SEIT 2026-12-26T03:38Z
+STATUS: FERTIG
 
 # Fortschritt PWA, Redesign, Prüfung
 
 Draft-PR: #13
 
-## Woran gerade gearbeitet wird
-Zweite Nachprüfung abgeschlossen, Fixes von einem frischen Prüfer kontrolliert. Nächste Schritte: CI und Pages-Lauf mit Job „live“ grün, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
+## Stand
+Alles abgeschlossen (26.12.2026). Veröffentlicht und vom Job „live“ geprüft: `27f00e4`. README und Bilder auf `main` gleich. Neue Arbeit nur bei neuen Kommentaren der Eigentümerin am PR. Offenes und Ungetestetes steht in `docs/pruefbericht.md`.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -48,7 +46,7 @@ Zweite Nachprüfung abgeschlossen, Fixes von einem frischen Prüfer kontrolliert
 ### Sicherheit, Repo, README (O-c)
 Kein hoher oder mittlerer Befund. Prüfsummen, Nachbau von `drift_worker.js`, Actions, CSP und README in Ordnung. Schwachstellen über pub.dev geprüft: keine betroffen.
 - [x] Oc1 niedrig: Beschädigte `index.html` im Cache: keine Meldung, heilt nicht (`web/sw.js`, `antworten`).
-- [ ] Oc2 niedrig: PR-Beschreibung überholt.
+- [x] Oc2 niedrig: PR-Beschreibung überholt.
 - [x] Oc3 niedrig: `docs/screenshots/kalender.png` minimal älter als die App.
 
 ### Bedienung und Barrierefreiheit (O-b)
@@ -98,7 +96,7 @@ Mit gemeinsamem Worker in Ordnung.
 - [x] Nd3 niedrig: Zwei Widget-Tipps stapeln zwei Sheets (`app.dart`, `_zielOeffnen`; schon in `build/v1`).
 - [x] Nd4 niedrig: `docs/pruefbericht.md` überholt.
 - [x] Nd5 niedrig: ADR 0001 (`table_calendar`, Glance) und SPEC Abschnitt 2/3 (Fortschritt unter dem Button, breite Ansicht) stimmen nicht mit dem Code überein.
-- [ ] Nd6 niedrig: README auf `main` veraltet (wird am Ende angeglichen).
+- [x] Nd6 niedrig: README auf `main` veraltet.
 
 ## Befunde Runde 4 (Schlussprüfung, Stand `2ae4a0c`)
 
