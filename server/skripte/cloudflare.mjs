@@ -14,6 +14,10 @@ await ausfuehren(() => {
     if (!readFileSync(seite, 'utf8').includes('<base href="/">')) {
       throw new Abbruch('In build/web liegt die Fassung für GitHub Pages, nicht die für Cloudflare.');
     }
+    // Diese Adresse kommt nur in der Fassung mit Abgleich vor.
+    if (!readFileSync(path.join(path.dirname(seite), 'main.dart.js'), 'utf8').includes('api/abmelden')) {
+      throw new Abbruch('In build/web liegt eine Fassung ohne Abgleich.');
+    }
   }
   wrangler(argumente);
 });

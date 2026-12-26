@@ -136,7 +136,8 @@ class Satz {
   }
 
   static int _id(Object? x) => _zahl(x, 1, _groesste);
-  static DateTime _zeit(Object? x) => DateTime.fromMillisecondsSinceEpoch(_zahl(x, 0, 32503680000000), isUtc: true);
+  static DateTime _zeit(Object? x) => 
+      DateTime.fromMillisecondsSinceEpoch(_zahl(x, -62135596800000, 253402300799999), isUtc: true);
   static bool _bool(Object? x) => x is bool ? x : throw const FormatException('Wahrheitswert');
   static List<Object?> _liste(Object? x) => x is List ? x : throw const FormatException('Liste');
   static List<int> _ids(Object? x) => [for (final e in _liste(x)) _id(e)];

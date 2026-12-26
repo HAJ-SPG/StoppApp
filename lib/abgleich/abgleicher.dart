@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../domain/domain.dart';
 
 /// Seite der Änderungen vom Server.
@@ -64,6 +66,9 @@ enum AbgleichProblem {
   /// Der Server verlangt eine neuere Fassung der App.
   veraltet,
 
+  /// Der Server nimmt die Sendung nie an. Beim nächsten Mal wird sie neu gebildet.
+  abgelehnt,
+
   /// Die eigenen Daten lassen sich gerade nicht speichern.
   speicher,
   fehler,
@@ -80,13 +85,14 @@ class AbgleichFehler implements Exception {
 /// Gleicht einen [StoppDienst] mit dem Server ab (ADR 0004). Läuft neben der
 /// Bedienung: Zwischen zwei Schritten kann sich der Stand jederzeit ändern.
 class Abgleicher {
-  Abgleicher({required this.dienst, required this.netz, this.beiHinweis, this.saetzeJeSendung = 400});
+  Abgleicher({required this.dienst, required this.netz, this.beiHinweis, this.saetzeJeSendung = 400, this.bytesJeSendung = 128 * 1024});
   final StoppDienst dienst;
   final AbgleichNetz netz;
 
   /// Bekommt Sätze über Messungen, die beim Zusammenführen gekürzt wurden.
   final void Function(List<String> hinweise)? beiHinweis;
   final int saetzeJeSendung;
+  final int bytesJeSendung;
 
   /// Abweichung der Geräteuhr von der des Servers, positiv = geht vor.
   Duration? uhrAbweichung;
@@ -102,8 +108,17 @@ class Abgleicher {
       if (_stand.unterwegs case final sendung?) {
         await _sichern();
         final stand = _stand;
-        final nummer = await netz.senden(
-            konto: stand.konto!, geraet: stand.geraet, epoche: stand.epoche!, nummer: stand.nummer, sendung: sendung);
+        final int? nummer;
+        try {
+          nummer = await netz.senden(
+              konto: stand.konto!, geraet: stand.geraet, epoche: stand.epoche!, nummer: stand.nummer, sendung: sendung);
+        } on AbgleichFehler catch (e) {
+          if (e.problem == AbgleichProblem.abgelehnt && !dienst.geschlossen && _stand.geraet == stand.geraet) {
+            // Sonst käme dieselbe Sendung ewig wieder, auch wenn man den Grund beseitigt.
+            dienst.abgleichStandSetzen(_stand.kopie(angekommen: true));
+          }
+          rethrow;
+        }
         _pruefenObGleich(stand);
         if (nummer == null) {
           verloren++;
@@ -119,9 +134,21 @@ class Abgleicher {
       final offen = unterschiede(_stand.basis, dienst.daten);
       if (offen.isEmpty) return _sichern();
       dienst.abgleichStandSetzen(_stand.kopie(
-          unterwegs: Sendung(kennung: zufallsKennung(), saetze: offen.take(saetzeJeSendung).toList())));
+          unterwegs: Sendung(kennung: zufallsKennung(), saetze: _paket(offen))));
     }
     throw const AbgleichFehler(AbgleichProblem.fehler, 'Zu viele gleichzeitige Änderungen');
+  }
+
+  /// So viel auf einmal, wie der Server annimmt und schnell verarbeitet.
+  List<Satz> _paket(List<Satz> offen) {
+    var bytes = 0;
+    final paket = <Satz>[];
+    for (final s in offen.take(saetzeJeSendung)) {
+      bytes += utf8.encode(jsonEncode(s.toJson())).length;
+      if (paket.isNotEmpty && bytes > bytesJeSendung) break;
+      paket.add(s);
+    }
+    return paket;
   }
 
   Future<void> _holen() async {

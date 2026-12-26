@@ -186,10 +186,19 @@ class DriftSpeicher implements d.Speicher {
           for (final o in offen)
             d.Satz.lesen(d.Art.values.byName(o.art), o.schluessel, o.basis == null ? null : jsonDecode(o.basis!)),
         ]),
-        unterwegs:
-            unterwegs == null ? null : d.Sendung.fromJson(jsonDecode(unterwegs) as Map<String, Object?>),
+        unterwegs: unterwegs == null ? null : _sendung(unterwegs),
       ),
     );
+  }
+
+  /// Eine unlesbare Sendung darf den Start nicht verhindern. Ihre Änderungen
+  /// stehen auch im Bestand und werden neu gesendet.
+  static d.Sendung? _sendung(String text) {
+    try {
+      return d.Sendung.fromJson(jsonDecode(text) as Map<String, Object?>);
+    } on FormatException {
+      return null;
+    }
   }
 
   static Map<String, String> _abgleichWerte(d.AbgleichStand? s) => s == null

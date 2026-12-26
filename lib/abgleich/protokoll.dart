@@ -99,6 +99,7 @@ class ServerNetz implements AbgleichNetz, GeraeteNetz {
       (409, 'stand') => null,
       (409, 'konto') => AbgleichProblem.anderesKonto,
       (403, 'anmelden') => AbgleichProblem.anmelden,
+      (400, _) || (413, _) => AbgleichProblem.abgelehnt,
       (426, _) => AbgleichProblem.veraltet,
       (429, _) || (503, _) => AbgleichProblem.spaeter,
       _ => AbgleichProblem.fehler,

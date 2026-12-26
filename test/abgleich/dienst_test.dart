@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,4 +88,63 @@ void main() {
     expect(a.offeneAenderungen, isFalse);
     a.beenden();
   });
+
+  test('große Änderungen gehen in Teilen hinaus, keine Sendung wird zu groß', () async {
+    final server = TestServer();
+    final netz = _Streng(server, hoechstens: 512 * 1024);
+    final e = {for (var i = 1; i <= 75; i++) i: Ereignis(id: i, name: 'E$i')};
+    final d = StoppDienst(
+        daten: abgleichEinschalten(Datenbestand(
+          ereignisse: e,
+          ketten: {1: Kette(id: 1, name: 'Ä' * 100, farbe: 0, sortierung: 0, schritte: e.keys.toList())},
+          tageslaeufe: {
+            for (var i = 0; i < 450; i++)
+              const Tag(2025, 1, 1).plusTage(i): Tageslauf(
+                  tag: const Tag(2025, 1, 1).plusTage(i), ketteId: 1, ketteName: 'Ä' * 100, schritte: e.keys.toList(), naechster: 0),
+          },
+        )),
+        uhr: FesteUhr(um(7, 0)));
+    final a = Abgleicher(dienst: d, netz: netz);
+    await a.abgleichen();
+    d.ketteLoeschen(d.daten.ketten.keys.single);
+    await a.abgleichen();
+    expect(netz.groesste, lessThan(200 * 1024));
+    expect(server.saetze.values.where((x) => x.$2.contains('"inhalt":null')), isNotEmpty);
+  });
+
+  test('eine abgelehnte Sendung blockiert nicht für immer', () async {
+    final server = TestServer();
+    final netz = _Streng(server, verboten: 'schlecht');
+    final d = StoppDienst(daten: abgleichEinschalten(const Datenbestand()), uhr: FesteUhr(um(7, 0)));
+    final a = Abgleicher(dienst: d, netz: netz);
+    d.ereignisAnlegen('schlecht');
+    await expectLater(a.abgleichen(),
+        throwsA(isA<AbgleichFehler>().having((e) => e.problem, 'problem', AbgleichProblem.abgelehnt)));
+    d.ereignisUmbenennen(d.daten.ereignisse.keys.single, 'gut');
+    await a.abgleichen();
+    expect(server.saetze, hasLength(1));
+  });
+}
+
+/// Lehnt ab, was der echte Server nie annähme.
+class _Streng extends TestNetz {
+  _Streng(super.server, {this.hoechstens = 1 << 30, this.verboten});
+  final int hoechstens;
+  final String? verboten;
+  int groesste = 0;
+  @override
+  Future<int?> senden(
+      {required String konto,
+      required String geraet,
+      required String epoche,
+      required int nummer,
+      required Sendung sendung}) {
+    final text = jsonEncode(sendung.toJson());
+    final n = utf8.encode(text).length;
+    if (n > groesste) groesste = n;
+    if (n > hoechstens || (verboten != null && text.contains(verboten!))) {
+      throw const AbgleichFehler(AbgleichProblem.abgelehnt);
+    }
+    return super.senden(konto: konto, geraet: geraet, epoche: epoche, nummer: nummer, sendung: sendung);
+  }
 }

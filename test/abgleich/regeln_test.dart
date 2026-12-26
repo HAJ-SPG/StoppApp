@@ -304,6 +304,11 @@ void main() {
       expect(() => Satz.fromJson(j), throwsFormatException, reason: '$j');
     }
   });
+
+  test('Messungen vor 1970 lassen sich übertragen', () {
+    final m = Messung(id: 5, ereignisId: 1, start: DateTime.utc(1969, 12, 30, 8), stopp: DateTime.utc(1969, 12, 30, 9), tag: const Tag(1969, 12, 30));
+    expect(Satz.fromJson(Satz(Art.messung, '5', m).toJson()).wert, m);
+  });
 }
 
 class _VerliertAntwort implements AbgleichNetz {

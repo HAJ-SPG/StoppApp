@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths: ["ios/**", ".github/workflows/ios.yml"]
   pull_request:
+    # Nicht bei jedem Push, sondern wenn der PR geöffnet oder bereit ist.
+    types: [opened, reopened, ready_for_review]
     paths: ["ios/**", "lib/aussen/**", "lib/main.dart", "pubspec.lock", ".github/workflows/ios.yml"]
   workflow_dispatch:
 

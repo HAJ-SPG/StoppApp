@@ -56,6 +56,10 @@ test('dieselbe Sendung noch einmal ändert nichts, auch nach fremden Änderungen
   assert.deepEqual(await (await a.senden(s)).json(), { nummer: 1 });
   const d = await a.holen();
   assert.deepEqual([d.nummer, d.saetze], [2, [ereignis(1, 'B')]]);
+  const t = { epoche, nummer: 2, kennung: kennung(), saetze: [ereignis(1, 'C')] };
+  await a.senden(t);
+  await a.senden({ ...t, saetze: [ereignis(1, 'anders')] });
+  assert.deepEqual((await a.holen()).saetze, [ereignis(1, 'C')]);
 });
 
 test('jeder sieht und ändert nur Eigenes', async () => {
@@ -118,7 +122,8 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
     { art: 'ereignis', schluessel: '1', inhalt: { name: 'x'.repeat(1001), archiviert: false } },
     { art: 'einstellung', schluessel: 'tageswechsel', inhalt: null },
     { art: 'kette', schluessel: '1', inhalt: { name: 'x', farbe: 0, sortierung: 0, schritte: Array(30000).fill(4503599627370495) } },
-    messung({ stopp: 10 }), messung({ start: 1.5 }), messung({ start: '10' }), messung({ tag: '26.12.2026' }),
+    { art: 'tageslauf', schluessel: '2026-02-30', inhalt: null }, { art: 'ereignis', schluessel: '9999999999999999', inhalt: null },
+    messung({ tag: '2026-13-01' }), messung({ stopp: 10 }), messung({ start: 1.5 }), messung({ start: '10' }), messung({ tag: '26.12.2026' }),
   ];
   for (const s of schlecht) {
     const r = await a.senden({ epoche, nummer: 0, saetze: [ereignis(9, 'gut'), s] });
@@ -131,7 +136,7 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
   }
   assert.equal((await a.anfrage('/api/abgleich?seit=-1')).status, 400);
   assert.equal((await a.anfrage('/api/abgleich')).status, 400);
-  assert.equal((await a.senden({ epoche, nummer: 0, saetze: [messung({})] })).status, 200);
+  assert.equal((await a.senden({ epoche, nummer: 0, saetze: [messung({ start: -86400000, stopp: -86000000 })] })).status, 200);
 });
 
 test('zu große Anfragen, auch ohne Längenangabe', async () => {

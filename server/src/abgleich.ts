@@ -9,17 +9,23 @@ const SAETZE_JE_SENDUNG = 400;
 const SAETZE_JE_SEITE = 1000;
 const INHALT_ZEICHEN = 64 * 1024;
 
-const ID = /^[1-9]\d{0,15}$/;
-const TAG = /^\d{4}-\d{2}-\d{2}$/;
+type Test = (schluessel: string) => boolean;
+const istId: Test = (s) => /^[1-9]\d{0,15}$/.test(s) && Number.isSafeInteger(Number(s));
+/** Nur Tage, die es gibt: Die App könnte andere nicht lesen. */
+const istTag: Test = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+};
 const KENNUNG = /^[0-9a-f]{32}$/;
-const SCHLUESSEL: Record<string, RegExp> = {
-  einstellung: /^tageswechsel$/,
-  ereignis: ID,
-  kette: ID,
-  wochenregel: /^[1-7]$/,
-  tagesausnahme: TAG,
-  tageslauf: TAG,
-  messung: ID,
+const SCHLUESSEL: Record<string, Test> = {
+  einstellung: (s) => s === 'tageswechsel',
+  ereignis: istId,
+  kette: istId,
+  wochenregel: (s) => /^[1-7]$/.test(s),
+  tagesausnahme: istTag,
+  tageslauf: istTag,
+  messung: istId,
 };
 
 type Pruefung = (x: unknown) => boolean;
@@ -27,7 +33,8 @@ const zahl = (von: number, bis: number): Pruefung => (x) =>
   typeof x === 'number' && Number.isSafeInteger(x) && x >= von && x <= bis;
 const G = Number.MAX_SAFE_INTEGER;
 const id = zahl(1, G);
-const zeit = zahl(0, 32503680000000);
+/** Jahr 1 bis 9999, wie in lib/domain/datensatz.dart. */
+const zeit = zahl(-62135596800000, 253402300799999);
 const text: Pruefung = (x) => typeof x === 'string' && x.length > 0 && x.length <= 1000;
 const oderNull = (p: Pruefung): Pruefung => (x) => x === null || p(x);
 const liste = (p: Pruefung): Pruefung => (x) => Array.isArray(x) && x.every(p);
@@ -50,7 +57,7 @@ const FELDER: Record<string, Record<string, Pruefung>> = {
     ereignis: id,
     start: zeit,
     stopp: oderNull(zeit),
-    tag: (x) => typeof x === 'string' && TAG.test(x),
+    tag: (x) => typeof x === 'string' && istTag(x),
     ketteName: oderNull(text),
     schritt: oderNull(zahl(0, G)),
   },
@@ -61,7 +68,7 @@ function zeile(satz: unknown): [string, string, string | null] | null {
   if (!objekt(satz)) return null;
   const { art, schluessel, inhalt } = satz;
   if (typeof art !== 'string' || typeof schluessel !== 'string') return null;
-  if (!Object.hasOwn(SCHLUESSEL, art) || !SCHLUESSEL[art]!.test(schluessel)) return null;
+  if (!Object.hasOwn(SCHLUESSEL, art) || !SCHLUESSEL[art]!(schluessel)) return null;
   if (inhalt === null) return art === 'einstellung' ? null : [art, schluessel, null];
   if (!objekt(inhalt)) return null;
   const felder = FELDER[art]!;
@@ -166,9 +173,10 @@ export async function senden(anfrage: Request, benutzer: string, env: Umgebung):
     env.DB.prepare(
       'INSERT INTO datensaetze (benutzer, art, schluessel, inhalt, nummer) ' +
         "SELECT ?1, value ->> 0, value ->> 1, value ->> 2, ?5 + key + 1 FROM json_each(?6) " +
-        `WHERE ${angenommen} ` +
+        // Eine schon angenommene Sendung ändert nie wieder etwas, auch nicht mit anderem Inhalt.
+        `WHERE ${angenommen} AND NOT EXISTS (SELECT 1 FROM geraete WHERE benutzer = ?1 AND geraet = ?7 AND sendung = ?4) ` +
         'ON CONFLICT (benutzer, art, schluessel) DO UPDATE SET inhalt = excluded.inhalt, nummer = excluded.nummer',
-    ).bind(benutzer, epoche, neu, kennung, basis, JSON.stringify(zeilen)),
+    ).bind(benutzer, epoche, neu, kennung, basis, JSON.stringify(zeilen), geraet),
     env.DB.prepare(
       `INSERT INTO geraete (benutzer, geraet, sendung, nummer) SELECT ?1, ?5, ?4, ?3 WHERE ${angenommen} ` +
         'ON CONFLICT (benutzer, geraet) DO UPDATE SET sendung = excluded.sendung, nummer = excluded.nummer',

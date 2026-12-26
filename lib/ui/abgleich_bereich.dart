@@ -38,7 +38,7 @@ String abgleichText(AbgleichZustand z, {required bool offen, required DateTime j
     AbgleichProblem.spaeter => 'Der Server hat seine Grenze für heute erreicht, es geht von selbst weiter.$nachtrag$stand',
     AbgleichProblem.veraltet => 'Für den Abgleich ist eine neue Version der App nötig. Lade die App neu.$nachtrag',
     AbgleichProblem.speicher => 'Die letzte Änderung ist noch nicht gespeichert, deshalb wartet der Abgleich.',
-    AbgleichProblem.fehler => 'Der Abgleich hat nicht geklappt, er wird wiederholt.$nachtrag$stand',
+    AbgleichProblem.abgelehnt || AbgleichProblem.fehler => 'Der Abgleich hat nicht geklappt, er wird wiederholt.$nachtrag$stand',
   };
 }
 

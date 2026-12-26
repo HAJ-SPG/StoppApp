@@ -49,7 +49,8 @@ app.*.map.json
 
 # Worker
 server/node_modules/
-server/.wrangler/
-server/.dev.vars
+.wrangler/
+.dev.vars*
+.env*
 server/wrangler.lokal.jsonc
-server/datenbank-id.txt
+datenbank-id*

@@ -59,6 +59,15 @@ Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schri
 Drei hohe (Tests in Pfad mit Umlaut, Ablauf bei Geräteverlust, Rückfrage beim Wiederherstellen), sieben mittlere und neun niedrige Befunde.
 - [x] h1 bis h19 behoben, Kontrolle in Runde 2
 
+### Runde 1, Schnittstelle und Repo (d, g), Stand c724775
+Fremde Daten waren auf keinem Weg erreichbar, keine Geheimnisse im Repo.
+- [x] d1 mittel: Sendung über 512 KiB blockierte den Abgleich für immer. Sendungen sind jetzt höchstens etwa 128 KiB groß.
+- [x] d2 mittel: Messung vor 1970 blockierte Abgleich und Start.
+- [x] d3 mittel: `npm test` in Pfaden mit Umlauten (wie h1).
+- [x] d4 mittel: Artefakt entstand nach npm-Schritten, jetzt davor.
+- [x] d5 bis d9 niedrig: unmögliche Tage und IDs, gleiche Kennung mit anderem Inhalt, iOS-Lauf nicht mehr bei jedem Push, `.gitignore`, Prüfung vor `deploy`.
+Von Seiten des Servers abgelehnte Sendungen werden verworfen und neu gebildet.
+
 ## Umgebungs-Tipps
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.
 - Zufallsläufe: `flutter test --dart-define=LAEUFE=6000 --dart-define=AB=0 test/abgleich/zufall_test.dart`, etwa 30 s.
