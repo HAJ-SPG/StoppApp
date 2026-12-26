@@ -1,0 +1,106 @@
+// Zugangscodes anlegen und Geräte abmelden. Im Ordner server, im eigenen Terminal:
+//   node skripte/zugangscode.mjs neu                       erster oder neuer Code, der alte gilt nicht mehr
+//   node skripte/zugangscode.mjs neu --alle-abmelden       zusätzlich alle Geräte abmelden
+//   node skripte/zugangscode.mjs abmelden                  alle Geräte abmelden, der Code bleibt
+//   node skripte/zugangscode.mjs loeschen                  Code löschen und alle Geräte abmelden
+//   node skripte/zugangscode.mjs nach-wiederherstellung    nach einer Wiederherstellung der Datenbank
+// Mit --benutzer NAME für eine weitere Person, ohne Angabe für die Eigentümerin.
+// Mit --lokal gegen die Testdatenbank auf diesem Rechner (--ablage ORDNER, wenn sie woanders liegt).
+//
+// Der Code entsteht hier und erscheint genau einmal. An wrangler und in die
+// Datenbank geht nur sein Hash.
+import { createInterface } from 'node:readline/promises';
+import { parseArgs } from 'node:util';
+import { hash, neuerCode } from '../src/zugangscode.js';
+import { Abbruch, ausfuehren, DATENBANK, wrangler } from './wrangler.mjs';
+
+function lesen() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        benutzer: { type: 'string', default: 'haupt' },
+        'alle-abmelden': { type: 'boolean', default: false },
+        lokal: { type: 'boolean', default: false },
+        ablage: { type: 'string' },
+      },
+    });
+  } catch {
+    throw new Abbruch('Unbekannte Angabe. Erlaubt sind --benutzer, --alle-abmelden, --lokal und --ablage.');
+  }
+}
+
+/** Zeigt den Code auf einer eigenen Bildschirmseite, die danach verschwindet. */
+async function zeigen(code) {
+  process.stdout.write('\x1b[?1049h\x1b[2J\x1b[H');
+  const frage = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    await frage.question(`Dein Zugangscode:\n\n    ${code}\n\n` +
+      'Speichere ihn jetzt im Passwortmanager. Er wird nie wieder angezeigt.\n' +
+      'Schicke ihn niemandem und kopiere ihn in keinen Chat.\n\n' +
+      'Gespeichert? Dann Eingabetaste drücken, der Code verschwindet. ');
+  } finally {
+    frage.close();
+    process.stdout.write('\x1b[2J\x1b[H\x1b[?1049l');
+  }
+}
+
+await ausfuehren(async () => {
+  const { values: o, positionals } = lesen();
+  const befehl = positionals.length === 1 ? positionals[0] : '';
+  // Wird unten in SQL eingesetzt, deshalb nur harmlose Zeichen.
+  if (!/^[a-z0-9-]{1,32}$/.test(o.benutzer)) {
+    throw new Abbruch('Der Name darf nur kleine Buchstaben a bis z, Ziffern und Striche enthalten, höchstens 32 Zeichen.');
+  }
+  const benutzer = `'${o.benutzer}'`;
+  const sql = (text) => wrangler(
+    ['d1', 'execute', DATENBANK, o.lokal ? '--local' : '--remote', '--yes', '--command', text],
+    { lokal: o.lokal, ablage: o.ablage, still: true });
+
+  switch (befehl) {
+    case 'neu': {
+      if (!o.lokal && !(process.stdin.isTTY && process.stdout.isTTY)) {
+        throw new Abbruch('Der Code erscheint nur in einem richtigen Terminal, damit er in keinem Protokoll und keinem Chat landet.\n' +
+          'Öffne selbst ein Terminal (unter Windows am besten PowerShell) und starte den Befehl dort.');
+      }
+      const code = neuerCode();
+      const h = await hash('code', code.replaceAll('-', ''));
+      sql(`INSERT INTO zugangscodes (benutzer, hash, angelegt) VALUES (${benutzer}, '${h}', ${Date.now()}) ` +
+        'ON CONFLICT (benutzer) DO UPDATE SET hash = excluded.hash, angelegt = excluded.angelegt');
+      let warnung = '';
+      if (o['alle-abmelden']) {
+        // Der alte Code gilt schon nicht mehr. Der neue muss trotzdem erscheinen, auch wenn das hier scheitert.
+        try {
+          sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
+        } catch (e) {
+          if (!(e instanceof Abbruch)) throw e;
+          warnung = 'Achtung: Die Geräte sind noch angemeldet. Starte: node skripte/zugangscode.mjs abmelden';
+        }
+      }
+      if (o.lokal && !process.stdout.isTTY) console.log(code);
+      else await zeigen(code);
+      if (warnung) throw new Abbruch(warnung);
+      if (process.stdout.isTTY) console.log('Der neue Zugangscode gilt.');
+      return;
+    }
+    case 'abmelden':
+      sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
+      console.log('Alle Geräte sind abgemeldet.');
+      return;
+    case 'loeschen':
+      sql(`DELETE FROM zugangscodes WHERE benutzer = ${benutzer}`);
+      sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
+      console.log('Der Zugangscode ist gelöscht, alle Geräte sind abgemeldet. Die Messungen bleiben.');
+      return;
+    case 'nach-wiederherstellung':
+      // Mit dem alten Stand wären auch alte Codes und Sitzungen wieder gültig.
+      sql('DELETE FROM zugangscodes');
+      sql('DELETE FROM sitzungen');
+      // Alle Geräte führen danach neu zusammen, statt auf dem alten Stand aufzubauen.
+      sql('UPDATE konten SET epoche = lower(hex(randomblob(16)))');
+      console.log('Alle Codes und Anmeldungen sind gelöscht. Lege jetzt einen neuen Code an: node skripte/zugangscode.mjs neu');
+      return;
+    default:
+      throw new Abbruch('Aufruf: node skripte/zugangscode.mjs neu | abmelden | loeschen | nach-wiederherstellung');
+  }
+});

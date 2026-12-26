@@ -15,8 +15,15 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
+  // Keine Aufzeichnung von Anfragen.
+  "observability": { "enabled": false },
+  // Höchstens zehn Anmeldeversuche je Anschluss und Minute.
+  "ratelimits": [
+    { "name": "DROSSEL", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
   "d1_databases": [
-    // Die Kennung der Datenbank ist hier nur ein Platzhalter für lokale Läufe.
-    { "binding": "DB", "database_name": "stoppapp", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    // Die Kennung der Datenbank ist hier nur ein Platzhalter für lokale Läufe. Die echte
+    // setzt skripte/cloudflare.mjs beim Veröffentlichen ein. Nicht hier eintragen.
+    { "binding": "DB", "database_name": "stoppapp-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ]
 }

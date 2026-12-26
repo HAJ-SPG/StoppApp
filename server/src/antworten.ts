@@ -20,10 +20,11 @@ export function absichern(antwort: Response, cache: string): Response {
   const neu = new Response(antwort.body, antwort);
   const k = neu.headers;
   k.set('cache-control', cache);
-  k.set('content-security-policy', RICHTLINIE);
+  // Die Anmeldeseite bringt ihre eigenen, strengeren Regeln mit.
+  if (!k.has('content-security-policy')) k.set('content-security-policy', RICHTLINIE);
   k.set('x-content-type-options', 'nosniff');
   k.set('x-frame-options', 'DENY');
-  k.set('referrer-policy', 'no-referrer');
+  if (!k.has('referrer-policy')) k.set('referrer-policy', 'no-referrer');
   k.set('cross-origin-resource-policy', 'same-origin');
   k.set('strict-transport-security', 'max-age=31536000');
   k.set('x-robots-tag', 'noindex');

@@ -1,4 +1,5 @@
 import { fehler, json } from './antworten';
+import { koerper, objekt } from './eingabe';
 import type { Umgebung } from './umgebung';
 
 /** Fassung des Protokolls. Die App schickt ihre mit. */
@@ -54,9 +55,6 @@ const FELDER: Record<string, Record<string, Pruefung>> = {
     schritt: oderNull(zahl(0, G)),
   },
 };
-
-const objekt = (x: unknown): x is Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /** Zeile für die Datenbank oder `null`, wenn der Datensatz nicht stimmt. */
 function zeile(satz: unknown): [string, string, string | null] | null {
@@ -121,35 +119,9 @@ export async function holen(url: URL, benutzer: string, env: Umgebung): Promise<
   });
 }
 
-/** Liest höchstens [HOECHSTENS_BYTES], egal was `content-length` behauptet. */
-async function koerper(anfrage: Request): Promise<string | null> {
-  if (Number(anfrage.headers.get('content-length') ?? 0) > HOECHSTENS_BYTES) return null;
-  if (!anfrage.body) return '';
-  const leser = anfrage.body.getReader();
-  const teile: Uint8Array[] = [];
-  let summe = 0;
-  for (;;) {
-    const { done, value } = await leser.read();
-    if (done) break;
-    summe += value.byteLength;
-    if (summe > HOECHSTENS_BYTES) {
-      await leser.cancel();
-      return null;
-    }
-    teile.push(value);
-  }
-  const alles = new Uint8Array(summe);
-  let i = 0;
-  for (const t of teile) {
-    alles.set(t, i);
-    i += t.byteLength;
-  }
-  return new TextDecoder().decode(alles);
-}
-
 /** Nimmt eine Sendung an, wenn das Gerät vom aktuellen Stand ausging. */
 export async function senden(anfrage: Request, benutzer: string, env: Umgebung): Promise<Response> {
-  const roh = await koerper(anfrage);
+  const roh = await koerper(anfrage, HOECHSTENS_BYTES);
   if (roh === null) return fehler(413, 'zu_gross');
   let d: unknown;
   try {
