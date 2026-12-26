@@ -51,9 +51,10 @@ const standardTageswechsel = 240;
 /// Der Tag, zu dem ein Zeitpunkt gehört.
 Tag tagFuer(DateTime zeitpunkt, int tageswechselMinuten) {
   final lokal = zeitpunkt.toLocal();
-  final minuten = lokal.hour * 60 + lokal.minute;
   final t = Tag(lokal.year, lokal.month, lokal.day);
-  return minuten < tageswechselMinuten ? t.plusTage(-1) : t;
+  // Vergleich der Zeitpunkte, nicht der Uhrzeit: Am Ende der Sommerzeit gibt es
+  // die Stunde ab 02:00 doppelt, der Tag darf nicht zurückspringen.
+  return lokal.isBefore(tagesBeginn(t, tageswechselMinuten)) ? t.plusTage(-1) : t;
 }
 
 /// Beginn des Tages (lokal) beim Tageswechsel.
@@ -70,5 +71,29 @@ DateTime uhrzeitImTag(Tag t, int stunde, int minute, int tageswechselMinuten) {
   final d = stunde * 60 + minute < tageswechselMinuten ? t.plusTage(1) : t;
   return DateTime(d.jahr, d.monat, d.tagImMonat, stunde, minute);
 }
+
+/// Neue Uhrzeit für einen Zeitpunkt [bisher] einer Messung des Tages [t].
+/// Normalerweise wie [uhrzeitImTag]. Liegt [bisher] außerhalb des Tages (eine
+/// Messung lief über den Tageswechsel, oder er wurde inzwischen geändert),
+/// zählt das nächstgelegene Datum.
+DateTime uhrzeitBearbeiten(Tag t, int stunde, int minute, int tageswechselMinuten, DateTime? bisher) {
+  final normal = uhrzeitImTag(t, stunde, minute, tageswechselMinuten);
+  if (bisher == null) return normal;
+  final b = bisher.toLocal();
+  if (!b.isBefore(tagesBeginn(t, tageswechselMinuten)) && b.isBefore(tagesEnde(t, tageswechselMinuten))) {
+    return _naehere(normal, b);
+  }
+  return [
+    for (var d = -1; d <= 1; d++) _naehere(DateTime(b.year, b.month, b.day + d, stunde, minute), b),
+  ].reduce((x, y) => y.difference(b).abs() < x.difference(b).abs() ? y : x);
+}
+
+/// Am Ende der Sommerzeit gibt es Uhrzeiten doppelt. Von beiden Zeitpunkten
+/// zählt der, der näher an [bisher] liegt.
+DateTime _naehere(DateTime zeit, DateTime bisher) => [
+      zeit,
+      for (final v in const [Duration(hours: -1), Duration(hours: 1)])
+        if (zeit.add(v).hour == zeit.hour && zeit.add(v).minute == zeit.minute) zeit.add(v),
+    ].reduce((x, y) => y.difference(bisher).abs() < x.difference(bisher).abs() ? y : x);
 
 const wochentagKurz = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];

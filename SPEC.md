@@ -1,8 +1,8 @@
 # StoppApp – Spezifikation v1
 
-Eine mobile Ein-Knopf-Stoppuhr für Ereignisketten, für Android und iPhone, für den persönlichen Gebrauch. Begriffe wie in [`GLOSSARY.md`](GLOSSARY.md), Architektur wie in [`docs/adr/`](docs/adr/).
+Eine Ein-Knopf-Stoppuhr für Ereignisketten, für Android und iPhone und als installierbare Web-App (PWA) auch für Windows und Mac, für den persönlichen Gebrauch. Begriffe wie in [`GLOSSARY.md`](GLOSSARY.md), Architektur wie in [`docs/adr/`](docs/adr/).
 
-**Stand:** 6. Nov 2026. Alles ist entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
+**Stand:** 25. Dez 2026. Auf Wunsch der Eigentümerin kamen die Web-Plattform (Abschnitt 13) und ein neues Aussehen (Abschnitt 8) dazu; beides geht älteren Aussagen vor. Davor, am 6. Nov 2026, war alles entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
 
 Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt diese Spec, der Prototyp zeigt Aussehen und Verhalten im Detail:
 
@@ -23,11 +23,11 @@ Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt 
 - Eine **Messung** speichert Ereignis, Start, Stopp und den *Namen* der Tageskette, unter der sie entstand (nur zur Information). Ändert oder löscht man später Ketten oder Zuweisungen, ändert das **nie** bestehende Messungen.
 - **Tageswechsel:** einstellbar, Standard 04:00. Ein Tag läuft vom Tageswechsel bis zum nächsten Tageswechsel. Eine Messung zählt zum Tag, an dem sie gestartet wurde. Eine unfertige Kette verfällt beim Tageswechsel, und gezählt wird nur, was gemessen wurde.
 - Alle Daten liegen nur lokal auf dem Gerät. Es gibt kein Konto und keinen Sync.
-- Die App ist durchgehend Deutsch. Sie ist nur für Smartphones gebaut, im Hochformat.
+- Die App ist durchgehend Deutsch. Unter Android und iOS läuft sie im Hochformat. Die Web-App ist auch auf Tablet und Rechner gut bedienbar, mit Maus und Tastatur.
 
 ## 2. Navigation
 
-Unten eine Tab-Leiste mit vier Tabs:
+Unten eine Tab-Leiste mit vier Tabs, auf breiten Fenstern (ab 840 px) links:
 
 1. **Heute**: der Haupt-Screen, Start-Tab
 2. **Kalender**: Kalender und Tagesprotokoll
@@ -38,10 +38,10 @@ Unten eine Tab-Leiste mit vier Tabs:
 
 ## 3. Heute (Haupt-Screen)
 
-Zwei umschaltbare Ansichten mit denselben Funktionen:
+Zwei umschaltbare Ansichten mit denselben Funktionen, auf breiten Fenstern nebeneinander und ohne Umschalter:
 
 - **Fokus** (Standard): Oben steht „Als Nächstes“ bzw. „Läuft“, groß der Name des Ereignisses, darunter ein großer runder Button.
-  - Unter dem Button: Fortschrittspunkte der Kette und „x von n erledigt · Danach: …“.
+  - Darüber: die Kette als Band, ein Stück je Schritt, und „x von n erledigt · Danach: …“.
   - Im Leerlauf drei Textknöpfe: **Überspringen**, **Einschieben**, **Nächstes wählen**.
   - Während eine Messung läuft: **Zeit korrigieren**.
 - **Zeitleiste**: chronologische Liste des Tages.
@@ -49,13 +49,15 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
   - Die laufende Messung mit Live-Zeit, danach die kommenden Schritte. Ein kommender Schritt lässt sich antippen und wird damit zum nächsten.
   - Unten eine Leiste mit dem runden Button und der benannten Aktion („Arbeit fahren starten“).
 - **Umschalten**: über einen Umschalter oben rechts neben dem Ketten-Chip, außerdem wechselt Hochwischen in Fokus zur Zeitleiste. Die App startet immer in Fokus. Ein Wechsel hält, bis man zurückschaltet oder die App neu startet.
-- **Kopf**: Datum und Ketten-Chip (Name der Tageskette, antippen = „Kette für heute wählen“). Hat heute eine Tagesausnahme, bietet das Sheet auch „Wochenregel verwenden“.
+- **Kopf**: Datum und Ketten-Chip (Name der Tageskette, antippen = „Kette für heute wählen“). Hat heute eine Tagesausnahme, bietet das Sheet auch „Wochenregel verwenden“. „Neue Kette anlegen“ öffnet den Editor.
 
 **Zustände des Buttons**
 
 | Zustand | Anzeige | Button |
 |---|---|---|
+| Noch keine Kette angelegt (erster Start) | „Miss, wie lange etwas dauert“, nach einer Messung deren Name und Dauer | „Erste Messung“ bzw. „Nächste Messung“ öffnet Einschieben, dazu „Neue Kette anlegen“ |
 | Keine Tageskette | „Heute ist keine Kette geplant“ | öffnet „Kette für heute wählen“. Gilt nur für heute und legt eine Tagesausnahme für heute an; die Wochenregel bleibt unverändert. |
+| Tageskette ohne Schritte | „‚X‘ hat noch keine Schritte“ | öffnet „Kette für heute wählen“ |
 | Bereit | „Als Nächstes: X“ | startet X |
 | Läuft | „Läuft: X“ + Live-Zeit + „seit HH:MM“ | stoppt |
 | Kette erledigt | „Fertig für heute“ | „+ Extra-Ereignis“ öffnet Einschieben |
@@ -67,7 +69,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 - **Nächstes wählen** zeigt die offenen und die übersprungenen Schritte. Der gewählte Schritt wird zum nächsten, und der große Button macht immer diesen Standardschritt. Die Wahl gilt für **einen** Start, danach ist wieder der erste offene Schritt dran. Wer den gewählten Schritt überspringt, hebt die Wahl auf.
 - **Zeit korrigieren** öffnet ein Sheet bei laufender Messung:
   - „Gestoppt vor 2 / 5 / 10 / 15 / 30 Min“ stoppt mit Stopp = jetzt − X. Eine Stufe wird nur angeboten, wenn die Messung schon länger als X läuft.
-  - „Begonnen vor 2 / 5 / 10 / 15 / 30 Min“ setzt Start = jetzt − X. Das darf den Start auch nach vorne schieben.
+  - „Begonnen vor 2 / 5 / 10 / 15 / 30 Min“ setzt Start = jetzt − X. Das darf den Start auch nach vorne schieben. Liegt der neue Start jenseits des Tageswechsels, zählt die Messung zum anderen Tag.
   - „Messung verwerfen“ löscht die Messung, und der Schritt ist wieder offen.
   - Korrekturen dürfen keine Überschneidung mit der vorigen Messung erzeugen. „Vorige Messung“ ist jede abgeschlossene Messung, die vor der laufenden begann. Start wird höchstens bis zu deren spätestem Stopp zurückgesetzt.
 - **Rückgängig** (Hinweis ca. 5 s) gibt es nach Überspringen, Einschieben, Korrekturen und Kettenwahl. Start, Stopp und Nächstes wählen zeigen keinen Hinweis: Dort reicht der Button bzw. „Messung verwerfen“.
@@ -77,7 +79,7 @@ Zwei umschaltbare Ansichten mit denselben Funktionen:
 **Monatsraster** (Mo–So) mit ‹ › für die Monate.
 - Jede Zelle zeigt die Tageskette in ihrer Kettenfarbe.
 - Ein **heller Ton** heißt „aus der Wochenregel“, eine **kräftige Füllung mit Punkt** heißt „Tagesausnahme“.
-- **Heute** hat einen Rahmen. Vergangene Tage zeigen die gemessene Summe, kompakt als `25m` bzw. `1h05` (nur hier, sonst gilt das Dauerformat aus Abschnitt 6).
+- **Heute** hat die Zahl auf dunklem Feld. Vergangene Tage zeigen die gemessene Summe, kompakt als `25m` bzw. `1h05` (nur hier, sonst gilt das Dauerformat aus Abschnitt 6).
 - **Vergangene Tage** zeigen die Kette, die tatsächlich gelaufen ist, nicht die heutige Wochenregel: zuerst eine Tagesausnahme des Tages, sonst die Kette aus seinem Tageslauf. Gibt es keinen Tageslauf (App an dem Tag nicht benutzt) oder wurde die Kette inzwischen gelöscht, bleibt die Zelle neutral ohne Kettenfarbe. Heute und künftige Tage zeigen die Tageskette.
 - Darunter eine Legende.
 
@@ -124,7 +126,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 **Kette öffnen**
 - Kopf mit Farbe und Name. Antippen öffnet das Sheet für Name und Farbe.
 - Darunter, wo die Kette gilt, und die Schritte als nummerierte Liste.
-- Mit dem **Ziehgriff ≡** sortiert man um, **×** entfernt einen Schritt. Kommt ein Ereignis mehrfach vor, steht „n× in der Kette“ daneben.
+- Mit dem **Ziehgriff ≡** sortiert man um (antippen oder Eingabetaste: „Nach oben“, „Nach unten“), **×** entfernt einen Schritt. Kommt ein Ereignis mehrfach vor, steht „n× in der Kette“ daneben.
 - **„+ Schritt hinzufügen“** öffnet eine Suche über die aktiven Ereignisse. Trifft die Eingabe kein Ereignis, bietet die Suche „+ „xyz“ als neues Ereignis anlegen“ an. Trifft sie ein archiviertes, bietet sie „wiederherstellen und einfügen“ an.
 - **Menü ⋯**: Name und Farbe, Duplizieren (Name „… (Kopie)“, bei Kollision „… (Kopie 2)“ usw.; die Kopie steht direkt hinter dem Original), Kette löschen.
 - **Läuft die Kette heute**, gelten Änderungen erst **ab morgen**. Der Editor weist darauf hin: „Heute läuft diese Kette (x von n erledigt). Änderungen gelten ab morgen.“
@@ -135,13 +137,14 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 - **Ereignis antippen**: umbenennen, archivieren oder löschen.
 
 **Regeln**
-- Ereignis- und Kettennamen sind eindeutig, ohne Rücksicht auf Groß- und Kleinschreibung (auch bei Umlauten). Leerzeichen an den Rändern werden entfernt. Leere Namen sind nicht erlaubt.
+- Ereignis- und Kettennamen sind eindeutig, ohne Rücksicht auf Groß- und Kleinschreibung (auch bei Umlauten). Leerzeichen an den Rändern werden entfernt. Leere Namen sind nicht erlaubt, höchstens 100 Zeichen.
 - **Ereignis umbenennen**: Der neue Name gilt überall, auch in alten Messungen.
 - **Kette umbenennen**: Alte Messungen behalten den Namen, unter dem sie gemessen wurden.
 - **Ereignis entfernen**:
   - Mit Messungen wird es **archiviert**, nach Bestätigung. Es wird dabei aus allen Ketten entfernt, erscheint in keiner Auswahl mehr und bleibt in Messungen und Statistik sichtbar.
-  - Ohne Messungen wird es **gelöscht**, ohne Rückfrage (Rückgängig möglich).
-- **Kette löschen oder Ereignis archivieren** lässt den heutigen Tageslauf unverändert.
+  - Steht es ohne Messungen noch im Tageslauf eines Tages, wird es ebenfalls archiviert. Sonst hätte der heutige Schritt kein Ereignis mehr.
+  - Sonst wird es **gelöscht**, ohne Rückfrage (Rückgängig möglich).
+- **Kette löschen oder Ereignis archivieren** lässt die Schritte des heutigen Tageslaufs unverändert.
 - **Kette löschen**:
   - Wird sie in der Wochenregel oder in Tagesausnahmen verwendet, fragt ein Sheet, welche Kette diese Tage stattdessen bekommen, oder „Keine Kette“.
   - Sonst genügt eine einfache Bestätigung.
@@ -178,16 +181,17 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 ## 7. Einstellungen
 
 - **Tageswechsel**: Uhrzeit 00:00–06:00 in 15-Minuten-Schritten, Standard 04:00. Eine Änderung gilt ab sofort für die Zuordnung neuer Messungen und für die Frage, welcher Tag heute ist. Bestehende Messungen behalten ihren Tag, ein bestehender Tageslauf bleibt unverändert.
+- **App installieren** (nur im Browser): siehe Abschnitt 13.
 - **Info**: App-Version.
 - Es gibt keinen Export, keinen Import und keine Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Wer die App löscht oder das Gerät wechselt, verliert die Daten. Das ist bewusst so.
 
 ## 8. Aussehen
 
-- Gestaltung wie in den Prototypen:
-  - Grundfläche leicht grünstichig, Grün für Start/Bereit, Rot für Stopp/Läuft.
-  - Schriften: Bricolage Grotesque (Überschriften), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen und Zeiten).
-- **Dark Mode** folgt dem System. Die Farben stehen in den Prototypen unter `@media (prefers-color-scheme: dark)`.
-- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) mit je einer hellen Variante für „Wochenregel“ im Kalender. Werte aus dem Editor-Prototyp, Tokens `--k1`…`--k6`.
+- Leitmotiv **Maßband**, beschrieben in [`docs/design.md`](docs/design.md). Es ersetzt das Aussehen der Prototypen; deren Verhalten gilt weiter.
+  - Gelb für bereit und gemessen, Rot für läuft und Stopp, dazu immer Beschriftung und Form.
+  - Schriften: Bricolage Grotesque (Überschriften, Namen, große Zeiten), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen in Listen).
+- **Dark Mode** folgt dem System. Die Farben stehen in `lib/ui/theme.dart`.
+- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) mit je einer hellen Variante für „Wochenregel“ im Kalender.
 - Ereignisse haben in v1 keine Farben und keine Icons.
 
 ## 9. Datenmodell (drift / SQLite)
@@ -206,10 +210,11 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
 | `uebersprungen` | `tag`, `position` | PK (`tag`, `position`) |
 | `einstellungen` | `schluessel`, `wert` | z. B. `tageswechsel = 240` (Minuten) |
 
-- **Tageslauf**: Beim ersten Öffnen oder der ersten Aktion eines Tages wird die Tageskette als Schnappschuss in `tageslaeufe` gelegt. Deshalb gelten Änderungen am Editor erst ab morgen. Ändert man die Tageskette von heute (Ausnahme im Kalender oder „Kette für heute wählen“), wird der Tageslauf mit der neuen Kette neu angelegt. Gemessenes bleibt, und Schritte gelten als erledigt, wenn es eine Messung mit dieser `schritt_position` gibt.
+- **Tageslauf**: Beim ersten Öffnen oder der ersten Aktion eines Tages wird die Tageskette als Schnappschuss in `tageslaeufe` gelegt. Deshalb gelten Änderungen am Editor erst ab morgen. Ändert man die Tageskette von heute (Ausnahme im Kalender oder „Kette für heute wählen“), wird der Tageslauf mit der neuen Kette neu angelegt. Gemessenes bleibt und wird nach dem Ereignis den Schritten der neuen Kette zugeordnet, der Reihe nach; was dort nicht vorkommt, zählt wie eingeschoben. Dasselbe gilt, wenn heute erst nach einer Messung eine Kette bekommt. Schritte gelten als erledigt, wenn es eine Messung mit dieser `schritt_position` gibt.
   - Neu angelegt wird nur, wenn sich die Tageskette von heute wirklich ändert (andere Kette oder keine). Wählt man dieselbe Kette erneut, bleibt der Fortschritt. Beim Neuanlegen werden „übersprungen“ und `naechster` zurückgesetzt.
   - Eine geänderte **Wochenregel** legt den heutigen Tageslauf nicht neu an, sie gilt wie eine Editor-Änderung ab morgen. Nur Tagesausnahmen und „Kette für heute wählen“ erneuern ihn.
   - Hat ein Tag keine Tageskette, wird kein Tageslauf angelegt. Bekommt er später eine, gilt sie sofort.
+  - War die Kette beim Anlegen des Tageslaufs noch **leer**, kommen ihre Schritte bis zur ersten Messung, zum ersten Überspringen oder bis man einen nächsten Schritt wählt, noch heute dazu. In `naechster` steht so lange −1.
   - Wird eine Kette gelöscht, bleiben ihre Tagesläufe mit `kette_name` erhalten. Der Kalender zeigt diese Tage neutral.
 - **Schrittstatus** wird abgeleitet: *erledigt* = Messung mit `schritt_position`, *läuft* = laufende Messung mit `schritt_position`, *übersprungen* = Eintrag in `uebersprungen` (ohne Messung), sonst *offen*. Der nächste Schritt ist `naechster`, falls offen oder übersprungen, sonst der erste offene Schritt.
 - **Eingeschobene** Messungen haben `schritt_position = null`. Nachgetragene ebenfalls, außer sie erledigen einen übersprungenen Schritt (Abschnitt 4).
@@ -219,7 +224,7 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
 
 ## 10. Architektur
 
-- Flutter (Dart), iOS 17+ / Android 10+, Riverpod, drift ([ADR 0001](docs/adr/0001-flutter-stack.md)).
+- Flutter (Dart), iOS 17+ / Android 10+ / aktuelle Browser, Riverpod, drift ([ADR 0001](docs/adr/0001-flutter-stack.md), [ADR 0003](docs/adr/0003-web-plattform.md)).
 - Die **Fachlogik** liegt in reinem Dart ohne Flutter-Abhängigkeit, mit Unit-Tests: Tageskette auflösen, Tag aus Zeitpunkt + Tageswechsel, Tageslauf und Schrittstatus, Start/Stopp/Überspringen/Einschieben/Nächstes wählen, Korrekturen, Überschneidungsprüfung, Kette löschen mit Ersatz, Ereignis archivieren/löschen, Statistik (Ø, Median, Min, Max, Summe, Buckets, Histogramm, Wochentage, Tagesverteilung).
 - **Uhr** über eine injizierbare Zeitquelle, damit Tests feste Zeiten nutzen.
 - **Bundle-ID** / applicationId: `com.hajspg.stoppapp`. Sie bleibt stabil, weil iOS-Installationen mit kostenloser Apple-ID daran hängen.
@@ -243,16 +248,29 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 **Android-Notification:** nur während einer Messung, dauerhaft. Inhalt: „StoppApp · Kette“, Name, „läuft seit HH:MM“ mit Chronometer, Aktion **STOPP**. Wird sie weggewischt (Android 14+), legt die App sie beim nächsten Öffnen neu an.
 
 **Widget-Schnappschuss** ([ADR 0002](docs/adr/0002-app-besitzt-datenbank.md)): Die App schreibt ihn nach jeder Änderung als JSON unter einem einzigen Schlüssel (App Group bzw. SharedPreferences). Felder: `tag`, `zustand` (`keine|bereit|laeuft|erledigt`), `kette`, `laufend` (`ereignis`, `start` als UTC-ms, `schritt_position`), `naechstes` (`ereignis`, `schritt_position`), `erledigt`, `schritte_gesamt`.
-- Die Live-Zeit rechnen Widget und Live Activity selbst aus `start` (`Text(timerInterval:)` bzw. Chronometer).
+- Die Live-Zeit rechnen Widget und Live Activity selbst aus `start` (`Text(start, style: .timer)` bzw. Chronometer).
 - Keine optimistische Anzeige: Die Anzeige ändert sich, sobald die App den neuen Schnappschuss geschrieben hat. Im ersten Build prüfen, ob die Verzögerung spürbar ist.
 
-**Warteschlange:** Ein Eintrag hält `aktion` (`start|stopp`), `zeitpunkt` (UTC-ms, Moment des Tippens), `quelle` (`widget|live_activity|notification`) und die `schritt_position`, die der Schnappschuss beim Tippen zeigte.
+**Warteschlange:** Ein Eintrag hält `aktion` (`start|stopp`), `zeitpunkt` (UTC-ms, Moment des Tippens), `quelle` (`widget|live_activity|notification`) sowie `schritt_position` und `tag`, die der Schnappschuss beim Tippen zeigte.
 - Wacht die App im Hintergrund auf, wendet sie die Aktion sofort an. Die Warteschlange ist nur der Rückfall.
 - Die App arbeitet Einträge der Reihe nach mit ihrem eigenen Zeitpunkt ab.
-- Ein Eintrag, der nicht mehr zum Zustand passt (andere Position, Stopp ohne laufende Messung, Doppeltipp), wird verworfen.
+- Ein Eintrag, der nicht mehr zum Zustand passt (andere Position, Start aus dem Schnappschuss eines anderen Tages, Stopp ohne laufende Messung, Doppeltipp), wird verworfen. Die Anzeige wird danach trotzdem erneuert.
+- Die Warteschlange schreibt nur die native Seite. Die App merkt sich erledigte Einträge unter `warteschlange_erledigt`, entfernt werden sie beim nächsten Tipp.
 
 ## 12. Nicht in v1
 
-- Cloud-Sync, Konto, Veröffentlichung in Stores, Ziele/Streaks, Tablet und Web.
+- Cloud-Sync, Konto, Veröffentlichung in Stores, Ziele/Streaks.
 - Export, Import und Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)).
 - Mittleres Widget, „Weiter“ (stoppen und nächsten Schritt sofort starten) und Überspringen außerhalb der App (Variante B aus [#10](https://github.com/HAJ-SPG/StoppApp/issues/10), verworfen).
+
+## 13. Web-App (PWA)
+
+Architektur und Begründung: [ADR 0003](docs/adr/0003-web-plattform.md). Bauen und Ausliefern: [`docs/pwa.md`](docs/pwa.md).
+
+- Dieselbe App mit denselben Funktionen, installierbar auf Android, iPhone, Windows und Mac. Widget, Live Activity und Notification (Abschnitt 11) gibt es im Browser nicht.
+- **Daten** liegen im Browser auf dem Gerät und überstehen Neuladen und Neustart. Die App bittet nach der ersten Änderung um dauerhaften Speicher. Kann ein Browser nichts speichern (z. B. privates Fenster), steht das deutlich über allen Tabs.
+- **Ein Tab arbeitet:** Ist die App schon in einem anderen Tab oder Fenster offen, zeigt der neue „Schon woanders offen“ und den Knopf „Hier weitermachen“. Der andere Tab schreibt dann fertig und gibt ab. Wird er geschlossen, macht der wartende von selbst weiter.
+- **Offline:** Nach dem ersten Laden braucht die App kein Netz. Sie lädt nichts von fremden Servern.
+- **Neue Versionen** werden im Hintergrund geladen. Die App zeigt dann „Neu laden“, sonst kommt die neue Version beim nächsten Öffnen. Eine laufende Messung läuft in jedem Fall weiter.
+- **App installieren** in den Einstellungen: ein Knopf, wo der Browser ihn anbietet, sonst eine kurze Anleitung. In der installierten App fehlt der Bereich.
+- **Speicherfehler:** Schlägt das Speichern fehl (auf jeder Plattform), steht das über allen Tabs mit „Erneut speichern“. Der nächste erfolgreiche Versuch holt alles nach.

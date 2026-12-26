@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -25,6 +26,7 @@ object Aussen {
     const val PREFS = "HomeWidgetPreferences"
     const val SCHNAPPSCHUSS = "schnappschuss"
     const val WARTESCHLANGE = "warteschlange"
+    const val ERLEDIGT = "warteschlange_erledigt"
     private const val KANAL = "messung"
     private const val BENACHRICHTIGUNG_ID = 1
 
@@ -80,7 +82,7 @@ object Aussen {
                 knopf(context, v, "Stopp", R.drawable.widget_knopf_stopp, R.color.widget_auf_farbe)
                 v.setOnClickPendingIntent(
                     R.id.widget_knopf,
-                    AktionEmpfaenger.pendingIntent(context, "stopp", laufend?.posOderNull(), "widget"),
+                    AktionEmpfaenger.pendingIntent(context, "stopp", laufend?.posOderNull(), "widget", s.textOderNull("tag")),
                 )
             }
             "bereit" -> {
@@ -88,10 +90,10 @@ object Aussen {
                 v.setTextViewText(R.id.widget_oben, "Als Nächstes")
                 v.setTextViewText(R.id.widget_name, naechstes?.optString("ereignis") ?: "")
                 v.setTextViewText(R.id.widget_unten, fortschritt)
-                knopf(context, v, "Start", R.drawable.widget_knopf_start, R.color.widget_auf_farbe)
+                knopf(context, v, "Start", R.drawable.widget_knopf_start, R.color.widget_auf_start)
                 v.setOnClickPendingIntent(
                     R.id.widget_knopf,
-                    AktionEmpfaenger.pendingIntent(context, "start", naechstes?.posOderNull(), "widget"),
+                    AktionEmpfaenger.pendingIntent(context, "start", naechstes?.posOderNull(), "widget", s.textOderNull("tag")),
                 )
             }
             "erledigt" -> {
@@ -115,7 +117,12 @@ object Aussen {
     private fun knopf(context: Context, v: RemoteViews, text: String, hintergrund: Int, farbe: Int) {
         v.setTextViewText(R.id.widget_knopf, text)
         v.setInt(R.id.widget_knopf, "setBackgroundResource", hintergrund)
-        v.setTextColor(R.id.widget_knopf, context.getColor(farbe))
+        // Als Ressource folgt die Farbe dem Wechsel zwischen Hell und Dunkel von selbst.
+        if (Build.VERSION.SDK_INT >= 31) {
+            v.setColor(R.id.widget_knopf, "setTextColor", farbe)
+        } else {
+            v.setTextColor(R.id.widget_knopf, context.getColor(farbe))
+        }
     }
 
     // ---------------------------------------------------------------- Notification
@@ -140,7 +147,7 @@ object Aussen {
         val stopp = Notification.Action.Builder(
             Icon.createWithResource(context, R.drawable.ic_benachrichtigung_stopp),
             "STOPP",
-            AktionEmpfaenger.pendingIntent(context, "stopp", laufend.posOderNull(), "notification"),
+            AktionEmpfaenger.pendingIntent(context, "stopp", laufend.posOderNull(), "notification", s.textOderNull("tag")),
         ).build()
         val n = Notification.Builder(context, KANAL)
             .setSmallIcon(R.drawable.ic_benachrichtigung)

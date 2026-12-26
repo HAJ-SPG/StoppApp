@@ -1,0 +1,55 @@
+# Baut die PWA und prüft sie im echten Browser. Das Ergebnis liegt unter
+# „Actions“ → Lauf → „Artifacts“ → stoppapp-pwa. Veröffentlicht wird in pages.yml.
+name: Web
+
+on:
+  push:
+    branches: [main, "build/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Playwright 1.56 kennt neuere Ubuntu-Fassungen nicht.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Unterverzeichnis, unter dem die App liegen soll (siehe docs/pwa.md).
+      BASIS: /StoppApp/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Abhängigkeiten
+        run: flutter pub get --enforce-lockfile
+
+      - name: PWA bauen
+        run: dart run tool/pwa_bauen.dart --base-href "$BASIS"
+
+      - name: Playwright
+        run: |
+          npm install --global playwright@1.56.1
+          playwright install --with-deps chromium
+
+      - name: Abnahme im Browser
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          node tool/abnahme/pwa.mjs & a=$!
+          node tool/abnahme/update.mjs & b=$!
+          wait $a; wait $b
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stoppapp-pwa
+          path: build/web
+          retention-days: 30

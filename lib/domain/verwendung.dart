@@ -56,6 +56,24 @@ String ereignisVerwendung(Datenbestand d, int ereignisId) {
   return ketten.isEmpty ? messText : '${ketten.join(', ')} · $messText';
 }
 
+/// Höchstlänge für Namen von Ereignissen und Ketten.
+const maxNameLaenge = 100;
+
+final _unsichtbar = RegExp(
+    '[\\x00-\\x1f\\x7f-\\x9f\\u200b\\u2060\\ufeff\\u202a-\\u202e\\u2066-\\u2069]|[\\ud800-\\udfff]',
+    unicode: true);
+
+/// Ein Name ohne Rand-Leerzeichen, Steuerzeichen und halbe Emojis. Namen, die
+/// sich nur darin unterscheiden, wären für die Datenbank gleich.
+/// Namen ohne ein einziges sichtbares Zeichen werden leer.
+String nameNormal(String roh) {
+  final name = roh.replaceAll(RegExp(r'[\t\r\n]'), ' ').replaceAll(_unsichtbar, '').trim();
+  return name.replaceAll(_nurVerbindend, '').isEmpty ? '' : name;
+}
+
+/// Allein unsichtbar, in Emojis und manchen Schriften aber nötig.
+final _nurVerbindend = RegExp('[\\s\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180e\\u200c-\\u200f\\u2061-\\u2064\\u2800\\u3164\\ufe00-\\ufe0f\\uffa0]');
+
 class EreignisSuche {
   const EreignisSuche({required this.treffer, this.archiviertExakt, required this.neuMoeglich});
 
@@ -70,7 +88,7 @@ class EreignisSuche {
 }
 
 EreignisSuche ereignisSuche(Datenbestand d, String eingabe) {
-  final q = eingabe.trim().toLowerCase();
+  final q = nameNormal(eingabe).toLowerCase();
   final treffer = d.aktiveEreignisse
       .where((e) => q.isEmpty || e.name.toLowerCase().contains(q))
       .map((e) => e.id)

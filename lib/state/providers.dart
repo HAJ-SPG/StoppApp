@@ -1,9 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/domain.dart';
+import '../plattform/umgebung.dart';
 
 /// Wird in `main.dart` mit der geladenen Fachlogik überschrieben.
 final dienstProvider = Provider<StoppDienst>((ref) => throw UnimplementedError('dienstProvider überschreiben'));
+
+/// Nur im Browser gesetzt, sonst `null`.
+final webUmgebungProvider = Provider<WebUmgebung?>((ref) => null);
+
+/// `false`, wenn der Browser die Daten nicht dauerhaft speichern kann.
+final datenDauerhaftProvider = Provider<bool>((ref) => true);
+
+/// Der aktuelle Stand konnte nicht gespeichert werden.
+class SpeicherFehlerNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final dienst = ref.watch(dienstProvider);
+    void geaendert() => state = dienst.speicherFehler != null;
+    dienst.beobachten(geaendert);
+    ref.onDispose(() => dienst.nichtMehrBeobachten(geaendert));
+    return dienst.speicherFehler != null;
+  }
+}
+
+final speicherFehlerProvider = NotifierProvider<SpeicherFehlerNotifier, bool>(SpeicherFehlerNotifier.new);
 
 /// Der aktuelle Datenbestand; aktualisiert sich bei jeder „Zustand geändert“-Meldung.
 class DatenNotifier extends Notifier<Datenbestand> {
@@ -100,16 +121,20 @@ class StatistikNotifier extends Notifier<StatistikAuswahl> {
   StatistikAuswahl build() {
     final heute = ref.read(dienstProvider).heute;
     final (von, bis) = kalenderZeitraum(Zeitraum.woche, heute);
+    // Bleibt die App über den Tageswechsel offen, wandert der laufende Zeitraum mit.
+    ref.listen(heuteTagProvider, (alt, neu) {
+      final z = state.zeitraum;
+      if (alt == null || z == Zeitraum.frei || state.von != kalenderZeitraum(z, alt).$1) return;
+      final (von, bis) = kalenderZeitraum(z, neu);
+      state = state.kopie(von: von, bis: bis);
+    });
     return StatistikAuswahl(zeitraum: Zeitraum.woche, von: von, bis: bis);
   }
 
   Tag get _heute => ref.read(dienstProvider).heute;
 
   void zeitraumWaehlen(Zeitraum z) {
-    if (z == Zeitraum.frei) {
-      state = state.kopie(zeitraum: z);
-      return;
-    }
+    if (z == state.zeitraum && z == Zeitraum.frei) return;
     final (von, bis) = kalenderZeitraum(z, _heute);
     state = state.kopie(zeitraum: z, von: von, bis: bis);
   }

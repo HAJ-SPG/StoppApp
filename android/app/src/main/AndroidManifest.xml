@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Daten bleiben nur auf dem Gerät (Spec Abschnitt 1 und 7): weder
+         Google-Backup noch Übertragung auf ein neues Gerät. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/keine_sicherung"
         android:label="StoppApp"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -21,6 +25,12 @@
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
+              />
+            <!-- Links aus dem Widget behandelt home_widget. Flutter würde sonst
+                 eine zweite Startseite über das geöffnete Sheet legen. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
               />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

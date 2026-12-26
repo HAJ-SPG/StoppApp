@@ -119,13 +119,13 @@ git clone https://github.com/HAJ-SPG/StoppApp.git ~/StoppApp
 cd ~/StoppApp
 ```
 ```sh
-git checkout build/v1
+git checkout claude/pwa
 ```
 ```sh
 flutter pub get
 ```
 
-Wenn `main` später den Stand von `build/v1` enthält, entfällt `git checkout build/v1`.
+Wenn `main` später den App-Code enthält, entfällt `git checkout claude/pwa`.
 
 ### B2. Projekt in Xcode öffnen
 

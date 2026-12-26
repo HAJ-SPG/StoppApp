@@ -2,12 +2,12 @@
 #   flutter pub add --dev flutter_native_splash && dart run flutter_native_splash:create
 # und das Paket danach wieder entfernen.
 flutter_native_splash:
-  color: "#EEF2EF"
-  color_dark: "#0F1714"
+  color: "#E4E9ED"
+  color_dark: "#11151C"
   image: assets/icon/splash.png
   android_12:
-    color: "#EEF2EF"
-    color_dark: "#0F1714"
+    color: "#E4E9ED"
+    color_dark: "#11151C"
     image: assets/icon/splash.png
   android: true
   ios: true

@@ -29,7 +29,7 @@ List<SchrittAnzeige> schrittStatus(Tageslauf lauf, List<Messung> messungenDesTag
     Messung? fertig;
     Messung? laufend;
     for (final m in messungenDesTages) {
-      if (m.schrittPosition != p) continue;
+      if (m.schrittPosition != p || m.ereignisId != lauf.schritte[p]) continue;
       if (m.laeuft) {
         laufend = m;
       } else {
@@ -100,10 +100,11 @@ class HeuteZustand {
     if (modus == HeuteModus.laeuft) return naechstesEreignisId;
     final n = naechster;
     if (n == null) return null;
-    final offen = schritte.where((s) => s.status == SchrittStatus.offen && s.position != n).toList();
-    if (offen.isEmpty) return null;
-    final spaeter = offen.where((s) => s.position > n);
-    return (spaeter.isNotEmpty ? spaeter.first : offen.first).ereignisId;
+    // Eine Wahl gilt nur für einen Start, danach kommt der erste offene Schritt.
+    return schritte
+        .where((s) => s.status == SchrittStatus.offen && s.position != n)
+        .firstOrNull
+        ?.ereignisId;
   }
 
   /// Offene und übersprungene Schritte für „Nächstes wählen“.
@@ -120,7 +121,7 @@ HeuteZustand heuteZustand(Datenbestand d, DateTime jetzt) {
   final HeuteModus modus;
   if (laufend != null) {
     modus = HeuteModus.laeuft;
-  } else if (lauf == null) {
+  } else if (lauf == null || lauf.schritte.isEmpty) {
     modus = HeuteModus.keineKette;
   } else if (naechster != null) {
     modus = HeuteModus.bereit;

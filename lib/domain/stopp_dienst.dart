@@ -8,6 +8,7 @@ import 'tag.dart';
 import 'tageskette.dart';
 import 'tageslauf_logik.dart';
 import 'uhr.dart';
+import 'verwendung.dart';
 
 /// Schreibt Datenbestände dauerhaft. Die Datenschicht implementiert das mit
 /// drift; Tests nutzen [SpeicherImSpeicher].
@@ -37,7 +38,9 @@ enum EntfernenErgebnis { archiviert, geloescht }
 /// Aktionen aus, speichert und meldet nach jeder Änderung „Zustand geändert“.
 class StoppDienst {
   // ignore: prefer_initializing_formals
-  StoppDienst({required Datenbestand daten, required this.uhr, this.speicher}) : _daten = daten;
+  StoppDienst({required Datenbestand daten, required this.uhr, this.speicher})
+      : _daten = daten,
+        _geschrieben = daten;
 
   final Uhr uhr;
   final Speicher? speicher;
@@ -49,6 +52,19 @@ class StoppDienst {
   Datenbestand? _vorher;
   int? _rueckgaengigVersion;
   Future<void> _schreiben = Future.value();
+
+  /// Der Stand, der sicher im Speicher liegt. Nach einem Schreibfehler rechnet
+  /// der nächste Versuch die Unterschiede von hier aus, damit nichts fehlt.
+  Datenbestand _geschrieben;
+  Object? _speicherFehler;
+  bool _geschlossen = false;
+
+  /// Der letzte Schreibfehler, solange der aktuelle Stand nicht gespeichert ist.
+  Object? get speicherFehler => _speicherFehler;
+
+  /// `false`, solange eine Änderung noch unterwegs ist oder ihr Schreiben scheiterte.
+  bool get allesGespeichert =>
+      speicher == null || (_speicherFehler == null && identical(_geschrieben, _daten));
 
   /// Wartet, bis alle Änderungen geschrieben sind.
   Future<void> get gespeichert => _schreiben;
@@ -66,27 +82,59 @@ class StoppDienst {
 
   void _setzen(Datenbestand neu, {bool rueckgaengig = true}) {
     final alt = _daten;
-    if (identical(alt, neu)) return;
+    if (_geschlossen || identical(alt, neu)) return;
     _daten = neu;
     if (rueckgaengig) {
       _version++;
       _vorher = alt;
       _rueckgaengigVersion = _version;
     }
-    final s = speicher;
-    if (s != null) {
-      _schreiben = _schreiben.then((_) => s.speichern(alt, neu)).catchError((Object e, StackTrace st) {
-        Zone.current.handleUncaughtError(e, st);
-      });
-    }
+    _schreibenPlanen(neu);
+    _melden();
+  }
+
+  void _melden() {
     for (final f in List.of(_beobachter)) {
       f();
     }
   }
 
+  void _schreibenPlanen(Datenbestand ziel) {
+    final s = speicher;
+    if (s == null) return;
+    _schreiben = _schreiben.then((_) async {
+      // Nach einem Fehler zählt auch der alte Stand nicht als gespeichert: Er kann
+      // teilweise überschrieben sein (z. B. nach „Rückgängig“).
+      if (_geschlossen || (identical(_geschrieben, ziel) && _speicherFehler == null)) return;
+      try {
+        await s.speichern(_geschrieben, ziel);
+        _geschrieben = ziel;
+        if (_speicherFehler != null) {
+          _speicherFehler = null;
+          _melden();
+        }
+      } catch (e) {
+        if (_geschlossen) return;
+        _speicherFehler = e;
+        _melden();
+      }
+    });
+  }
+
+  /// Versucht nach einem Schreibfehler noch einmal, den aktuellen Stand zu speichern.
+  Future<void> erneutSpeichern() {
+    _schreibenPlanen(_daten);
+    return _schreiben;
+  }
+
+  /// Ab jetzt wird nichts mehr geschrieben (ein anderer Tab hat übernommen).
+  void schliessen() => _geschlossen = true;
+
   Aenderung _aendern(Datenbestand Function(Datenbestand d) f) {
     tagesSicherstellen();
-    _setzen(f(_daten));
+    _setzen(f(_ohneKuenftigeLaeufe(_daten, heute)));
+    // Bekommt heute durch die Änderung eine Kette, gilt sie sofort.
+    tagesSicherstellen();
     return Aenderung(_version);
   }
 
@@ -113,13 +161,29 @@ class StoppDienst {
     if (_daten.tageslaeufe.containsKey(tag)) return;
     final lauf = _tageslaufAus(_daten, tag);
     if (lauf == null) return;
-    _setzen(_daten.kopie(tageslaeufe: {..._daten.tageslaeufe, tag: lauf}), rueckgaengig: false);
+    _setzen(_mitLauf(_daten, lauf), rueckgaengig: false);
+  }
+
+  /// Verstellt man den Tageswechsel oder die Uhr zurück, gibt es schon einen
+  /// Tageslauf für morgen. Ohne Fortschritt entsteht er am Tag selbst neu,
+  /// sonst kämen Änderungen für morgen nicht an.
+  static Datenbestand _ohneKuenftigeLaeufe(Datenbestand d, Tag heute) {
+    final weg = {
+      for (final l in d.tageslaeufe.values)
+        if (l.tag.istNach(heute) &&
+            l.uebersprungen.isEmpty &&
+            !d.messungen.values.any((m) => m.tag == l.tag))
+          l.tag,
+    };
+    if (weg.isEmpty) return d;
+    return d.kopie(tageslaeufe: Map.of(d.tageslaeufe)..removeWhere((t, _) => weg.contains(t)));
   }
 
   static Tageslauf? _tageslaufAus(Datenbestand d, Tag tag) {
     final k = tageskette(d, tag).kette;
     if (k == null) return null;
-    return Tageslauf(tag: tag, ketteId: k.id, ketteName: k.name, schritte: List.of(k.schritte));
+    return Tageslauf(tag: tag, ketteId: k.id, ketteName: k.name, schritte: List.of(k.schritte),
+        naechster: k.schritte.isEmpty ? Tageslauf.mitwachsend : null);
   }
 
   /// Legt den Tageslauf von heute neu an, wenn sich die Tageskette geändert hat.
@@ -128,16 +192,47 @@ class StoppDienst {
     final k = tageskette(d, tag).kette;
     if (alt != null && k != null && alt.ketteId == k.id) return d;
     if (alt == null && k == null) return d;
-    final laeufe = Map.of(d.tageslaeufe)..remove(tag);
     final neu = _tageslaufAus(d, tag);
-    if (neu != null) laeufe[tag] = neu;
-    return d.kopie(tageslaeufe: laeufe);
+    if (neu == null) return d.kopie(tageslaeufe: Map.of(d.tageslaeufe)..remove(tag));
+    return _mitLauf(d, neu);
+  }
+
+  /// Setzt [lauf] und zählt an diesem Tag schon Gemessenes mit.
+  static Datenbestand _mitLauf(Datenbestand d, Tageslauf lauf) => d.kopie(
+        tageslaeufe: {...d.tageslaeufe, lauf.tag: lauf},
+        messungen: {...d.messungen, ..._zugeordnet(d.messungenAm(lauf.tag), lauf)},
+      );
+
+  /// Ordnet das schon Gemessene den Schritten der neuen Kette zu. Die alten
+  /// Positionen stammen aus einer anderen Kette und meinen andere Ereignisse.
+  static Map<int, Messung> _zugeordnet(List<Messung> messungen, Tageslauf lauf) {
+    final frei = {for (var p = 0; p < lauf.schritte.length; p++) p};
+    final ergebnis = <int, Messung>{};
+    for (final m in messungen) {
+      final p = frei.where((p) => lauf.schritte[p] == m.ereignisId).firstOrNull;
+      frei.remove(p);
+      ergebnis[m.id] = m.kopie(schrittPosition: p, schrittPositionLoeschen: p == null);
+    }
+    return ergebnis;
   }
 
   // ---------------------------------------------------------------- Heute
 
   Datenbestand _mitMessung(Datenbestand d, Messung m) =>
       d.kopie(messungen: {...d.messungen, m.id: m});
+
+  /// Startzeit jetzt. Wurde die Uhr zurückgestellt und liegt „jetzt“ in einer
+  /// schon gemessenen Zeit, beginnt die neue Messung an deren Ende.
+  DateTime _startJetzt() => _nachFertigen(jetzt.toUtc());
+
+  DateTime _nachFertigen(DateTime start) {
+    final fertige = _daten.messungen.values.where((m) => !m.laeuft).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (final m in fertige) {
+      if (!m.start.isAfter(start) && m.stopp!.isAfter(start)) start = m.stopp!;
+    }
+    return start;
+  }
 
   void _keineLaufende() {
     if (_daten.laufendeMessung != null) throw const FachFehler('Es läuft schon eine Messung.');
@@ -159,7 +254,7 @@ class StoppDienst {
       final m = Messung(
         id: naechsteId(d.messungen.keys),
         ereignisId: lauf.schritte[n],
-        start: (zeit ?? jetzt).toUtc(),
+        start: zeit?.toUtc() ?? _startJetzt(),
         tag: z.tag,
         ketteName: lauf.ketteName,
         schrittPosition: n,
@@ -177,7 +272,17 @@ class StoppDienst {
     if (m == null) throw const FachFehler('Es läuft keine Messung.');
     var stopp = (zeit ?? jetzt).toUtc();
     if (!stopp.isAfter(m.start)) stopp = m.start.add(const Duration(seconds: 1));
-    return _aendern((d) => _mitMessung(d, m.kopie(stopp: stopp)));
+    return _aendern((d) => _mitMessung(d, m.kopie(stopp: _stoppVorNaechster(m, stopp))));
+  }
+
+  /// Wurde die Uhr zurückgestellt, kann nach der laufenden Messung [m] schon
+  /// eine fertige liegen. Dann endet [m] spätestens an deren Start.
+  DateTime _stoppVorNaechster(Messung m, DateTime stopp) {
+    var ende = stopp;
+    for (final andere in _daten.messungen.values) {
+      if (andere.start.isAfter(m.start) && andere.start.isBefore(ende)) ende = andere.start;
+    }
+    return ende;
   }
 
   /// Markiert den nächsten Schritt als übersprungen.
@@ -191,7 +296,7 @@ class StoppDienst {
           ...d.tageslaeufe,
           z.tag: lauf.kopie(
             uebersprungen: {...lauf.uebersprungen, n},
-            naechsterLoeschen: lauf.naechster == n,
+            naechsterLoeschen: lauf.naechster == n || lauf.waechstMit,
           ),
         }));
   }
@@ -229,16 +334,24 @@ class StoppDienst {
     });
   }
 
+  /// Mit der ersten Messung steht der Tageslauf fest (SPEC Abschnitt 9).
+  static Datenbestand _tageslaufFest(Datenbestand d, Tag tag) {
+    final lauf = d.tageslaeufe[tag];
+    if (lauf == null || !lauf.waechstMit || lauf.schritte.isEmpty) return d;
+    return d.kopie(tageslaeufe: {...d.tageslaeufe, tag: lauf.kopie(naechsterLoeschen: true)});
+  }
+
   Datenbestand _einschiebenIn(Datenbestand d, int ereignisId) {
     final tag = heute;
+    final lauf = d.tageslaeufe[tag];
     return _mitMessung(
-      d,
+      _tageslaufFest(d, tag),
       Messung(
         id: naechsteId(d.messungen.keys),
         ereignisId: ereignisId,
-        start: jetzt.toUtc(),
+        start: _startJetzt(),
         tag: tag,
-        ketteName: d.tageslaeufe[tag]?.ketteName,
+        ketteName: lauf?.ketteName,
       ),
     );
   }
@@ -262,7 +375,7 @@ class StoppDienst {
     if (!stopp.isAfter(m.start)) {
       throw const FachFehler('Die Messung läuft noch nicht so lange.');
     }
-    return _aendern((d) => _mitMessung(d, m.kopie(stopp: stopp)));
+    return _aendern((d) => _mitMessung(d, m.kopie(stopp: _stoppVorNaechster(m, stopp))));
   }
 
   /// Setzt Start = jetzt − [vor], höchstens bis zum Stopp der vorigen Messung.
@@ -275,7 +388,30 @@ class StoppDienst {
       final stopp = andere.stopp!;
       if (!andere.start.isAfter(m.start) && stopp.isAfter(start)) start = stopp;
     }
-    return _aendern((d) => _mitMessung(d, m.kopie(start: start)));
+    // Nach einer zurückgestellten Uhr kann dort auch eine spätere liegen.
+    start = _nachFertigen(start);
+    return _aendern((d) => _mitMessung(d, _begonnenAm(d, m, start)));
+  }
+
+  /// [m] mit neuem Start. Liegt er jenseits des Tageswechsels, zählt die
+  /// Messung zum anderen Tag und misst dort dessen offenen Schritt, falls es ihn gibt.
+  static Messung _begonnenAm(Datenbestand d, Messung m, DateTime start) {
+    final tag = tagFuer(start, d.tageswechsel);
+    if (tag == tagFuer(m.start, d.tageswechsel) || tag == m.tag) return m.kopie(start: start);
+    final lauf = d.tageslaeufe[tag];
+    final schritt = lauf == null || m.schrittPosition == null
+        ? null
+        : schrittStatus(lauf, d.messungenAm(tag))
+            .where((s) => s.waehlbar && s.ereignisId == m.ereignisId)
+            .firstOrNull;
+    return Messung(
+      id: m.id,
+      ereignisId: m.ereignisId,
+      start: start,
+      tag: tag,
+      ketteName: lauf?.ketteName ?? tageskette(d, tag).kette?.name,
+      schrittPosition: schritt?.position,
+    );
   }
 
   /// Löscht die laufende Messung; ihr Schritt ist wieder offen.
@@ -294,7 +430,10 @@ class StoppDienst {
     final liste = tage.toList();
     return _aendern((d) {
       var neu = d.kopie(tagesausnahmen: {...d.tagesausnahmen, for (final t in liste) t: ketteId});
-      if (liste.contains(heute)) neu = _tageslaufErneuern(neu, heute);
+      // Nach einem verstellten Tageswechsel kann auch morgen schon einen Lauf haben.
+      for (final t in liste.where((t) => !t.istVor(heute) && (t == heute || d.tageslaeufe.containsKey(t)))) {
+        neu = _tageslaufErneuern(neu, t);
+      }
       return neu;
     });
   }
@@ -304,7 +443,9 @@ class StoppDienst {
     final liste = tage.toList();
     return _aendern((d) {
       var neu = d.kopie(tagesausnahmen: Map.of(d.tagesausnahmen)..removeWhere((t, _) => liste.contains(t)));
-      if (liste.contains(heute)) neu = _tageslaufErneuern(neu, heute);
+      for (final t in liste.where((t) => !t.istVor(heute) && d.tagesausnahmen.containsKey(t))) {
+        if (t == heute || d.tageslaeufe.containsKey(t)) neu = _tageslaufErneuern(neu, t);
+      }
       return neu;
     });
   }
@@ -327,7 +468,7 @@ class StoppDienst {
     tagesSicherstellen();
     final position = nachtragungsSchritt(_daten, tag, ereignisId, heute: heute);
     return _aendern((d) => _mitMessung(
-          d,
+          _tageslaufFest(d, tag),
           Messung(
             id: naechsteId(d.messungen.keys),
             ereignisId: ereignisId,
@@ -349,6 +490,7 @@ class StoppDienst {
     final m = _daten.messungen[id];
     if (m == null) throw const FachFehler('Unbekannte Messung.');
     if (m.laeuft) throw const FachFehler('Die laufende Messung wird auf dem Haupt-Screen korrigiert.');
+    if (!_daten.ereignisse.containsKey(ereignisId)) throw const FachFehler('Unbekanntes Ereignis.');
     pruefeMessung(_daten, start: start, stopp: stopp, jetzt: jetzt, ignorieren: id);
     if (ereignisId == m.ereignisId) {
       return _aendern(
@@ -376,10 +518,11 @@ class StoppDienst {
 
   // ---------------------------------------------------------------- Editor: Ereignisse
 
-  static String _nameNormal(String name) => name.trim();
-
-  static void _namePruefen(String name, Iterable<String> vorhandene, String art) {
+  static void _namePruefen(String name, Iterable<String> vorhandene, String art, {String? bisher}) {
     if (name.isEmpty) throw const FachFehler('Der Name darf nicht leer sein.');
+    if (name != bisher && name.runes.length > maxNameLaenge) {
+      throw const FachFehler('Der Name darf höchstens $maxNameLaenge Zeichen haben.');
+    }
     final klein = name.toLowerCase();
     if (vorhandene.any((n) => n.toLowerCase() == klein)) {
       throw FachFehler('$art „$name“ gibt es schon.');
@@ -387,10 +530,33 @@ class StoppDienst {
   }
 
   (Datenbestand, int) _ereignisAnlegenIn(Datenbestand d, String roh) {
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, d.ereignisse.values.map((e) => e.name), 'Ein Ereignis');
-    final id = naechsteId(d.ereignisse.keys);
+    // Verweist noch etwas auf eine frühere ID, bekommt sie kein anderes Ereignis.
+    final id = naechsteId([
+      ...d.ereignisse.keys,
+      ...d.messungen.values.map((m) => m.ereignisId),
+      ...d.tageslaeufe.values.expand((l) => l.schritte),
+    ]);
     return (d.kopie(ereignisse: {...d.ereignisse, id: Ereignis(id: id, name: name)}), id);
+  }
+
+  /// Legt ein Ereignis an und führt damit [f] aus, als eine einzige Änderung.
+  /// Scheitert [f], gibt es auch das Ereignis nicht.
+  Aenderung mitNeuemEreignis(String name, Aenderung Function(int id) f) {
+    tagesSicherstellen();
+    final vorher = _daten;
+    final (_, id) = ereignisAnlegen(name);
+    try {
+      final a = f(id);
+      _vorher = vorher;
+      return a;
+    } catch (_) {
+      _vorher = null;
+      _rueckgaengigVersion = null;
+      _setzen(vorher, rueckgaengig: false);
+      rethrow;
+    }
   }
 
   (Aenderung, int) ereignisAnlegen(String name) {
@@ -406,19 +572,25 @@ class StoppDienst {
   Aenderung ereignisUmbenennen(int id, String roh) {
     final e = _daten.ereignisse[id];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, _daten.ereignisse.values.where((x) => x.id != id).map((x) => x.name), 'Ein Ereignis');
     return _aendern((d) => d.kopie(ereignisse: {...d.ereignisse, id: e.kopie(name: name)}));
   }
 
   bool hatMessungen(int ereignisId) => _daten.messungen.values.any((m) => m.ereignisId == ereignisId);
 
-  /// Mit Messungen wird das Ereignis archiviert und aus allen Ketten
-  /// entfernt, ohne Messungen gelöscht.
+  /// Wird [ereignisId] beim Entfernen archiviert statt gelöscht? Das gilt mit
+  /// Messungen und solange ein Tageslauf darauf verweist (heute noch messbar,
+  /// an vergangenen Tagen nachtragbar).
+  bool wirdArchiviert(int ereignisId) =>
+      hatMessungen(ereignisId) || _daten.tageslaeufe.values.any((l) => l.schritte.contains(ereignisId));
+
+  /// Entfernt ein Ereignis aus allen Ketten und archiviert oder löscht es,
+  /// siehe [wirdArchiviert].
   (Aenderung, EntfernenErgebnis) ereignisEntfernen(int id) {
     final e = _daten.ereignisse[id];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    final archivieren = hatMessungen(id);
+    final archivieren = wirdArchiviert(id);
     final a = _aendern((d) {
       final ketten = {
         for (final k in d.ketten.values)
@@ -448,15 +620,19 @@ class StoppDienst {
   }
 
   (Aenderung, int) ketteAnlegen(String roh, int farbe) {
-    final name = _nameNormal(roh);
+    final name = nameNormal(roh);
     _namePruefen(name, _daten.ketten.values.map((k) => k.name), 'Eine Kette');
     _farbePruefen(farbe);
-    final id = naechsteId(_daten.ketten.keys);
+    final id = _naechsteKettenId();
     final sort = naechsteId(_daten.ketten.values.map((k) => k.sortierung));
     final a = _aendern((d) => d.kopie(
         ketten: {...d.ketten, id: Kette(id: id, name: name, farbe: farbe, sortierung: sort)}));
     return (a, id);
   }
+
+  /// Auch IDs, die nur noch in Tagesläufen stehen, werden nicht neu vergeben.
+  int _naechsteKettenId() =>
+      naechsteId([..._daten.ketten.keys, ..._daten.tageslaeufe.values.map((l) => l.ketteId).nonNulls]);
 
   Kette _kette(int id) {
     final k = _daten.ketten[id];
@@ -466,8 +642,8 @@ class StoppDienst {
 
   Aenderung ketteBearbeiten(int id, {required String name, required int farbe}) {
     final k = _kette(id);
-    final n = _nameNormal(name);
-    _namePruefen(n, _daten.ketten.values.where((x) => x.id != id).map((x) => x.name), 'Eine Kette');
+    final n = nameNormal(name);
+    _namePruefen(n, _daten.ketten.values.where((x) => x.id != id).map((x) => x.name), 'Eine Kette', bisher: k.name);
     _farbePruefen(farbe);
     return _aendern((d) => d.kopie(ketten: {...d.ketten, id: k.kopie(name: n, farbe: farbe)}));
   }
@@ -475,11 +651,13 @@ class StoppDienst {
   (Aenderung, int) ketteDuplizieren(int id) {
     final k = _kette(id);
     final namen = _daten.ketten.values.map((x) => x.name.toLowerCase()).toSet();
-    var name = '${k.name} (Kopie)';
+    String mit(String zusatz) =>
+        '${String.fromCharCodes(k.name.runes.take(maxNameLaenge - zusatz.length)).trimRight()}$zusatz';
+    var name = mit(' (Kopie)');
     for (var i = 2; namen.contains(name.toLowerCase()); i++) {
-      name = '${k.name} (Kopie $i)';
+      name = mit(' (Kopie $i)');
     }
-    final neuId = naechsteId(_daten.ketten.keys);
+    final neuId = _naechsteKettenId();
     final a = _aendern((d) {
       final sortiert = d.kettenSortiert;
       final ketten = <int, Kette>{};
@@ -515,13 +693,29 @@ class StoppDienst {
         ketten: Map.of(d.ketten)..remove(id),
         wochenregel: regel,
         tagesausnahmen: ausnahmen,
+        tageslaeufe: {
+          for (final e in d.tageslaeufe.entries) e.key: e.value.ketteId == id ? e.value.ohneKette() : e.value,
+        },
       );
     });
   }
 
   Aenderung _schritteAendern(int ketteId, List<int> Function(List<int>) f) {
     final k = _kette(ketteId);
-    return _aendern((d) => d.kopie(ketten: {...d.ketten, ketteId: k.kopie(schritte: f(List.of(k.schritte)))}));
+    return _aendern((d) => _mitSchritten(d, k, f(List.of(k.schritte))));
+  }
+
+  /// Setzt die Schritte einer Kette. War sie leer, als sie heute zugewiesen
+  /// wurde, bekommt auch der Tageslauf sie, solange er keinen Fortschritt hat.
+  Datenbestand _mitSchritten(Datenbestand d, Kette k, List<int> schritte) {
+    final neu = d.kopie(ketten: {...d.ketten, k.id: k.kopie(schritte: schritte)});
+    final tag = heute;
+    final lauf = d.tageslaeufe[tag];
+    if (lauf == null || lauf.ketteId != k.id || !lauf.waechstMit) return neu;
+    return _mitLauf(
+        neu,
+        Tageslauf(
+            tag: tag, ketteId: k.id, ketteName: k.name, schritte: schritte, naechster: Tageslauf.mitwachsend));
   }
 
   Aenderung schrittHinzufuegen(int ketteId, int ereignisId) {
@@ -535,7 +729,7 @@ class StoppDienst {
     final k = _kette(ketteId);
     return _aendern((d) {
       final (d2, id) = _ereignisAnlegenIn(d, name);
-      return d2.kopie(ketten: {...d2.ketten, ketteId: k.kopie(schritte: [...k.schritte, id])});
+      return _mitSchritten(d2, k, [...k.schritte, id]);
     });
   }
 
@@ -544,10 +738,10 @@ class StoppDienst {
     final k = _kette(ketteId);
     final e = _daten.ereignisse[ereignisId];
     if (e == null) throw const FachFehler('Unbekanntes Ereignis.');
-    return _aendern((d) => d.kopie(
-          ereignisse: {...d.ereignisse, ereignisId: e.kopie(archiviert: false)},
-          ketten: {...d.ketten, ketteId: k.kopie(schritte: [...k.schritte, ereignisId])},
-        ));
+    return _aendern((d) => _mitSchritten(
+        d.kopie(ereignisse: {...d.ereignisse, ereignisId: e.kopie(archiviert: false)}),
+        k,
+        [...k.schritte, ereignisId]));
   }
 
   Aenderung schrittEntfernen(int ketteId, int position) => _schritteAendern(ketteId, (s) {
@@ -568,7 +762,7 @@ class StoppDienst {
   (int, int)? laeuftHeute(int ketteId) {
     final z = heuteZustandVon(_daten, jetzt);
     final lauf = z.tageslauf;
-    if (lauf == null || lauf.ketteId != ketteId) return null;
+    if (lauf == null || lauf.ketteId != ketteId || lauf.waechstMit) return null;
     return (z.erledigt, z.anzahlSchritte);
   }
 

@@ -15,14 +15,17 @@ private func farbe(_ hell: UInt32, _ dunkel: UInt32) -> Color {
   return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dunkel) : ui(hell) })
 }
 
-private let gruen = farbe(0x1E7A57, 0x3FBF8A)
-private let rot = farbe(0xC8442C, 0xF06A50)
-private let leise = farbe(0x5E6D66, 0x93A39B)
+private let gelb = farbe(0xFFC71F, 0xFFC71F)
+private let aufGelb = farbe(0x11151C, 0x11151C)
+private let rot = farbe(0xB92816, 0xFF6B52)
+private let aufRot = farbe(0xFFFFFF, 0x11151C)
+private let leise = farbe(0x4E5966, 0xA3AEBA)
 
 // MARK: - Schnappschuss
 
 /// Der Widget-Schnappschuss, den die App in die App Group schreibt (Spec Abschnitt 11).
 struct Schnappschuss {
+  var tag: String?
   var zustand: String
   var kette: String?
   var laufendName: String?
@@ -41,6 +44,7 @@ struct Schnappschuss {
     let laufend = s["laufend"] as? [String: Any]
     let naechstes = s["naechstes"] as? [String: Any]
     return Schnappschuss(
+      tag: s["tag"] as? String,
       zustand: s["zustand"] as? String ?? "keine",
       kette: s["kette"] as? String,
       laufendName: laufend?["ereignis"] as? String,
@@ -136,14 +140,14 @@ struct StoppWidgetAnsicht: View {
     switch s?.zustand {
     case "laeuft":
       Button(intent: StoppAktion(aktion: "stopp", schrittPosition: s?.laufendPosition, quelle: "widget")) {
-        Text("Stopp").bold()
+        Text("Stopp").bold().foregroundStyle(aufRot)
       }
       .buttonStyle(.borderedProminent).tint(rot)
     case "bereit":
-      Button(intent: StoppAktion(aktion: "start", schrittPosition: s?.naechstesPosition, quelle: "widget")) {
-        Text("Start").bold()
+      Button(intent: StoppAktion(aktion: "start", schrittPosition: s?.naechstesPosition, quelle: "widget", tag: s?.tag)) {
+        Text("Start").bold().foregroundStyle(aufGelb)
       }
-      .buttonStyle(.borderedProminent).tint(gruen)
+      .buttonStyle(.borderedProminent).tint(gelb)
     case "erledigt":
       Link(destination: URL(string: "stoppapp://einschieben?homeWidget")!) {
         Text("+").bold().padding(.horizontal, 10).padding(.vertical, 4)
@@ -181,7 +185,7 @@ struct StoppKnopf: View {
 
   var body: some View {
     Button(intent: StoppAktion(aktion: "stopp", schrittPosition: zustand.schrittPosition, quelle: "live_activity")) {
-      Label("Stopp", systemImage: "stop.fill").bold()
+      Label("Stopp", systemImage: "stop.fill").bold().foregroundStyle(aufRot)
     }
     .buttonStyle(.borderedProminent).tint(rot)
   }

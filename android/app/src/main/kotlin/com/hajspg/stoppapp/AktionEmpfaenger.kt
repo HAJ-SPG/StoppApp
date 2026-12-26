@@ -28,11 +28,21 @@ class AktionEmpfaenger : BroadcastReceiver() {
                 "schritt_position",
                 if (intent.hasExtra(EXTRA_POSITION)) intent.getIntExtra(EXTRA_POSITION, 0) else JSONObject.NULL,
             )
+            .put("tag", intent.getStringExtra(EXTRA_TAG) ?: JSONObject.NULL)
 
         val prefs = context.getSharedPreferences(Aussen.PREFS, Context.MODE_PRIVATE)
         synchronized(AktionEmpfaenger::class.java) {
-            val liste = runCatching { JSONArray(prefs.getString(Aussen.WARTESCHLANGE, null) ?: "[]") }
+            val alt = runCatching { JSONArray(prefs.getString(Aussen.WARTESCHLANGE, null) ?: "[]") }
                 .getOrDefault(JSONArray())
+            val erledigt = runCatching { JSONArray(prefs.getString(Aussen.ERLEDIGT, null) ?: "[]") }
+                .getOrDefault(JSONArray())
+            val ids = (0 until erledigt.length()).map { erledigt.optString(it) }.toSet()
+            // Die App merkt sich erledigte Einträge nur, entfernt werden sie hier.
+            val liste = JSONArray()
+            for (i in 0 until alt.length()) {
+                val e = alt.optJSONObject(i) ?: continue
+                if (e.optString("id") !in ids) liste.put(e)
+            }
             liste.put(eintrag)
             prefs.edit().putString(Aussen.WARTESCHLANGE, liste.toString()).commit()
         }
@@ -49,13 +59,21 @@ class AktionEmpfaenger : BroadcastReceiver() {
         private const val EXTRA_AKTION = "aktion"
         private const val EXTRA_POSITION = "schritt_position"
         private const val EXTRA_QUELLE = "quelle"
+        private const val EXTRA_TAG = "tag"
 
-        fun pendingIntent(context: Context, aktion: String, position: Int?, quelle: String): PendingIntent {
+        fun pendingIntent(
+            context: Context,
+            aktion: String,
+            position: Int?,
+            quelle: String,
+            tag: String?,
+        ): PendingIntent {
             val intent = Intent(context, AktionEmpfaenger::class.java).apply {
                 action = "com.hajspg.stoppapp.$aktion.$quelle"
                 putExtra(EXTRA_AKTION, aktion)
                 putExtra(EXTRA_QUELLE, quelle)
                 if (position != null) putExtra(EXTRA_POSITION, position)
+                if (tag != null) putExtra(EXTRA_TAG, tag)
             }
             val code = (aktion + quelle).hashCode()
             return PendingIntent.getBroadcast(

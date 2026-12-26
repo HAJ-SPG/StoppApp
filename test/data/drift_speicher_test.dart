@@ -1,4 +1,6 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'dart:async';
+
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryInterceptor, TransactionExecutor, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stoppapp/data/datenbank.dart';
@@ -6,6 +8,25 @@ import 'package:stoppapp/data/drift_speicher.dart';
 import 'package:stoppapp/domain/domain.dart';
 
 import '../domain/hilfen.dart';
+
+/// Wie der Worker im Browser: Der Commit gelingt in seiner Kopie, das Schreiben
+/// in den dauerhaften Speicher aber nicht.
+class _VollerSpeicher extends QueryInterceptor {
+  bool voll = false;
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) async {
+    await super.commitTransaction(inner);
+    if (voll) throw StateError('QuotaExceeded');
+  }
+}
+
+/// Ein Worker, den der Browser beendet hat: Es kommt nie eine Antwort.
+class _ToterWorker extends QueryInterceptor {
+  bool tot = false;
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) =>
+      tot ? Completer<void>().future : super.commitTransaction(inner);
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -73,6 +94,19 @@ void main() {
     expect(geladen.wochenregel, s.daten.wochenregel);
   });
 
+  test('zwei Ereignisse tauschen ihre Namen in einem Schritt', () async {
+    final alt = beispielDaten();
+    await speicher.speichern(const Datenbestand(), alt);
+    final [a, b, ...] = alt.ereignisse.values.toList();
+    final neu = alt.kopie(ereignisse: {
+      ...alt.ereignisse,
+      a.id: a.kopie(name: b.name),
+      b.id: b.kopie(name: a.name),
+    });
+    await speicher.speichern(alt, neu);
+    expect((await speicher.laden()).ereignisse, neu.ereignisse);
+  });
+
   test('Datenbank erlaubt höchstens eine laufende Messung', () async {
     await db.into(db.messungen).insert(
         MessungenCompanion.insert(ereignisId: 1, start: 1, tag: '2026-11-06'));
@@ -80,5 +114,62 @@ void main() {
       () => db.into(db.messungen).insert(MessungenCompanion.insert(ereignisId: 1, start: 2, tag: '2026-11-06')),
       throwsA(anything),
     );
+  });
+
+  test('antwortet der Worker nicht, gilt das nach der Geduld als Fehler', () async {
+    await speicher.speichern(const Datenbestand(), beispielDaten());
+    final haengt = _ToterWorker();
+    final kopie = StoppDatenbank(NativeDatabase.memory().interceptWith(haengt));
+    await DriftSpeicher(kopie).speichern(const Datenbestand(), beispielDaten());
+    final s = DriftSpeicher(kopie, neuOeffnen: () async => db, geduld: const Duration(milliseconds: 200));
+    final d = StoppDienst(daten: await s.laden(), uhr: FesteUhr(um(7, 0)), speicher: s);
+    d.tagesSicherstellen();
+    await d.gespeichert;
+    haengt.tot = true;
+    d.starten();
+    await d.gespeichert;
+    expect(d.speicherFehler, isNotNull);
+    await d.erneutSpeichern();
+    expect(d.speicherFehler, isNull);
+    expect((await speicher.laden()).messungen, d.daten.messungen);
+  });
+
+  group('Schreiben nach IndexedDB gescheitert', () {
+    Future<(StoppDienst, _VollerSpeicher)> starten() async {
+      await speicher.speichern(const Datenbestand(), beispielDaten()); // db = dauerhafter Stand
+      final voll = _VollerSpeicher();
+      final kopie = StoppDatenbank(NativeDatabase.memory().interceptWith(voll));
+      await DriftSpeicher(kopie).speichern(const Datenbestand(), beispielDaten());
+      final s = DriftSpeicher(kopie, neuOeffnen: () async => db);
+      return (StoppDienst(daten: await s.laden(), uhr: FesteUhr(um(7, 0)), speicher: s), voll);
+    }
+
+    test('„Erneut speichern“ schreibt wirklich in den dauerhaften Stand', () async {
+      final (s, voll) = await starten();
+      s.tagesSicherstellen();
+      await s.gespeichert;
+      voll.voll = true;
+      s.starten();
+      await s.gespeichert;
+      expect(s.speicherFehler, isNotNull);
+      await s.erneutSpeichern();
+      expect(s.speicherFehler, isNull);
+      final geladen = await speicher.laden();
+      expect(geladen.messungen, s.daten.messungen);
+      expect(geladen.tageslaeufe, s.daten.tageslaeufe);
+    });
+
+    test('„Rückgängig“ räumt den Fehler auf', () async {
+      final (s, voll) = await starten();
+      s.tagesSicherstellen();
+      await s.gespeichert;
+      voll.voll = true;
+      final a = s.ueberspringen();
+      await s.gespeichert;
+      s.rueckgaengig(a);
+      await s.gespeichert;
+      expect(s.speicherFehler, isNull);
+      expect((await speicher.laden()).tageslaeufe, s.daten.tageslaeufe);
+    });
   });
 }

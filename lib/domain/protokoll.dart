@@ -55,9 +55,9 @@ Duration gemesseneSumme(Iterable<Messung> messungen) => messungen
 
 TagesProtokoll tagesProtokoll(Datenbestand d, Tag tag, DateTime jetzt) {
   final heute = tagFuer(jetzt, d.tageswechsel);
-  final kette = tageskette(d, tag);
+  final kette = kalenderKette(d, tag, heute);
   final messungen = d.messungenAm(tag);
-  final kettenname = d.tageslaeufe[tag]?.ketteName ?? kette.kette?.name;
+  final kettenname = d.tageslaeufe[tag]?.ketteName ?? tageskette(d, tag).kette?.name;
   final eintraege = <ProtokollEintrag>[];
   var luecken = Duration.zero;
   for (var i = 0; i < messungen.length; i++) {
