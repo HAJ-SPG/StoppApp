@@ -18,8 +18,8 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Runde 3 läuft: zwei frische Prüfer kontrollieren die Fixes aus Runde 2 (Stand 3486bb6). Danach CI prüfen und abschließen.
-Geprüft: 269 Flutter-Tests, 32 Worker-Tests, `flutter analyze`, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`, 18.000 Zufallsläufe.
+Runde 3: Die Kontrolle ohne Abgleich ist fertig. Seit 23:15 UTC prüfen zwei frische Prüfer den Abgleich (a9 bis a13) und die letzten Fixes (c10, h30, h31) am Stand d5d47bf. Danach CI prüfen und abschließen.
+Am Stand d5d47bf grün: `flutter analyze`, 269 Flutter-Tests, 33 Worker-Tests, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`, CI am PR (Web und Android).
 
 ## Checkliste
 ### Phase 1: Entwurf
