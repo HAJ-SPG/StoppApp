@@ -18,8 +18,8 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Prüfrunde 1 läuft (Stand c724775), Befunde unten eintragen.
-Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schritte), Oberflächentests für Geräte und Abmelden.
+Prüfrunde 2 läuft: Bereiche b und i (in Runde 1 noch offen) und Kontrolle der Fixes aus Runde 1 (a, c, d, e, f, g, h). Befunde unten eintragen.
+Geprüft: 257 Flutter-Tests, 28 Worker-Tests, `flutter analyze`, Abnahmen `pwa.mjs`, `update.mjs`, `abgleich.mjs`.
 
 ## Checkliste
 ### Phase 1: Entwurf
@@ -42,7 +42,8 @@ Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schri
 - [x] SPEC, GLOSSARY, `docs/pwa.md` (ohne Anmeldung)
 - [x] README, Datenschutz
 ### Phase 4: Prüfung
-- [ ] Runde 1 (a bis h)
+- [x] Runde 1 (a, c bis h)
+- [ ] Runde 2 (b, i, Kontrolle der Fixes)
 - [ ] Nachprüfung, `docs/pruefbericht.md`
 
 ## Annahmen
@@ -98,6 +99,7 @@ Rund 15.000 eigene Zufallsläufe, 312 davon gegen den echten Worker: Geräte imm
 - [ ] a8 niedrig, bleibt: Löscht ein Gerät eine Kette, die ein anderes gerade für einzelne Tage gewählt hat, verschwindet diese Wahl.
 
 ## Umgebungs-Tipps
+- Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.
 - Zufallsläufe: `flutter test --dart-define=LAEUFE=6000 --dart-define=AB=0 test/abgleich/zufall_test.dart`, etwa 30 s.
 - `flutter` muss für `tool/pwa_bauen.dart` im PATH liegen. `server/`: `npm ci --ignore-scripts` genügt.

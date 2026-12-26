@@ -73,9 +73,18 @@ const ansehen = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
 const beobachter = {};
 /// Eine eigene Anmeldung ohne Browser, um in die Datenbank zu sehen.
 async function sitzung(konto) {
-  beobachter[konto] ??= await fetch(`${adresse}anmelden`, {
-    method: 'POST', redirect: 'manual', headers: { origin: adresse.slice(0, -1) }, body: new URLSearchParams({ code: codes[konto], geraet: 'Abnahme' }),
-  }).then((r) => { assert.equal(r.status, 303); return r.headers.get('set-cookie').split(';')[0]; });
+  while (!beobachter[konto]) {
+    const r = await fetch(`${adresse}anmelden`, {
+      method: 'POST', redirect: 'manual', headers: { origin: adresse.slice(0, -1) }, body: new URLSearchParams({ code: codes[konto], geraet: 'Abnahme' }),
+    });
+    if (r.status === 429) {
+      // Der ganze Lauf meldet sich elfmal an. Fällt das in eine Uhrminute, greift die Drossel zu Recht.
+      await new Promise((f) => setTimeout(f, 60500 - (Date.now() % 60000)));
+      continue;
+    }
+    assert.equal(r.status, 303);
+    beobachter[konto] = r.headers.get('set-cookie').split(';')[0];
+  }
   return beobachter[konto];
 }
 const saetze = async (konto = 'haupt') => {
