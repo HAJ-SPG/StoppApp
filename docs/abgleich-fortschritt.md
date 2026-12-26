@@ -144,6 +144,11 @@ Fixes c7 bis c9, f1 bis f6, b1, b2, h20 bis h29 wirken.
 - [x] h30 niedrig: Wiederherstellung auf einen Stand vor einer Migration.
 - [x] h31 niedrig: README bei „Daten nicht erreichbar“.
 
+### Runde 3, letzte Fixes, Anleitung, Anmeldung, Stand d5d47bf
+Kein hoher oder mittlerer Befund. c10, h30, h31 wirken. 2.219 rohe Anfragen ohne Sitzung: nur die Anmeldeseite.
+- [x] c11 niedrig: `nach-wiederherstellung` zweimal hintereinander hob den Schutz vor veralteten Geräten auf.
+- [x] h32, h33 niedrig: `npx.cmd` in Teil B, Frage „continue?“ beim Nachholen einer Migration.
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

@@ -64,3 +64,18 @@ test('nach einer Wiederherstellung: neue Epoche, die alte bleibt als Marke, kein
   assert.deepEqual(sql('SELECT benutzer FROM zugangscodes'), []);
   assert.deepEqual(sitzungen(), []);
 });
+
+test('„nach-wiederherstellung“ noch einmal vergisst die Marke nicht, solange nichts Neues kam', () => {
+  const marke = () => sql('SELECT epoche, zurueck_epoche, zurueck_nummer FROM konten')[0];
+  sql("UPDATE konten SET epoche = 'eins', nummer = 7, sendung = 'x', zurueck_epoche = NULL, zurueck_nummer = NULL");
+  assert.equal(skript('nach-wiederherstellung').status, 0);
+  const erste = marke();
+  assert.equal(skript('nach-wiederherstellung').status, 0);
+  const zweite = marke();
+  assert.deepEqual([zweite.zurueck_epoche, zweite.zurueck_nummer], ['eins', 7]);
+  assert.notEqual(zweite.epoche, erste.epoche);
+  // Hat inzwischen ein Gerät etwas übertragen, zählt dessen Stand.
+  sql("UPDATE konten SET nummer = 9, sendung = 'y'");
+  assert.equal(skript('nach-wiederherstellung').status, 0);
+  assert.deepEqual([marke().zurueck_epoche, marke().zurueck_nummer], [zweite.epoche, 9]);
+});

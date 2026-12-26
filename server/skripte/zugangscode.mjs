@@ -128,7 +128,11 @@ await ausfuehren(async () => {
       sql('DELETE FROM zugangscodes');
       sql('DELETE FROM sitzungen');
       // Alle Geräte führen danach neu zusammen, statt auf dem alten Stand aufzubauen.
-      sql('UPDATE konten SET zurueck_epoche = epoche, zurueck_nummer = nummer, epoche = lower(hex(randomblob(16)))');
+      // Ohne Sendung seit dem letzten Aufruf (doppelt gestartet) gilt dessen Marke weiter.
+      const doppelt = 'sendung IS NULL AND zurueck_epoche IS NOT NULL';
+      sql(`UPDATE konten SET zurueck_epoche = CASE WHEN ${doppelt} THEN zurueck_epoche ELSE epoche END, ` +
+        `zurueck_nummer = CASE WHEN ${doppelt} THEN zurueck_nummer ELSE nummer END, ` +
+        'sendung = NULL, epoche = lower(hex(randomblob(16)))');
       console.log('Alle Codes und Anmeldungen sind gelöscht. Lege jetzt einen neuen Code an: node skripte/zugangscode.mjs neu');
       return;
     default:

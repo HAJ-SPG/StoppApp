@@ -130,7 +130,7 @@ Der Zugangscode ist der einzige Schlüssel zu deinen Daten. **Erzeuge ihn selbst
 6. Drücke im Terminal die Eingabetaste. Der Code verschwindet und lässt sich nie wieder anzeigen.
 7. Kopiere danach irgendeinen anderen Text, damit der Code nicht in der Zwischenablage bleibt. Unter Windows zeigt Windows-Taste und V den Verlauf der Zwischenablage: Steht der Code dort, lösche den Eintrag.
 
-Ist der Code weg, bevor du ihn gespeichert hast, starte den Befehl einfach noch einmal. Meldet das Terminal einen Fehler bei der Anmeldung (`login`, `CLOUDFLARE_API_TOKEN`), tippe `npx wrangler login`, bestätige im Browser und versuche es erneut.
+Ist der Code weg, bevor du ihn gespeichert hast, starte den Befehl einfach noch einmal. Meldet das Terminal einen Fehler bei der Anmeldung (`login`, `CLOUDFLARE_API_TOKEN`), tippe `npx wrangler login`, bestätige im Browser und versuche es erneut. Sind in PowerShell Scripts gesperrt, schreibe `npx.cmd` statt `npx`.
 
 In der Datenbank steht nur eine Prüfsumme, aus der niemand den Code zurückrechnen kann.
 
@@ -247,7 +247,7 @@ node skripte/zugangscode.mjs nach-wiederherstellung
 node skripte/zugangscode.mjs neu
 ```
 
-Der erste Befehl bringt einen älteren Stand auf den Aufbau, den die App braucht. Meist meldet er, dass nichts zu tun ist. `nach-wiederherstellung` ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Danach meldest du alle Geräte neu an. Haben andere Personen einen Zugang, brauchen auch sie einen neuen Code (`neu --benutzer NAME`).
+Der erste Befehl bringt einen älteren Stand auf den Aufbau, den die App braucht. Meist meldet er, dass nichts zu tun ist. Fragt er „continue?“, drücke die Eingabetaste. `nach-wiederherstellung` ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Ist dir danach nur der neue Code abhandengekommen, genügt `neu` noch einmal. Danach meldest du alle Geräte neu an. Haben andere Personen einen Zugang, brauchen auch sie einen neuen Code (`neu --benutzer NAME`).
 
 ## Alles wieder löschen
 
