@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
+import 'package:stoppapp/abgleich/abgleicher.dart';
 import 'package:stoppapp/data/datenbank.dart';
 import 'package:stoppapp/plattform/umgebung.dart';
 
@@ -90,6 +91,17 @@ class FalscheUmgebung implements WebUmgebung {
   final ValueNotifier<bool> neueVersion = ValueNotifier(false);
   @override
   final ValueNotifier<EdgeInsets> sichereRaender = ValueNotifier(EdgeInsets.zero);
+
+  @override
+  AbgleichNetz? abgleichNetz;
+  void Function()? wiederDa;
+  int angemeldet = 0;
+  @override
+  set beiWiederDa(void Function()? f) => wiederDa = f;
+  @override
+  bool get sichtbar => true;
+  @override
+  void anmelden() => angemeldet++;
 
   @override
   Future<GeoeffneteDatenbank> datenbankOeffnen() async => GeoeffneteDatenbank(oeffnen(), dauerhaft: dauerhaft);

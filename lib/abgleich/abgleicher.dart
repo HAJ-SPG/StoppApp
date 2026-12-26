@@ -80,6 +80,7 @@ class Abgleicher {
     var holen = true;
     // Jede verlorene Runde heißt: Ein anderes Gerät war schneller.
     for (var verloren = 0; verloren < 10;) {
+      _pruefenObOffen();
       if (_stand.unterwegs case final sendung?) {
         await _sichern();
         final stand = _stand;
@@ -142,14 +143,22 @@ class Abgleicher {
 
   /// Wurde das Gerät inzwischen geleert, gehört die Antwort zu nichts mehr.
   void _pruefenObGleich(AbgleichStand vorher, {String? geraet}) {
+    _pruefenObOffen();
     if (dienst.daten.abgleich?.geraet != (geraet ?? vorher.geraet)) {
       throw const AbgleichFehler(AbgleichProblem.fehler, 'Daten wurden entfernt');
     }
   }
 
+  /// Hat ein anderer Tab übernommen, gleicht der ab. Eine offene Sendung
+  /// wiederholt er, das verdoppelt nichts.
+  void _pruefenObOffen() {
+    if (dienst.geschlossen) throw const AbgleichFehler(AbgleichProblem.fehler, 'Geschlossen');
+  }
+
   /// Erst muss sicher auf dem Gerät liegen, was der Server gleich bekommt.
   Future<void> _sichern() async {
     await dienst.gespeichert;
+    _pruefenObOffen();
     if (dienst.speicherFehler != null) throw const AbgleichFehler(AbgleichProblem.speicher);
   }
 }

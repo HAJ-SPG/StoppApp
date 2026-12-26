@@ -6,6 +6,8 @@ import 'package:drift/wasm.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import '../abgleich/abgleicher.dart';
+import '../abgleich/protokoll.dart';
 import '../data/datenbank.dart';
 import 'umgebung.dart';
 
@@ -35,6 +37,8 @@ class _Browser implements WebUmgebung {
       ..wartenAbbrechen = sperre._wartenAbbrechen.toJS;
     web.window.matchMedia('(display-mode: standalone)').addEventListener('change', ((JSAny _) => _aktualisieren()).toJS);
     web.window.addEventListener('resize', ((JSAny _) => _raenderLesen()).toJS);
+    web.document.addEventListener('visibilitychange', ((JSAny _) => _vielleichtWiederDa()).toJS);
+    web.window.addEventListener('online', ((JSAny _) => _vielleichtWiederDa()).toJS);
     // Flutter setzt beim Start ein eigenes viewport-Meta-Tag ohne viewport-fit.
     WidgetsBinding.instance.addPostFrameCallback((_) => _viewportErgaenzen());
     _aktualisieren();
@@ -90,6 +94,53 @@ class _Browser implements WebUmgebung {
     sichereRaender.value =
         EdgeInsets.fromLTRB(px('padding-left'), px('padding-top'), px('padding-right'), px('padding-bottom'));
     probe.remove();
+  }
+
+  /// Nur im Build für Cloudflare gesetzt (docs/pwa.md).
+  static const _mitAbgleich = bool.fromEnvironment('ABGLEICH');
+
+  @override
+  final AbgleichNetz? abgleichNetz = _mitAbgleich ? const ServerNetz(_anfragen) : null;
+
+  void Function()? _wiederDa;
+  @override
+  set beiWiederDa(void Function()? f) => _wiederDa = f;
+  @override
+  bool get sichtbar => web.document.visibilityState == 'visible';
+  void _vielleichtWiederDa() {
+    if (sichtbar) _wiederDa?.call();
+  }
+
+  @override
+  void anmelden() => web.window.location.href = Uri.parse(web.document.baseURI).resolve('api/anmelden').toString();
+
+  static Future<RohAntwort> _anfragen(String pfad, String? inhalt) async {
+    final abbruch = web.AbortController();
+    final uhr = Timer(const Duration(seconds: 30), () => abbruch.abort());
+    try {
+      final antwort = await web.window
+          .fetch(
+              pfad.toJS,
+              web.RequestInit(
+                method: inhalt == null ? 'GET' : 'POST',
+                body: inhalt?.toJS,
+                headers: {
+                  'x-stoppapp': protokollFassung,
+                  'x-requested-with': 'XMLHttpRequest',
+                  if (inhalt != null) 'content-type': 'application/json',
+                }.jsify()! as web.HeadersInit,
+                cache: 'no-store',
+                credentials: 'same-origin',
+                // Eine Umleitung führt zur Anmeldeseite, nie zu Daten.
+                redirect: 'manual',
+                signal: abbruch.signal,
+              ))
+          .toDart;
+      if (antwort.type == 'opaqueredirect') return const RohAntwort(0, '', umgeleitet: true);
+      return RohAntwort(antwort.status, (await antwort.text().toDart).toDart);
+    } finally {
+      uhr.cancel();
+    }
   }
 
   bool _schonGeoeffnet = false;

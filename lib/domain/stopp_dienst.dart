@@ -130,6 +130,8 @@ class StoppDienst {
     return _schreiben;
   }
 
+  bool get geschlossen => _geschlossen;
+
   /// Ab jetzt wird nichts mehr geschrieben (ein anderer Tab hat übernommen).
   void schliessen() => _geschlossen = true;
 
