@@ -210,11 +210,20 @@ void main() {
     testWidgets('auf „Überspringen“ überspringt nur einen Schritt', (t) async {
       final d = await starteApp(t);
       final ort = t.getCenter(find.text('Überspringen'));
+      int uebersprungen() => d.heuteZustand.schritte.where((s) => s.status == SchrittStatus.uebersprungen).length;
       await t.tapAt(ort);
-      await t.pump(const Duration(milliseconds: 150));
+      for (final ms in [150, 250]) {
+        uhr.vor(Duration(milliseconds: ms));
+        await t.pump(Duration(milliseconds: ms));
+        await t.tapAt(ort);
+        await t.pump();
+        expect(uebersprungen(), 1);
+      }
+      uhr.vor(const Duration(seconds: 1));
+      await t.pumpAndSettle();
       await t.tapAt(ort);
       await t.pumpAndSettle();
-      expect(d.heuteZustand.schritte.where((s) => s.status == SchrittStatus.uebersprungen).length, 1);
+      expect(uebersprungen(), 2);
     });
 
     testWidgets('gehaltene Eingabe- oder Leertaste schaltet nur einmal', (t) async {
@@ -281,6 +290,21 @@ void main() {
     await tippe(t, find.text('Ereignisse'));
     await tippe(t, find.text('Neues Ereignis'));
     await tippe(t, find.text('Anlegen'));
+    expect(find.text('Der Name darf nicht leer sein.'), findsOneWidget);
+  });
+
+  testWidgets('gehaltene Eingabetaste schickt das leere Formular nicht ab', (t) async {
+    await starteApp(t);
+    await tippe(t, find.text('Ketten').last);
+    await tippe(t, find.text('Neue Kette'));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await t.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(find.text('Der Name darf nicht leer sein.'), findsNothing);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
     expect(find.text('Der Name darf nicht leer sein.'), findsOneWidget);
   });
 

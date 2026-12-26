@@ -52,9 +52,9 @@ Kein hoher oder mittlerer Befund. Prüfsummen, Nachbau von `drift_worker.js`, Ac
 - [x] Oc3 niedrig: `docs/screenshots/kalender.png` minimal älter als die App.
 
 ### Bedienung und Barrierefreiheit (O-b)
-- [ ] Ob1 mittel: Nach „Speichern“ mit ungültigem Namen ist das Feld nur scheinbar im Fokus, Getipptes geht verloren, vor allem am Handy (`ketten_screen.dart`, `textEingeben`; Folge von Nc1).
-- [ ] Ob2 niedrig: Gehaltene Eingabetaste auf „Neue Kette“ schickt das leere Formular immer wieder ab.
-- [ ] Ob3 niedrig: Doppelklick auf „Überspringen“ mit mehr als 300 ms Abstand überspringt zwei Schritte.
+- [x] Ob1 mittel: Nach „Speichern“ mit ungültigem Namen ist das Feld nur scheinbar im Fokus, Getipptes geht verloren, vor allem am Handy (`ketten_screen.dart`, `textEingeben`; Folge von Nc1).
+- [x] Ob2 niedrig: Gehaltene Eingabetaste auf „Neue Kette“ schickt das leere Formular immer wieder ab.
+- [x] Ob3 niedrig: Doppelklick auf „Überspringen“ mit mehr als 300 ms Abstand überspringt zwei Schritte.
 
 ## Befunde Nachprüfung (Stand `ad45f8b`)
 

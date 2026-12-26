@@ -66,13 +66,14 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
     (c) => StatefulBuilder(
       builder: (c, setState) {
         final f = c.farben;
-        void fertig() {
+        bool fertig() {
           try {
             Navigator.pop(c, speichern(ctrl.text, gewaehlt));
+            return true;
           } on FachFehler catch (e) {
             setState(() => fehler = e.meldung);
             ansagen(c, e.meldung);
-            fokus.requestFocus();
+            return false;
           }
         }
 
@@ -83,17 +84,14 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
               SheetTitel(titel),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
+                child: NamensFeld(
                   controller: ctrl,
-                  focusNode: fokus,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.sentences,
+                  fokus: fokus,
                   decoration: InputDecoration(labelText: 'Name', errorText: fehler, errorMaxLines: 4),
-                  onChanged: (_) {
+                  onChanged: () {
                     if (fehler != null) setState(() => fehler = null);
                   },
-                  // Behält den Fokus, falls der Name nicht geht.
-                  onEditingComplete: fertig,
+                  onFertig: fertig,
                 ),
               ),
               const SizedBox(height: 16),
@@ -127,7 +125,9 @@ Future<Aenderung?> ketteFormSheet(BuildContext context,
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: FilledButton(
-                  onPressed: fertig,
+                  onPressed: () {
+                    if (!fertig()) zurueckInsFeld(fokus);
+                  },
                   child: const Text('Speichern'),
                 ),
               ),

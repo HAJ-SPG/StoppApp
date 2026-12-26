@@ -268,6 +268,48 @@ try {
       await da(knopf(s, 'Erste Messung'));
       await k.close();
     }),
+    schritt('ungültiger Name: Das Feld bekommt den Fokus wirklich zurück, gehaltene Eingabetaste schickt nichts ab', async () => {
+      const k = await browser.newContext({ serviceWorkers: 'block', locale: 'de-AT', hasTouch: true });
+      const s = await k.newPage();
+      await s.goto(server.url);
+      await klick(knopf(s, /Ketten/));
+      const leer = s.getByText('Der Name darf nicht leer sein.');
+      const feld = s.getByRole('textbox');
+      const oeffnen = [
+        [/Neue Kette/, 'Speichern'],
+        [/Neues Ereignis/, 'Anlegen'],
+      ];
+      for (const [neu, speichern] of oeffnen) {
+        if (speichern === 'Anlegen') await klick(s.getByRole('tab', { name: /Ereignisse/ }).or(knopf(s, /Ereignisse/)));
+        const arten = { finger: (l) => l.tap(), maus: (l) => l.click(), vorleser: (l) => l.evaluate((e) => { e.focus(); e.click(); }) };
+        for (const [art, druecken] of Object.entries(arten)) {
+          await klick(knopf(s, neu));
+          await da(feld);
+          await s.waitForTimeout(700);
+          await druecken(knopf(s, speichern).first());
+          await da(leer);
+          await s.waitForTimeout(700);
+          await s.keyboard.type('Abc');
+          await s.waitForTimeout(200);
+          assert.equal(await feld.inputValue(), 'Abc', `${speichern}, ${art}`);
+          await s.keyboard.press('Escape');
+          await feld.waitFor({ state: 'detached' });
+          await s.waitForTimeout(400);
+        }
+        await knopf(s, neu).first().focus();
+        for (let i = 0; i < 12; i++) { await s.keyboard.down('Enter'); await s.waitForTimeout(i ? 40 : 500); }
+        await s.keyboard.up('Enter');
+        await da(feld);
+        assert.equal(await leer.count(), 0, `${speichern}: gehaltene Eingabetaste`);
+        await s.keyboard.press('Enter');
+        await da(leer);
+        await s.keyboard.type('Xyz');
+        assert.equal(await feld.inputValue(), 'Xyz');
+        await s.keyboard.press('Escape');
+        await feld.waitFor({ state: 'detached' });
+      }
+      await k.close();
+    }),
     schritt('unbrauchbare Sprachangabe des Browsers', async () => {
       const k = await browser.newContext({ serviceWorkers: 'block' });
       const s = await k.newPage();

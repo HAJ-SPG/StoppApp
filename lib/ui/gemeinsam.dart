@@ -133,37 +133,101 @@ Future<Aenderung?> textEingeben(BuildContext context,
   return showDialog<Aenderung>(
     context: context,
     builder: (c) => StatefulBuilder(builder: (c, setState) {
-      void fertig() {
+      bool fertig() {
         try {
           Navigator.pop(c, speichern(ctrl.text));
+          return true;
         } on FachFehler catch (e) {
           setState(() => fehler = e.meldung);
           ansagen(c, e.meldung);
-          fokus.requestFocus();
+          return false;
         }
       }
 
       return AlertDialog(
         title: _dialogTitel(context, titel),
         scrollable: true,
-        content: TextField(
+        content: NamensFeld(
           controller: ctrl,
-          focusNode: fokus,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
+          fokus: fokus,
           decoration: InputDecoration(hintText: 'Name', errorText: fehler, errorMaxLines: 4),
-          onChanged: (_) {
+          onChanged: () {
             if (fehler != null) setState(() => fehler = null);
           },
-          onEditingComplete: fertig,
+          onFertig: fertig,
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
-          FilledButton(onPressed: fertig, child: Text(knopf)),
+          FilledButton(
+            onPressed: () {
+              if (!fertig()) zurueckInsFeld(fokus);
+            },
+            child: Text(knopf),
+          ),
         ],
       );
     }),
   );
+}
+
+/// Setzt den Fokus nach einem Klick auf „Speichern“ zurück ins Textfeld.
+Future<void> zurueckInsFeld(FocusNode fokus) async {
+  if (kIsWeb) {
+    // Der Browser gibt den Fokus erst nach dem Klick an den Knopf. Käme das Feld
+    // vorher dran, sähe es nur so aus, als könnte man darin tippen.
+    fokus.unfocus();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+  if (fokus.context?.mounted ?? false) fokus.requestFocus();
+}
+
+/// Textfeld für einen Namen. Die Eingabetaste ruft [onFertig] auf und lässt den
+/// Fokus im Feld, falls der Name nicht geht.
+class NamensFeld extends StatefulWidget {
+  const NamensFeld({
+    super.key,
+    required this.controller,
+    required this.fokus,
+    required this.decoration,
+    required this.onChanged,
+    required this.onFertig,
+  });
+
+  final TextEditingController controller;
+  final FocusNode fokus;
+  final InputDecoration decoration;
+  final VoidCallback onChanged;
+  final VoidCallback onFertig;
+
+  @override
+  State<NamensFeld> createState() => _NamensFeldState();
+}
+
+class _NamensFeldState extends State<NamensFeld> {
+  /// Eine gehaltene Eingabetaste, vielleicht noch vom Knopf davor, zählt nicht.
+  bool _gehalten = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: (_, e) {
+          _gehalten = e is KeyRepeatEvent;
+          return KeyEventResult.ignored;
+        },
+        child: TextField(
+          controller: widget.controller,
+          focusNode: widget.fokus,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: widget.decoration,
+          onChanged: (_) => widget.onChanged(),
+          onEditingComplete: () {
+            if (!_gehalten) widget.onFertig();
+          },
+        ),
+      );
 }
 
 /// Nimmt kurz keine Klicks an, sobald ein Sheet oder eine Seite auf- oder

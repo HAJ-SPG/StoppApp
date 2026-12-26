@@ -16,6 +16,9 @@ String messungOhneKette(Datenbestand d) => d.messungen.isEmpty ? 'Erste Messung'
 /// Wann der große Button zuletzt gestartet oder gestoppt hat.
 final _geschaltet = Expando<DateTime>();
 
+/// Wann zuletzt ein Schritt übersprungen wurde.
+final _uebersprungen = Expando<DateTime>();
+
 /// Der große Button je nach Zustand.
 void grosserKnopf(BuildContext context, WidgetRef ref) {
   final dienst = ref.read(dienstProvider);
@@ -80,6 +83,9 @@ Future<void> ketteFuerHeuteWaehlen(BuildContext context, WidgetRef ref) async {
 
 void ueberspringen(BuildContext context, WidgetRef ref) {
   final dienst = ref.read(dienstProvider);
+  final zuletzt = _uebersprungen[dienst];
+  if (zuletzt != null && dienst.jetzt.difference(zuletzt).abs() < const Duration(milliseconds: 500)) return;
+  _uebersprungen[dienst] = dienst.jetzt;
   final z = dienst.heuteZustand;
   final name = z.naechstesEreignisId == null ? '' : dienst.daten.ereignisName(z.naechstesEreignisId!);
   // Der nächste Schritt steht gleich an derselben Stelle.
