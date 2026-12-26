@@ -2,7 +2,7 @@
 
 Eine Ein-Knopf-Stoppuhr für Ereignisketten, für Android und iPhone und als installierbare Web-App (PWA) auch für Windows und Mac, für den persönlichen Gebrauch. Begriffe wie in [`GLOSSARY.md`](GLOSSARY.md), Architektur wie in [`docs/adr/`](docs/adr/).
 
-**Stand:** 25. Dez 2026. Auf Wunsch der Eigentümerin kamen die Web-Plattform (Abschnitt 13) und ein neues Aussehen (Abschnitt 8) dazu; beides geht älteren Aussagen vor. Davor, am 6. Nov 2026, war alles entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
+**Stand:** 26. Dez 2026. Zuletzt kam der Abgleich zwischen Geräten dazu (Abschnitt 14). Davor kamen auf Wunsch der Eigentümerin die Web-Plattform (Abschnitt 13) und ein neues Aussehen (Abschnitt 8) dazu; beides geht älteren Aussagen vor. Am 6. Nov 2026 war alles entschieden: Haupt-Screen, Kalender & Tagesprotokoll, Ereignis- & Ketten-Editor, Statistik, Navigation, Tech-Stack und Widget, Live Activity & Notification ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10)). Export & Import gibt es nicht ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Die Annahmen aus dem ersten Build sind geklärt ([#12](https://github.com/HAJ-SPG/StoppApp/issues/12)) und in die Abschnitte eingearbeitet.
 
 Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt diese Spec, der Prototyp zeigt Aussehen und Verhalten im Detail:
 
@@ -184,7 +184,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 - **App installieren** (nur im Browser): siehe Abschnitt 13.
 - **Abgleich** (nur in der Fassung mit Abgleich): siehe Abschnitt 14.
 - **Info**: App-Version.
-- Es gibt keinen Export, keinen Import und keine Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Wer die App löscht oder das Gerät wechselt, verliert die Daten. Das ist bewusst so.
+- Es gibt keinen Export, keinen Import und keine Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Ohne Abgleich verliert die Daten, wer die App löscht oder das Gerät wechselt. Das ist bewusst so.
 
 ## 8. Aussehen
 

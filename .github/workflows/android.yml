@@ -56,4 +56,4 @@ jobs:
         with:
           name: stoppapp-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 7
+          retention-days: 1 # groß, und der Speicher privater Repos ist knapp

@@ -32,6 +32,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Genau der Commit des Branches, nicht dessen Zusammenführung mit dem Ziel: Die
+          # Anleitung vergleicht ihn vor dem Veröffentlichen mit dem Stand am Laptop.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -67,7 +70,7 @@ jobs:
         with:
           name: stoppapp-pwa
           path: build/web
-          retention-days: 7
+          retention-days: 3
 
       - name: Playwright
         run: |

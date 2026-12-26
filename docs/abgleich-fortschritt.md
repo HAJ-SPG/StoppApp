@@ -98,6 +98,14 @@ Rund 15.000 eigene Zufallsläufe, 312 davon gegen den echten Worker: Geräte imm
 - [ ] a5 niedrig, bleibt: Stoppt ein Gerät offline, während ein anderes „Begonnen vor …“ wählt, läuft die Messung weiter.
 - [ ] a8 niedrig, bleibt: Löscht ein Gerät eine Kette, die ein anderes gerade für einzelne Tage gewählt hat, verschwindet diese Wahl.
 
+### Runde 2, Anleitungen (h), Stand f1e3ee7
+Kein hoher Befund. Skripte in einem Pfad mit Umlaut und Leerzeichen und gegen eine nachgestellte Cloudflare-Schnittstelle ausgeführt.
+- [x] h20 mittel: Laptop verloren (dort ist wrangler angemeldet) fehlte.
+- [x] h21 mittel: Branch nach dem Zusammenführen und Commit ohne Lauf der CI.
+- [x] h22 mittel: Speicher für Artefakte in privaten Repos. APK jetzt nur einen Tag, Hinweis in der Anleitung.
+- [x] h23 mittel: Beim Löschen heißt schon die Eingabetaste Ja, ohne Terminal fragt wrangler gar nicht.
+- [x] h24 bis h29 niedrig: `rollback` mit Kennung, Wiederherstellung zurücknehmen, Zwischenablage, CI baut genau den Commit des Branches, SPEC 7, Branch in der README. „Speicherort EU“ stammt aus dem Auftrag der Eigentümerin und bleibt.
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

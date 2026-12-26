@@ -106,7 +106,7 @@ Einrichten: [Anleitung für Cloudflare](https://github.com/HAJ-SPG/StoppApp/blob
 
 Flutter-App (Dart) für Web, Android und iOS. Riverpod für den Zustand, SQLite über drift, im Browser als WebAssembly.
 
-**Voraussetzungen:** Flutter 3.47.9. Der App-Code liegt auf dem Branch [`claude/pwa`](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa).
+**Voraussetzungen:** Flutter 3.47.9. Der App-Code liegt auf dem Branch [`claude/pwa`](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa), der Abgleich (`lib/abgleich/`, `server/`) bis zum Zusammenführen auf [`claude/abgleich`](https://github.com/HAJ-SPG/StoppApp/tree/claude/abgleich).
 
 ```sh
 git clone -b claude/pwa https://github.com/HAJ-SPG/StoppApp.git
