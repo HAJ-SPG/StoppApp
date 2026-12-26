@@ -38,7 +38,7 @@ Vier Prüfrunden und eine Nachprüfung vom 25.12.2026. Alle Einzelbefunde mit St
 - Echte Geräte: iPhone, Android, Mac, Windows, echte Screenreader.
 - Safari und Firefox. Geprüft wurde nur in Chromium.
 - Widget, Notification und Live Activity im Betrieb. Geprüft ist nur, dass der Code baut.
-- Datenbanken mit bekannten Schwachstellen (OSV, GitHub Advisories) waren in der Schlussprüfung nicht erreichbar.
+- Bekannte Schwachstellen: Die Meldungen auf pub.dev betreffen keines der verwendeten Dart-Pakete. OSV und GitHub Advisories waren nicht erreichbar, Gradle-, Swift- und npm-Pakete sind deshalb nicht geprüft.
 
 ## Offen, Schweregrad niedrig
 

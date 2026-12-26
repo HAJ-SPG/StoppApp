@@ -84,7 +84,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen, ebenso eine geänderte Wochenregel. Nur für heute wechselst du die Kette oben auf „Heute“ über ihren Namen.
 
-**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen, meist weil auf dem Gerät kein Platz mehr frei ist. Gelöscht ist nichts. Schaffe Platz und tippe auf „Erneut versuchen“.
+**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen. Gelöscht ist nichts. Prüfe die Verbindung, schließe andere Tabs der StoppApp und tippe auf „Erneut versuchen“. Hilft das nicht, ist vielleicht auf dem Gerät kein Platz mehr frei.
 
 **Warum sehe ich Kästchen statt Buchstaben?** Die App bringt ihre Schriften selbst mit: lateinische, kyrillische und griechische Buchstaben, Emojis und Symbole. Andere, etwa arabische oder chinesische, fehlen noch. Gespeichert werden sie richtig.
 
