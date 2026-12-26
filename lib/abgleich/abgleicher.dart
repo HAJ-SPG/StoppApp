@@ -1,0 +1,155 @@
+import '../domain/domain.dart';
+
+/// Seite der Änderungen vom Server.
+class Abholung {
+  const Abholung(
+      {required this.konto, required this.epoche, required this.nummer, required this.saetze, required this.mehr, this.serverzeit});
+  final String konto;
+  final String epoche;
+
+  /// Bis hierher reicht diese Seite, bei [mehr] geht es danach weiter.
+  final int nummer;
+  final List<Satz> saetze;
+  final bool mehr;
+  final DateTime? serverzeit;
+}
+
+/// Verbindung zum Server. Wirft einen [AbgleichFehler], wenn etwas nicht klappt.
+abstract class AbgleichNetz {
+  Future<Abholung> holen({required int seit});
+
+  /// Schickt [sendung], gültig nur ausgehend vom Stand [epoche]/[nummer].
+  /// Liefert die neue Nummer oder `null`, wenn der Server schon weiter ist und
+  /// nichts übernommen hat. Dieselbe Sendung noch einmal ändert nichts.
+  Future<int?> senden({
+    required String konto,
+    required String geraet,
+    required String epoche,
+    required int nummer,
+    required Sendung sendung,
+  });
+}
+
+enum AbgleichProblem {
+  /// Kein Netz oder keine Antwort.
+  offline,
+
+  /// Die Anmeldung fehlt oder ist abgelaufen.
+  anmelden,
+
+  /// Angemeldet ist jemand anderes als der, dem die Daten hier gehören.
+  anderesKonto,
+
+  /// Tagesgrenze des Servers erreicht, später geht es weiter.
+  spaeter,
+
+  /// Der Server verlangt eine neuere Fassung der App.
+  veraltet,
+
+  /// Die eigenen Daten lassen sich gerade nicht speichern.
+  speicher,
+  fehler,
+}
+
+class AbgleichFehler implements Exception {
+  const AbgleichFehler(this.problem, [this.einzelheit]);
+  final AbgleichProblem problem;
+  final String? einzelheit;
+  @override
+  String toString() => 'Abgleich: ${problem.name}${einzelheit == null ? '' : ' ($einzelheit)'}';
+}
+
+/// Gleicht einen [StoppDienst] mit dem Server ab (ADR 0004). Läuft neben der
+/// Bedienung: Zwischen zwei Schritten kann sich der Stand jederzeit ändern.
+class Abgleicher {
+  Abgleicher({required this.dienst, required this.netz, this.beiHinweis, this.saetzeJeSendung = 400});
+  final StoppDienst dienst;
+  final AbgleichNetz netz;
+
+  /// Bekommt Sätze über Messungen, die beim Zusammenführen gekürzt wurden.
+  final void Function(List<String> hinweise)? beiHinweis;
+  final int saetzeJeSendung;
+
+  /// Abweichung der Geräteuhr von der des Servers, positiv = geht vor.
+  Duration? uhrAbweichung;
+
+  AbgleichStand get _stand => dienst.daten.abgleich!;
+
+  /// Ein vollständiger Abgleich. Danach ist alles übertragen, was beim Ende da war.
+  Future<void> abgleichen() async {
+    var holen = true;
+    // Jede verlorene Runde heißt: Ein anderes Gerät war schneller.
+    for (var verloren = 0; verloren < 10;) {
+      if (_stand.unterwegs case final sendung?) {
+        await _sichern();
+        final stand = _stand;
+        final nummer = await netz.senden(
+            konto: stand.konto!, geraet: stand.geraet, epoche: stand.epoche!, nummer: stand.nummer, sendung: sendung);
+        _pruefenObGleich(stand);
+        if (nummer == null) {
+          verloren++;
+          holen = true;
+          dienst.abgleichStandSetzen(stand.kopie(angekommen: true));
+        } else {
+          dienst.abgleichStandSetzen(
+              stand.kopie(basis: mitSaetzen(stand.basis, sendung.saetze), nummer: nummer, angekommen: true));
+        }
+      }
+      if (holen) await _holen();
+      holen = false;
+      final offen = unterschiede(_stand.basis, dienst.daten);
+      if (offen.isEmpty) return _sichern();
+      dienst.abgleichStandSetzen(_stand.kopie(
+          unterwegs: Sendung(kennung: zufallsKennung(), saetze: offen.take(saetzeJeSendung).toList())));
+    }
+    throw const AbgleichFehler(AbgleichProblem.fehler, 'Zu viele gleichzeitige Änderungen');
+  }
+
+  Future<void> _holen() async {
+    var stand = _stand;
+    var saetze = <Satz>[];
+    var seit = stand.nummer;
+    String? epoche = stand.epoche;
+    while (true) {
+      final seite = await netz.holen(seit: seit);
+      if (seite.serverzeit case final zeit?) uhrAbweichung = dienst.jetzt.difference(zeit);
+      if (stand.konto != null && stand.konto != seite.konto) {
+        throw AbgleichFehler(AbgleichProblem.anderesKonto, seite.konto);
+      }
+      if ((epoche != null && epoche != seite.epoche) || seite.nummer < seit) {
+        // Der Server hat einen anderen Stand als den, den das Gerät kennt
+        // (wiederhergestellt oder neu): alles neu zusammenführen.
+        stand = AbgleichStand(geraet: stand.geraet, konto: seite.konto, epoche: seite.epoche);
+        saetze = [];
+        seit = 0;
+        epoche = seite.epoche;
+        continue;
+      }
+      epoche = seite.epoche;
+      saetze.addAll(seite.saetze);
+      seit = seite.nummer;
+      stand = stand.kopie(konto: seite.konto, epoche: seite.epoche, nummer: seite.nummer);
+      if (!seite.mehr) break;
+    }
+    _pruefenObGleich(_stand, geraet: stand.geraet);
+    final server = mitSaetzen(stand.basis, saetze);
+    if (saetze.isEmpty && _stand.nummer == stand.nummer && _stand.epoche == stand.epoche) return;
+    final ergebnis = zusammenfuehren(basis: stand.basis, eigen: dienst.daten, server: server);
+    dienst.abgleichUebernehmen(ergebnis.daten.kopie(abgleich: stand.kopie(basis: server)));
+    dienst.tagesSicherstellen();
+    if (ergebnis.hinweise.isNotEmpty) beiHinweis?.call(ergebnis.hinweise);
+  }
+
+  /// Wurde das Gerät inzwischen geleert, gehört die Antwort zu nichts mehr.
+  void _pruefenObGleich(AbgleichStand vorher, {String? geraet}) {
+    if (dienst.daten.abgleich?.geraet != (geraet ?? vorher.geraet)) {
+      throw const AbgleichFehler(AbgleichProblem.fehler, 'Daten wurden entfernt');
+    }
+  }
+
+  /// Erst muss sicher auf dem Gerät liegen, was der Server gleich bekommt.
+  Future<void> _sichern() async {
+    await dienst.gespeichert;
+    if (dienst.speicherFehler != null) throw const AbgleichFehler(AbgleichProblem.speicher);
+  }
+}
