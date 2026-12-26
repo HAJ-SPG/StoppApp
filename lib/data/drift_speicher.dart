@@ -109,6 +109,8 @@ class DriftSpeicher implements d.Speicher {
     final laeufe = await db.select(db.tageslaeufe).get();
     final uebersprungen = await db.select(db.uebersprungen).get();
     final einstellungen = await db.select(db.einstellungen).get();
+    final abgleich = await db.select(db.abgleich).get();
+    final offen = await db.select(db.abgleichOffen).get();
 
     final schritteJeKette = <int, List<int>>{};
     for (final s in schritte) {
@@ -121,7 +123,7 @@ class DriftSpeicher implements d.Speicher {
     final tw = einstellungen.where((e) => e.schluessel == _tageswechselSchluessel).firstOrNull;
     final gespeichert = tw == null ? null : int.tryParse(tw.wert);
 
-    return d.Datenbestand(
+    return _mitAbgleich(d.Datenbestand(
       ereignisse: {for (final e in ereignisse) e.id: d.Ereignis(id: e.id, name: e.name, archiviert: e.archiviert)},
       ketten: {
         for (final k in ketten)
@@ -166,7 +168,47 @@ class DriftSpeicher implements d.Speicher {
             ? gespeichert
             : d.standardTageswechsel,
       ),
+    ), {for (final a in abgleich) a.schluessel: a.wert}, offen);
+  }
+
+  /// Die Basis ist der aktuelle Stand, zurückgerechnet um die offenen Datensätze.
+  static d.Datenbestand _mitAbgleich(d.Datenbestand daten, Map<String, String> werte, List<AbgleichOffenZeile> offen) {
+    final geraet = werte['geraet'];
+    if (geraet == null) return daten;
+    final unterwegs = werte['unterwegs'];
+    return daten.kopie(
+      abgleich: d.AbgleichStand(
+        geraet: geraet,
+        konto: werte['konto'],
+        epoche: werte['epoche'],
+        nummer: int.parse(werte['nummer'] ?? '0'),
+        basis: d.mitSaetzen(daten, [
+          for (final o in offen)
+            d.Satz.lesen(d.Art.values.byName(o.art), o.schluessel, o.basis == null ? null : jsonDecode(o.basis!)),
+        ]),
+        unterwegs:
+            unterwegs == null ? null : d.Sendung.fromJson(jsonDecode(unterwegs) as Map<String, Object?>),
+      ),
     );
+  }
+
+  static Map<String, String> _abgleichWerte(d.AbgleichStand? s) => s == null
+      ? const {}
+      : {
+          'geraet': s.geraet,
+          'konto': ?s.konto,
+          'epoche': ?s.epoche,
+          'nummer': '${s.nummer}',
+          if (s.unterwegs case final u?) 'unterwegs': jsonEncode(u.toJson()),
+        };
+
+  /// Offene Datensätze mit ihrem Inhalt in der Basis.
+  static Map<(d.Art, String), String?> _offeneSaetze(d.Datenbestand daten) {
+    final basis = daten.abgleich?.basis;
+    if (basis == null) return const {};
+    return {
+      for (final s in d.unterschiede(daten, basis)) s.kennung: s.wert == null ? null : jsonEncode(s.inhalt),
+    };
   }
 
   /// Schlüssel, die in [neu] fehlen oder sich geändert haben.
@@ -307,5 +349,35 @@ class DriftSpeicher implements d.Speicher {
         ),
       ]);
     }
+    _abgleichSchreiben(b, alt, neu);
   });
+
+  /// In derselben Transaktion wie die Daten: Sonst hielte das Gerät nach einem
+  /// Abbruch Fremdes für eigene Änderungen oder umgekehrt.
+  void _abgleichSchreiben(Batch b, d.Datenbestand alt, d.Datenbestand neu) {
+    if (alt.abgleich == null && neu.abgleich == null) return;
+    final werteAlt = _abgleichWerte(alt.abgleich), werteNeu = _abgleichWerte(neu.abgleich);
+    for (final k in werteAlt.keys) {
+      if (!werteNeu.containsKey(k)) b.deleteWhere(db.abgleich, (a) => a.schluessel.equals(k));
+    }
+    for (final e in werteNeu.entries) {
+      if (werteAlt[e.key] == e.value) continue;
+      b.insertAllOnConflictUpdate(db.abgleich, [AbgleichCompanion.insert(schluessel: e.key, wert: e.value)]);
+    }
+    final offenAlt = _offeneSaetze(alt), offenNeu = _offeneSaetze(neu);
+    if (offenNeu.isEmpty) {
+      if (offenAlt.isNotEmpty) b.deleteAll(db.abgleichOffen);
+      return;
+    }
+    for (final (art, k) in offenAlt.keys) {
+      if (offenNeu.containsKey((art, k))) continue;
+      b.deleteWhere(db.abgleichOffen, (o) => o.art.equals(art.name) & o.schluessel.equals(k));
+    }
+    final geaendert = [
+      for (final e in offenNeu.entries)
+        if (!offenAlt.containsKey(e.key) || offenAlt[e.key] != e.value)
+          AbgleichOffenCompanion.insert(art: e.key.$1.name, schluessel: e.key.$2, basis: Value(e.value)),
+    ];
+    if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichOffen, geaendert);
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "name": "stoppapp-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typen": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}
