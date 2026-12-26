@@ -7,7 +7,7 @@ LAUF AKTIV SEIT 2026-12-26T03:38Z
 Draft-PR: #13
 
 ## Woran gerade gearbeitet wird
-Runde 4 und die Nachprüfung durch vier frische Subagents sind behoben. Gerade prüft ein weiterer Subagent die letzten Fixes (Schreibwache, Reparatur beim Laden, gehaltene Tasten, Ansagen). Nächste Schritte: Pages-Lauf mit Job „live“ prüfen, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
+Zweite Nachprüfung abgeschlossen, Fixes von einem frischen Prüfer kontrolliert. Nächste Schritte: CI und Pages-Lauf mit Job „live“ grün, README und Screenshots auf `main` angleichen, PR-Beschreibung, dann `STATUS: FERTIG`.
 
 ## Phase 1: PWA
 - [x] Web-Projekt, native Teile getrennt (`lib/aussen/`, `lib/plattform/`)
@@ -37,11 +37,11 @@ Runde 4 und die Nachprüfung durch vier frische Subagents sind behoben. Gerade p
 - [x] Runde 2 (Befunde unten)
 - [x] Runde 3
 - [x] Runde 4
-- [ ] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
-- [ ] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
-- [ ] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
-- [ ] Fixes der Schlussprüfung von frischem Subagent geprüft
-- [ ] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
+- [x] Schlussprüfung ganz am Ende gegen Endstand und veröffentlichte App (Kommentar der Eigentümerin am PR, 25.12.2026)
+- [x] Sicherheit App und Web: Einschleusen über Eingaben, CSP per Meta-Tag, keine fremden Server, Service Worker, gemeinsamer Speicher unter `haj-spg.github.io`, beschädigte Daten
+- [x] Sicherheit Repo und Lieferkette: Geheimnisse und persönliche Daten (auch Historie), Abhängigkeiten, Prüfsummen von `sqlite3.wasm` und `drift_worker.js`, Actions (Rechte, feste Commit-SHA), Android- und iOS-Einstellungen
+- [x] Fixes der Schlussprüfung von frischem Subagent geprüft
+- [x] `docs/pruefbericht.md`, keine offenen Fehler mit hohem oder mittlerem Schweregrad
 
 ## Befunde zweite Nachprüfung (Stand `f8986bc`)
 
@@ -60,6 +60,10 @@ Kein hoher oder mittlerer Befund. Prüfsummen, Nachbau von `drift_worker.js`, Ac
 - [x] Oa1 mittel: Browser ohne SharedWorker, allererster Start: Hängt der Worker beim Anlegen der Tabellen und übernimmt ein zweiter Tab, überschreibt der alte Worker später alles ohne Hinweis. Wache schon ab dem Öffnen bis nach `laden()` halten, ladende Verbindung bei Übergabe schließen (`web_start.dart`, `umgebung_web.dart`).
 - [x] Oa2 niedrig: Ein verspätetes Öffnen beendet den Worker des nächsten Versuchs (`workerNehmen`).
 - [x] Oa3 niedrig: Auch eine beschädigte `pwa.js` im Cache heilt nicht (`index.html` siehe Oc1).
+
+### Kontrolle der Fixes (O-d)
+Kein hoher oder mittlerer Befund, kein Datenverlust, keine hängende Sperre.
+- [x] Od1 niedrig: Ohne SharedWorker und mit drei Tabs dauert die Übernahme manchmal 3 s statt 1 s. Bleibt so, nur Wartezeit.
 
 ## Befunde Nachprüfung (Stand `ad45f8b`)
 
