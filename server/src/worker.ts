@@ -17,7 +17,7 @@ export function workerMit(benutzerVon: Anmeldung): ExportedHandler<Umgebung> {
         }
         if (anfrage.method !== 'GET' && anfrage.method !== 'HEAD') return absichern(fehler(405, 'methode'), 'no-store');
         // Nie ungeprüft aus einem Zwischenspeicher, sonst käme sie auch nach dem Abmelden.
-        return absichern(await env.ASSETS.fetch(anfrage), 'private, no-cache');
+        return absichern(await datei(anfrage, url, env), 'private, no-cache');
       } catch (e) {
         // Nur die Art des Fehlers, nie Inhalte.
         const text = e instanceof Error ? e.message : '';
@@ -30,6 +30,12 @@ export function workerMit(benutzerVon: Anmeldung): ExportedHandler<Umgebung> {
       }
     },
   };
+}
+
+/** Die Startseite liegt unter „/“. Umleitungen macht der Worker nie, der Service Worker nähme sie nicht an. */
+function datei(anfrage: Request, url: URL, env: Umgebung): Promise<Response> {
+  if (url.pathname !== '/') return env.ASSETS.fetch(anfrage);
+  return env.ASSETS.fetch(new Request(new URL('/index.html', url), anfrage));
 }
 
 async function schnittstelle(anfrage: Request, url: URL, benutzer: string, env: Umgebung): Promise<Response> {

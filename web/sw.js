@@ -27,11 +27,11 @@ async function pruefsumme(daten) {
 /// die alte Datei liefern.
 async function laden(pfad, summe) {
   for (const cache of ['no-cache', 'reload']) {
-    const antwort = await fetch(new Request(url(pfad), { cache }));
+    // Eine Umleitung führt zu einer Anmeldeseite, nie zu einer Datei der App.
+    const antwort = await fetch(new Request(url(pfad), { cache, redirect: 'error' }));
     if (!antwort.ok) throw new Error(pfad + ': ' + antwort.status);
     const daten = await antwort.arrayBuffer();
     if (await pruefsumme(daten) !== summe) continue;
-    // Neu verpackt: Eine umgeleitete Antwort darf keine Seitenaufrufe beantworten.
     return new Response(daten, {
       headers: { 'content-type': antwort.headers.get('content-type') || 'application/octet-stream' },
     });

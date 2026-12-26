@@ -1,0 +1,18 @@
+{
+  // Nur lokal, siehe worker.ts. Ohne Adresse, damit ein versehentliches Veröffentlichen nichts erreichbar macht.
+  "name": "stoppapp-abnahme",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../build/web",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "stoppapp", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../migrations" }
+  ]
+}
