@@ -258,6 +258,14 @@ try {
         await klick(knopf(s, wieder));
         await da(knopf(s, 'Erste Messung'));
       }
+      // Ohne index.html gäbe es auch keine Meldung, die Seite kommt gleich neu.
+      await s.evaluate(async () => {
+        const [name] = await caches.keys();
+        await (await caches.open(name)).put(new URL('index.html', location.href).href,
+          new Response('{kaputt', { headers: { 'content-type': 'text/html' } }));
+      });
+      await s.reload();
+      await da(knopf(s, 'Erste Messung'));
       await k.close();
     }),
     schritt('unbrauchbare Sprachangabe des Browsers', async () => {

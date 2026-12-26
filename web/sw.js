@@ -133,7 +133,10 @@ self.addEventListener('fetch', (e) => {
 async function antworten(pfad, anfrage) {
   const cache = await caches.open(CACHE);
   const treffer = await cache.match(url(pfad));
-  if (treffer) return treffer;
+  // Ist die Seite selbst beschädigt, läuft auch die Reparatur in pwa.js nicht.
+  // Sie ist klein, deshalb hier bei jedem Aufruf nachrechnen.
+  if (treffer && (pfad !== 'index.html'
+      || await pruefsumme(await treffer.clone().arrayBuffer()) === DATEIEN.kern[pfad])) return treffer;
   try {
     const antwort = await laden(pfad, DATEIEN.kern[pfad] ?? DATEIEN.zusatz[pfad]);
     await cache.put(url(pfad), antwort.clone());

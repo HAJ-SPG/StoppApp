@@ -47,7 +47,7 @@ Runde 4 und die Nachprüfung durch vier frische Subagents sind behoben. Gerade p
 
 ### Sicherheit, Repo, README (O-c)
 Kein hoher oder mittlerer Befund. Prüfsummen, Nachbau von `drift_worker.js`, Actions, CSP und README in Ordnung. Schwachstellen über pub.dev geprüft: keine betroffen.
-- [ ] Oc1 niedrig: Beschädigte `index.html` im Cache: keine Meldung, heilt nicht (`web/sw.js`, `antworten`).
+- [x] Oc1 niedrig: Beschädigte `index.html` im Cache: keine Meldung, heilt nicht (`web/sw.js`, `antworten`).
 - [ ] Oc2 niedrig: PR-Beschreibung überholt.
 - [ ] Oc3 niedrig: `docs/screenshots/kalender.png` minimal älter als die App.
 
