@@ -55,7 +55,9 @@ Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schri
 - Eine Zuweisung zu einer inzwischen gelöschten Kette fällt weg.
 
 ## Befunde
-(noch keine)
+### Runde 1, Anleitungen (h), Stand c724775
+Drei hohe (Tests in Pfad mit Umlaut, Ablauf bei Geräteverlust, Rückfrage beim Wiederherstellen), sieben mittlere und neun niedrige Befunde.
+- [x] h1 bis h19 behoben, Kontrolle in Runde 2
 
 ## Umgebungs-Tipps
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

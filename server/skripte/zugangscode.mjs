@@ -39,6 +39,9 @@ async function zeigen(code) {
       'Speichere ihn jetzt im Passwortmanager. Er wird nie wieder angezeigt.\n' +
       'Schicke ihn niemandem und kopiere ihn in keinen Chat.\n\n' +
       'Gespeichert? Dann Eingabetaste drücken, der Code verschwindet. ');
+  } catch {
+    // Strg+C
+    throw new Abbruch('Abgebrochen. Der neue Code gilt schon. Hast du ihn nicht gespeichert, starte den Befehl noch einmal.');
   } finally {
     frage.close();
     process.stdout.write('\x1b[2J\x1b[H\x1b[?1049l');
@@ -53,9 +56,15 @@ await ausfuehren(async () => {
     throw new Abbruch('Der Name darf nur kleine Buchstaben a bis z, Ziffern und Striche enthalten, höchstens 32 Zeichen.');
   }
   const benutzer = `'${o.benutzer}'`;
-  const sql = (text) => wrangler(
-    ['d1', 'execute', DATENBANK, o.lokal ? '--local' : '--remote', '--yes', '--command', text],
+  const sql = (text, mehr = []) => wrangler(
+    ['d1', 'execute', DATENBANK, o.lokal ? '--local' : '--remote', '--yes', '--command', text, ...mehr],
     { lokal: o.lokal, ablage: o.ablage, still: true });
+
+  /** Ein vertippter Name soll nicht nach Erfolg aussehen. */
+  const mussEsGeben = () => {
+    const [{ results }] = JSON.parse(sql(`SELECT count(*) AS n FROM zugangscodes WHERE benutzer = ${benutzer}`, ['--json']));
+    if (results[0].n === 0) throw new Abbruch(`Für „${o.benutzer}“ gibt es keinen Zugangscode. Es wurde nichts geändert.`);
+  };
 
   switch (befehl) {
     case 'neu': {
@@ -84,10 +93,12 @@ await ausfuehren(async () => {
       return;
     }
     case 'abmelden':
+      mussEsGeben();
       sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
       console.log('Alle Geräte sind abgemeldet.');
       return;
     case 'loeschen':
+      mussEsGeben();
       sql(`DELETE FROM zugangscodes WHERE benutzer = ${benutzer}`);
       sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
       console.log('Der Zugangscode ist gelöscht, alle Geräte sind abgemeldet. Die Messungen bleiben.');

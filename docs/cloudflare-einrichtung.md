@@ -10,7 +10,7 @@ Platzhalter in dieser Anleitung: `DEIN-NAME` steht für den Namen deiner workers
 
 # Teil A: Veröffentlichen (Claude Code am Laptop)
 
-**Regeln für Claude Code:** Den Zugangscode nie selbst erzeugen, anzeigen oder erfragen. Das macht die Eigentümerin in Teil B in ihrem eigenen Terminal. Keine Zahlungsdaten eingeben. Schlägt ein Schritt fehl, nicht weitermachen.
+**Regeln für Claude Code:** Den Zugangscode nie selbst erzeugen, anzeigen oder erfragen. Das macht die Eigentümerin in Teil B in ihrem eigenen Terminal. Keine Zahlungsdaten eingeben. Meldet wrangler, dass die Anmeldung fehlt, `npx wrangler login` wiederholen. Nie ein API-Token, `--temporary` oder das Programm `cf` verwenden, auch wenn wrangler es vorschlägt. Schlägt ein Schritt fehl, nicht weitermachen.
 
 Voraussetzungen: Node.js ab Version 22, Git und die GitHub-CLI (`gh auth status` muss angemeldet sein). Flutter ist nicht nötig. Im Konto gibt es schon den Worker `stoppapp` und die leere Datenbank `stoppapp-db`.
 
@@ -27,7 +27,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-Gibt es den Ordner schon, stattdessen `git switch claude/abgleich` und `git pull`. `npm test` muss ohne Fehler enden. Meldet PowerShell bei `npm` oder `npx`, dass Scripts gesperrt sind, `npm.cmd` und `npx.cmd` schreiben.
+Ist `claude/abgleich` später nach `main` zusammengeführt, in dieser Anleitung überall `main` statt `claude/abgleich` nehmen. Gibt es den Ordner schon, stattdessen `git switch claude/abgleich` und `git pull`. `npm test` muss ohne Fehler enden. Meldet PowerShell bei `npm` oder `npx`, dass Scripts gesperrt sind, `npm.cmd` und `npx.cmd` schreiben.
 
 **Ab hier alle Befehle im Ordner `server`.**
 
@@ -46,13 +46,13 @@ Den Ordner `build/web` im Hauptordner löschen, falls es ihn gibt, dann:
 gh run download LAUF --repo HAJ-SPG/StoppApp --name stoppapp-cloudflare --dir ../build/web
 ```
 
-Die Seite des Laufs (`url` von oben) im Browser öffnen. Unten in der Zusammenfassung steht „Prüfsumme von stoppapp-cloudflare“.
+Die Seite des Laufs (`url` von oben) im Browser öffnen. Unten in der Zusammenfassung steht „Prüfsumme von stoppapp-cloudflare“. Kann Claude Code die Seite nicht lesen, nennt die Eigentümerin die Prüfsumme (sie ist nicht geheim).
 
 ```sh
 node skripte/fingerabdruck.mjs ../build/web PRUEFSUMME
 ```
 
-Nur weitermachen, wenn „Prüfsumme stimmt“ erscheint. Artefakte gibt es 30 Tage lang. Danach auf der Seite des Laufs „Re-run all jobs“ wählen.
+Nur weitermachen, wenn „Prüfsumme stimmt“ erscheint. Artefakte gibt es 30 Tage lang. Danach braucht es einen neuen Lauf der CI, also einen neuen Commit auf dem Branch.
 
 ## 3. Bei Cloudflare anmelden
 
@@ -61,7 +61,7 @@ npx wrangler login
 npx wrangler d1 list
 ```
 
-Der erste Befehl öffnet den Browser, dort bestätigt die Eigentümerin. Der zweite zeigt die Datenbanken. Die Kennung (`uuid`) von `stoppapp-db` in eine neue Datei `server/datenbank-id.txt` schreiben, nur die Kennung. Git ignoriert diese Datei. Alternativ geht die Umgebungsvariable `STOPPAPP_DATENBANK_ID`.
+Der erste Befehl öffnet den Browser, dort bestätigt die Eigentümerin. Er wartet so lange, deshalb mit langem Zeitlimit oder im Hintergrund starten. Der zweite zeigt die Datenbanken. Die Kennung (`uuid`) von `stoppapp-db` in eine neue Datei `server/datenbank-id.txt` schreiben, nur die Kennung. Git ignoriert diese Datei. Alternativ geht die Umgebungsvariable `STOPPAPP_DATENBANK_ID`.
 
 ## 4. Datenbank vorbereiten
 
@@ -92,7 +92,7 @@ Lehnt Cloudflare `ratelimits` ab: Ob das im Gratis-Tarif erlaubt ist, ließ sich
 node skripte/aussen_pruefen.mjs https://stoppapp.DEIN-NAME.workers.dev
 ```
 
-Am Ende muss „Alles gesperrt, wie es sein soll.“ stehen. Sonst sofort zurückrollen. Danach mit Teil B weitermachen.
+Am Ende muss „Alles gesperrt, wie es sein soll.“ stehen. Sonst sofort zurückrollen. Danach der Eigentümerin die Adresse der App nennen und die fertige Zeile `cd "…"` mit dem vollen Pfad zum Ordner `server`, die sie in Teil B braucht.
 
 ## Zurückrollen
 
@@ -105,11 +105,13 @@ node skripte/cloudflare.mjs rollback
 
 ## Später aktualisieren
 
-`git pull`, dann Schritte 1, 2, 4, 5 und 6. Der Zugangscode und die angemeldeten Geräte bleiben. Offene Apps bieten danach „Neu laden“ an.
+Hast du in `wrangler.jsonc` den Block `ratelimits` entfernt, zuerst `git restore wrangler.jsonc` und vor Schritt 5 wieder entfernen. Dann `git pull` und die Schritte 1, 2, 4, 5 und 6. Der Zugangscode und die angemeldeten Geräte bleiben. Offene Apps bieten danach „Neu laden“ an.
 
 ---
 
 # Teil B: Für dich
+
+**Bevor du anfängst:** Mit dieser Fassung liegen deine Messungen auch bei Cloudflare. Sie sind dort nicht Ende-zu-Ende-verschlüsselt, Cloudflare könnte sie also lesen. Und wer deinen Zugangscode kennt, sieht alles.
 
 ## 1. Zugangscode erzeugen
 
@@ -117,7 +119,7 @@ Der Zugangscode ist der einzige Schlüssel zu deinen Daten. **Erzeuge ihn selbst
 
 1. Öffne deinen Passwortmanager und lege einen neuen Eintrag „StoppApp“ an, mit der Adresse der App.
 2. Öffne ein Terminal. Windows: Startmenü, „PowerShell“ eintippen, Eingabetaste. Mac: Programm „Terminal“.
-3. Gehe in den Ordner `server` des Projekts. Tippe `cd` und ein Leerzeichen, ziehe den Ordner aus dem Explorer oder Finder in das Fenster und drücke die Eingabetaste.
+3. Gehe in den Ordner `server` des Projekts. Claude Code hat dir dafür am Ende von Teil A eine fertige Zeile genannt, die mit `cd` beginnt. Alternativ: Tippe `cd` und ein Leerzeichen, ziehe den Ordner aus dem Explorer oder Finder in das Fenster und drücke die Eingabetaste.
 4. Tippe das ein und drücke die Eingabetaste:
 
    ```sh
@@ -126,6 +128,8 @@ Der Zugangscode ist der einzige Schlüssel zu deinen Daten. **Erzeuge ihn selbst
 
 5. Nach einigen Sekunden erscheint der Code: sechs Blöcke mit je fünf Zeichen. Kopiere ihn in den Passwortmanager und **speichere den Eintrag**. Markieren mit der Maus, kopieren in PowerShell mit der rechten Maustaste, am Mac mit ⌘ und C.
 6. Drücke im Terminal die Eingabetaste. Der Code verschwindet und lässt sich nie wieder anzeigen.
+
+Ist der Code weg, bevor du ihn gespeichert hast, starte den Befehl einfach noch einmal. Meldet das Terminal einen Fehler bei der Anmeldung (`login`, `CLOUDFLARE_API_TOKEN`), tippe `npx wrangler login`, bestätige im Browser und versuche es erneut.
 
 In der Datenbank steht nur eine Prüfsumme, aus der niemand den Code zurückrechnen kann.
 
@@ -139,10 +143,12 @@ In der Datenbank steht nur eine Prüfsumme, aus der niemand den Code zurückrech
 
 **Windows und Mac:** Öffne die Adresse in Edge oder Chrome und melde dich an. Klicke auf das Zahnrad → „App installieren“ → „Installieren“.
 
+Fehlt der Knopf „Installieren“, nimm am Handy das Browser-Menü (drei Punkte) → „App installieren“, am Computer das Installationssymbol rechts in der Adresszeile.
+
 ## 3. Abgleich ausprobieren
 
 1. Starte am Handy eine Messung.
-2. Öffne die App am Computer. Spätestens nach einer Minute läuft die Messung dort auch.
+2. Öffne die App am Computer. Solange sie zu sehen ist, läuft spätestens nach einer Minute die Messung dort auch.
 3. Stoppe sie am Computer. Am Handy ist sie nach spätestens einer Minute gestoppt.
 4. Schalte am Handy den Flugmodus ein, miss etwas, schalte ihn wieder aus. Kurz darauf steht die Messung am Computer.
 
@@ -162,7 +168,11 @@ Hast du kein anderes angemeldetes Gerät, melde vom Terminal aus alle ab:
 node skripte/zugangscode.mjs abmelden
 ```
 
-War der Code auf dem Gerät gespeichert, ersetze ihn zusätzlich (nächster Abschnitt).
+War der Code auf dem Gerät gespeichert, etwa im Passwortmanager, nimm **stattdessen** diesen Befehl. Er ersetzt den Code und meldet alle ab:
+
+```sh
+node skripte/zugangscode.mjs neu --alle-abmelden
+```
 
 ## Code verloren oder bekannt geworden
 
@@ -196,10 +206,11 @@ node skripte/zugangscode.mjs loeschen --benutzer anna
 
 ## Repo auf privat stellen
 
-1. Öffne auf GitHub das Repo → „Settings“ → ganz unten „Danger Zone“ → „Change visibility“ → privat.
-2. Danach **geht GitHub Pages offline** (im Gratis-Tarif gibt es das nur für öffentliche Repos). Die alte App startet auf Geräten, die sie schon geladen haben, meist weiter, bekommt aber keine neuen Versionen. Trag vorher nach, was du behalten willst.
-3. Wer das Repo vorher kopiert hat, behält seine Kopie. Der neuen App schadet das nicht: Im Repo stehen weder Codes noch Kennungen.
-4. Private Repos haben begrenzte Gratis-Minuten für die automatischen Prüfungen. Ohne hinterlegte Zahlungsdaten kostet das nichts, die Prüfungen pausieren dann bis zum nächsten Monat.
+1. Trag zuerst in der neuen App nach, was du von der alten Adresse behalten willst.
+2. Öffne auf GitHub das Repo → „Settings“ → ganz unten „Danger Zone“ → „Change visibility“ → privat.
+3. Danach **geht GitHub Pages offline** (im Gratis-Tarif gibt es das nur für öffentliche Repos). Die alte App startet auf Geräten, die sie schon geladen haben, meist weiter, bekommt aber keine neuen Versionen.
+4. Wer das Repo vorher kopiert hat, behält seine Kopie. Der neuen App schadet das nicht: Im Repo stehen weder Codes noch Kennungen.
+5. Private Repos haben begrenzte Gratis-Minuten für die automatischen Prüfungen. Ohne hinterlegte Zahlungsdaten kostet das nichts, die Prüfungen pausieren dann bis zum nächsten Monat.
 
 ## Sicherung und Wiederherstellung
 
@@ -207,15 +218,24 @@ Cloudflare hebt im Gratis-Tarif jeden Stand der Datenbank **7 Tage** auf („Tim
 
 **Wichtig zu wissen:** Die Geräte führen ihren Stand nach einer Wiederherstellung wieder mit dem Server zusammen. Versehentlich Gelöschtes kommt so zurück. Etwas Unerwünschtes, das noch auf einem Gerät liegt, kommt aber ebenfalls wieder. Willst du wirklich nur den alten Stand, wähle auf jedem Gerät vor der neuen Anmeldung „Daten hier entfernen“.
 
-Wiederherstellen, im Ordner `server`, mit deiner Uhrzeit (`+01:00` im Winter, `+02:00` im Sommer):
+**Schließe zuerst die App auf allen Geräten** und öffne sie erst wieder, wenn alle Schritte fertig sind. Sonst überträgt ein offenes Gerät seinen Stand sofort wieder.
+
+Schritt 1, im Ordner `server`, mit deiner Uhrzeit (`+01:00` im Winter, `+02:00` im Sommer):
 
 ```sh
 node skripte/cloudflare.mjs d1 time-travel restore stoppapp-db --timestamp=2027-01-15T08:00:00+01:00
+```
+
+Auf die Frage „OK to proceed“ tippe `y` und die Eingabetaste, sonst passiert nichts. Mach erst weiter, wenn da steht, dass die Datenbank wiederhergestellt ist („restored“). Notiere die Kennung nach „previous bookmark“: Damit lässt sich das Wiederherstellen rückgängig machen.
+
+Schritt 2:
+
+```sh
 node skripte/zugangscode.mjs nach-wiederherstellung
 node skripte/zugangscode.mjs neu
 ```
 
-Der zweite Befehl ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Danach meldest du alle Geräte neu an. Der erste Befehl nennt eine Kennung („bookmark“), mit der du das Wiederherstellen rückgängig machen kannst.
+`nach-wiederherstellung` ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Danach meldest du alle Geräte neu an. Haben andere Personen einen Zugang, brauchen auch sie einen neuen Code (`neu --benutzer NAME`).
 
 ## Alles wieder löschen
 

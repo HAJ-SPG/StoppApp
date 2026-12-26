@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { hash } from '../src/zugangscode.js';
 
 const wurzel = new URL('..', import.meta.url);
@@ -9,7 +10,7 @@ export const HERKUNFT = 'https://stoppapp.example';
 /** Startet den Worker mit leerer Datenbank. Angemeldet sind A und B, siehe [geraet]. */
 export async function starten({ drossel = 1000 } = {}) {
   const { outputFiles } = await build({
-    entryPoints: [new URL('src/index.ts', wurzel).pathname], bundle: true, format: 'esm', write: false,
+    entryPoints: [fileURLToPath(new URL('src/index.ts', wurzel))], bundle: true, format: 'esm', write: false,
   });
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: outputFiles[0].text, compatibilityDate: '2026-12-01',

@@ -6,6 +6,12 @@ if (!eingabe || !URL.canParse(eingabe)) {
   process.exit(2);
 }
 const adresse = new URL(eingabe).origin;
+try {
+  await fetch(adresse, { redirect: 'manual' });
+} catch {
+  console.error(`${adresse} ist nicht erreichbar. Stimmt die Adresse? Direkt nach dem Veröffentlichen eine Minute warten.`);
+  process.exit(1);
+}
 let fehler = 0;
 const pruefen = (ok, was) => {
   console.log(`${ok ? 'ok    ' : 'FEHLER'}  ${was}`);

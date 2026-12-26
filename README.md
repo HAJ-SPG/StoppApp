@@ -76,7 +76,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 Aus demselben Code lässt sich eine zweite Fassung bauen, die Geräte untereinander abgleicht. Sie läuft im eigenen Cloudflare-Konto und ist nur mit einem Zugangscode erreichbar. Dort gilt:
 
-- Die Messungen liegen **zusätzlich bei Cloudflare**, in einer Datenbank mit Speicherort EU. Sie sind auf dem Weg und auf den Datenträgern verschlüsselt, aber **nicht Ende-zu-Ende**: Cloudflare und wer Zugriff auf das Konto hat, könnten sie lesen.
+- Die Messungen liegen **zusätzlich bei Cloudflare**, in einer Datenbank, für die der Speicherort EU gewählt ist. Sie sind auf dem Weg und auf den Datenträgern verschlüsselt, aber **nicht Ende-zu-Ende**: Cloudflare und wer Zugriff auf das Konto hat, könnten sie lesen.
 - Wer den **Zugangscode** kennt, sieht und ändert alles. Er gehört in einen Passwortmanager und in keinen Chat.
 - Jedes Gerät behält eine vollständige Kopie und funktioniert auch offline.
 
