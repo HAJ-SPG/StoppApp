@@ -42,3 +42,14 @@ test('ein vertippter Name sieht nicht nach Erfolg aus', () => {
   assert.deepEqual(sql("SELECT benutzer FROM zugangscodes WHERE benutzer = 'ana'"), []);
   assert.match(skript('abmelden', '--benutzer', 'ana').ausgabe, /nichts geändert/);
 });
+
+test('nach einer Wiederherstellung: neue Epoche, die alte bleibt als Marke, kein alter Code gilt', () => {
+  sql("INSERT INTO konten (benutzer, epoche, nummer) VALUES ('haupt', 'alt', 7)");
+  assert.equal(skript('neu').status, 0);
+  assert.equal(skript('nach-wiederherstellung').status, 0);
+  const [konto] = sql('SELECT epoche, nummer, zurueck_epoche, zurueck_nummer FROM konten');
+  assert.match(konto.epoche, /^[0-9a-f]{32}$/);
+  assert.deepEqual([konto.nummer, konto.zurueck_epoche, konto.zurueck_nummer], [7, 'alt', 7]);
+  assert.deepEqual(sql('SELECT benutzer FROM zugangscodes'), []);
+  assert.deepEqual(sitzungen(), []);
+});

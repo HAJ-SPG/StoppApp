@@ -54,7 +54,8 @@ Geprüft: 257 Flutter-Tests, 28 Worker-Tests, `flutter analyze`, Abnahmen `pwa.m
 - Eine laufende Messung mit späteren fertigen Messungen läuft weiter und endet beim Stoppen am Start der nächsten, wie schon bei zurückgestellter Uhr.
 - Ändern zwei Geräte die Schritte derselben Kette, gelten die vom Server.
 - Beenden zwei Geräte dieselbe laufende Messung, gilt das frühere Ende.
-- Nach einer Wiederherstellung der Datenbank haben die Geräte Vorrang vor dem alten Stand.
+- Nach einer Wiederherstellung der Datenbank gilt das Gerät mit dem neuesten Stand, dann der Server.
+- Stoppen zwei Geräte dieselbe Messung und geht eine Uhr falsch, kann das falsche Ende das frühere sein. Die App weist auf falsche Uhren hin.
 - Eine Zuweisung zu einer inzwischen gelöschten Kette fällt weg.
 
 ## Befunde
@@ -115,20 +116,20 @@ Kein hoher oder mittlerer Befund. 1.936 rohe Anfragen ohne Sitzung: keine Datei,
 
 ### Runde 2, Abgleich (a), Stand f1e3ee7
 Rund 10.500 eigene Zufallsläufe. Ohne Zurücksetzen des Servers kein Verlust und kein Regelverstoß.
-- [ ] a9 hoch, selten: Nach dem Zurücksetzen überschreibt ein veraltetes zweites Gerät Neueres (Lücke in a1). Lösung: Der Server merkt sich, bis zu welcher alten Nummer Geräte vollständig zurück sind; nur ein neueres Gerät hat Vorrang.
-- [ ] a10 mittel: Kam ein früheres Ende nur von einer inzwischen verworfenen Messung, schlägt es den echten Stopp ohne Hinweis. Lösung: Hinweis auf dem Gerät, dessen Stopp ersetzt wird.
-- [ ] a11 niedrig: Automatische Kürzung oder neue Zuordnung holt eine gelöschte Messung zurück.
-- [ ] a12 niedrig: „Rückgängig“ nach dem Vereinen gleicher Namen ergibt „Unbekannt“.
-- [ ] a13 niedrig: Archivierung geht beim Zurücksetzen verloren.
+- [x] a9 hoch, selten: Nach dem Zurücksetzen überschreibt ein veraltetes zweites Gerät Neueres (Lücke in a1). Lösung: Der Server merkt sich, bis zu welcher alten Nummer Geräte vollständig zurück sind; nur ein neueres Gerät hat Vorrang.
+- [x] a10 mittel: Kam ein früheres Ende nur von einer inzwischen verworfenen Messung, schlägt es den echten Stopp ohne Hinweis. Lösung: Hinweis auf dem Gerät, dessen Stopp ersetzt wird.
+- [x] a11 niedrig: Automatische Kürzung oder neue Zuordnung holt eine gelöschte Messung zurück.
+- [x] a12 niedrig: „Rückgängig“ nach dem Vereinen gleicher Namen ergibt „Unbekannt“.
+- [x] a13 niedrig: Archivierung geht beim Zurücksetzen verloren.
 
 ### Runde 2, Speicherung und Rückschritte (b, i), Stand f1e3ee7
 Update von der veröffentlichten Fassung ohne Verlust, auch bei 45 harten Abbrüchen. Auf Pages kein Abgleich.
-- [ ] b1 mittel: Abbruch beim allerersten Anlegen der Datenbank sperrt die App dauerhaft (`IF NOT EXISTS` fehlt bei den Indizes).
-- [ ] b2 niedrig: „Daten entfernen“ scheitert ab 32.767 Messungen ohne Meldung.
-- [ ] b3 niedrig: Tab sofort nach „Daten entfernen“ geschlossen: abgemeldet, Daten noch da.
-- [ ] b4 niedrig: Alter Tab übernimmt nach dem Update, „Erneut versuchen“ hilft nicht, Neuladen schon.
-- [ ] i1 niedrig: iOS-Prüfung bei Push auf main reagiert nicht auf `lib/aussen`.
-- [ ] i2 niedrig: Pages veröffentlicht von zwei Branches.
+- [x] b1 mittel: Abbruch beim allerersten Anlegen der Datenbank sperrt die App dauerhaft (`IF NOT EXISTS` fehlt bei den Indizes).
+- [x] b2 niedrig: „Daten entfernen“ scheitert ab 32.767 Messungen ohne Meldung.
+- [ ] b3 niedrig, bleibt („Daten hier entfernen“ steht danach in den Einstellungen): Tab sofort nach „Daten entfernen“ geschlossen: abgemeldet, Daten noch da.
+- [ ] b4 niedrig, bleibt (die Meldung rät künftig zum Neuladen): Alter Tab übernimmt nach dem Update, „Erneut versuchen“ hilft nicht, Neuladen schon.
+- [x] i1 niedrig: iOS-Prüfung bei Push auf main reagiert nicht auf `lib/aussen`.
+- [ ] i2 niedrig, bleibt: Beim Zusammenführen nach `main` den Branch `claude/pwa` aus `pages.yml` nehmen.
 
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.

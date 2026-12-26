@@ -133,9 +133,11 @@ void main() {
     final s = StoppDienst(daten: await speicher.laden(), uhr: uhr, speicher: speicher);
     s.abgleichUebernehmen(abgleichEinschalten(s.daten));
     s.tagesSicherstellen();
-    s.abgleichStandSetzen(s.daten.abgleich!.kopie(
-        konto: 'person@example.org', epoche: 'e', nummer: 12, basis: s.daten,
-        unterwegs: Sendung(kennung: 'x', saetze: unterschiede(const Datenbestand(), s.daten))));
+    s.abgleichStandSetzen(AbgleichStand(
+        geraet: s.daten.abgleich!.geraet, konto: 'person@example.org', epoche: 'e', nummer: 12, basis: s.daten,
+        unterwegs: Sendung(
+            kennung: 'x', saetze: unterschiede(const Datenbestand(), s.daten), zurueck: const Marke('alt', 7)),
+        rueckkehr: const Marke('alt', 7)));
     final basis = s.daten.abgleich!.basis;
     s.starten();
     uhr.vor(const Duration(minutes: 5));
@@ -154,6 +156,8 @@ void main() {
       expect(unterschiede(a.basis, s.daten.abgleich!.basis), isEmpty);
       expect((a.geraet, a.konto, a.epoche, a.nummer), (s.daten.abgleich!.geraet, 'person@example.org', 'e', 12));
       expect(a.unterwegs?.kennung, s.daten.abgleich!.unterwegs?.kennung);
+      expect(a.unterwegs?.zurueck?.toJson(), s.daten.abgleich!.unterwegs?.zurueck?.toJson());
+      expect(a.rueckkehr?.toJson(), {'epoche': 'alt', 'nummer': 7});
     }
 
     await pruefen();
