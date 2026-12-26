@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../abgleich/abgleich_dienst.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 
@@ -8,6 +10,26 @@ final dienstProvider = Provider<StoppDienst>((ref) => throw UnimplementedError('
 
 /// Nur im Browser gesetzt, sonst `null`.
 final webUmgebungProvider = Provider<WebUmgebung?>((ref) => null);
+
+/// Der Abgleich zwischen Geräten, `null`, wo es keinen gibt.
+final abgleichProvider = Provider<AbgleichDienst?>((ref) => null);
+
+class AbgleichZustandNotifier extends Notifier<AbgleichZustand> {
+  @override
+  AbgleichZustand build() {
+    final abgleich = ref.watch(abgleichProvider);
+    if (abgleich == null) return const AbgleichZustand();
+    void geaendert() => state = abgleich.zustand;
+    abgleich.beobachten(geaendert);
+    ref.onDispose(() => abgleich.nichtMehrBeobachten(geaendert));
+    return abgleich.zustand;
+  }
+}
+
+final abgleichZustandProvider = NotifierProvider<AbgleichZustandNotifier, AbgleichZustand>(AbgleichZustandNotifier.new);
+
+/// Was der Abgleich an Messungen gekürzt hat, bis man es gelesen hat.
+final abgleichHinweiseProvider = Provider<ValueNotifier<List<String>>>((ref) => ValueNotifier(const []));
 
 /// `false`, wenn der Browser die Daten nicht dauerhaft speichern kann.
 final datenDauerhaftProvider = Provider<bool>((ref) => true);

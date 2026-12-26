@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../abgleich/abgleich_dienst.dart';
 import '../data/datenbank.dart';
 import '../data/drift_speicher.dart';
 import '../domain/domain.dart';
@@ -29,6 +30,10 @@ class _WebStartState extends State<WebStart> {
   _Phase _phase = _Phase.laedt;
   StoppDienst? _dienst;
   DriftSpeicher? _speicher;
+  AbgleichDienst? _abgleich;
+
+  /// Bleiben über die Übergabe an einen anderen Tab hinaus stehen, bis man sie liest.
+  final _abgleichHinweise = ValueNotifier<List<String>>(const []);
   bool _dauerhaft = true;
 
   /// Geöffnet, aber noch nicht fertig geladen.
@@ -111,6 +116,7 @@ class _WebStartState extends State<WebStart> {
       _ladend = null;
       db.db.schreibt?.call(false);
       final dienst = StoppDienst(daten: daten, uhr: widget.uhr, speicher: speicher);
+      _abgleichStarten(dienst);
       dienst.tagesSicherstellen();
       _speicher = speicher;
       _dauerhaft = dauerhaft;
@@ -125,6 +131,32 @@ class _WebStartState extends State<WebStart> {
       _ladend = null;
       _setzen(_Phase.fehler);
     }
+  }
+
+  void _abgleichStarten(StoppDienst dienst) {
+    final netz = widget.umgebung.abgleichNetz;
+    if (netz == null) return;
+    if (dienst.daten.abgleich == null) dienst.abgleichUebernehmen(abgleichEinschalten(dienst.daten));
+    final abgleich = _abgleich = AbgleichDienst(
+      dienst: dienst,
+      netz: netz,
+      sichtbar: () => widget.umgebung.sichtbar,
+      beiHinweis: (neu) => _abgleichHinweise.value = [..._abgleichHinweise.value, ...neu],
+    );
+    widget.umgebung.beiWiederDa = abgleich.wiederDa;
+  }
+
+  void _abgleichBeenden() {
+    widget.umgebung.beiWiederDa = null;
+    _abgleich?.beenden();
+    _abgleich = null;
+  }
+
+  @override
+  void dispose() {
+    _abgleichBeenden();
+    _abgleichHinweise.dispose();
+    super.dispose();
   }
 
   /// Beendet, was gerade noch öffnet oder lädt. Beim allerersten Start legt der
@@ -152,6 +184,7 @@ class _WebStartState extends State<WebStart> {
     final runde = ++_runde;
     final dienst = _dienst;
     final speicher = _speicher;
+    _abgleichBeenden();
     _dienst = null;
     _speicher = null;
     _setzen(_Phase.belegt);
@@ -179,6 +212,7 @@ class _WebStartState extends State<WebStart> {
 
   void _verloren() {
     _runde++;
+    _abgleichBeenden();
     unawaited(_ladenAbbrechen());
     // Auch was noch unterwegs ist, kommt vielleicht nicht mehr an.
     if (!(_dienst?.allesGespeichert ?? true)) _verworfen = true;
@@ -220,6 +254,8 @@ class _WebStartState extends State<WebStart> {
           dienstProvider.overrideWithValue(dienst),
           webUmgebungProvider.overrideWithValue(widget.umgebung),
           datenDauerhaftProvider.overrideWithValue(_dauerhaft),
+          abgleichProvider.overrideWithValue(_abgleich),
+          abgleichHinweiseProvider.overrideWithValue(_abgleichHinweise),
         ],
         child: const StoppApp(),
       );

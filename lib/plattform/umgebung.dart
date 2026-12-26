@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../abgleich/abgleicher.dart';
 import '../data/datenbank.dart';
 
 export 'umgebung_nativ.dart' if (dart.library.js_interop) 'umgebung_web.dart' show webUmgebungAnlegen;
@@ -59,6 +60,16 @@ abstract class WebUmgebung {
 
   /// Bittet den Browser, die Daten nicht von sich aus zu löschen.
   Future<void> dauerhaftAnfragen();
+
+  /// Verbindung für den Abgleich. `null`, wo es keinen gibt (GitHub Pages).
+  AbgleichNetz? get abgleichNetz;
+
+  /// Meldet, wenn die App wieder sichtbar oder das Netz wieder da ist.
+  set beiWiederDa(void Function()? f);
+  bool get sichtbar;
+
+  /// Verlässt die App und öffnet die Anmeldung. Danach kommt man zurück.
+  void anmelden();
 
   /// Ränder für Kerbe und Home-Anzeige, die Flutter im Browser nicht kennt.
   ValueListenable<EdgeInsets> get sichereRaender;

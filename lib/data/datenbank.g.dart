@@ -2536,6 +2536,489 @@ class EinstellungenCompanion extends UpdateCompanion<EinstellungZeile> {
   }
 }
 
+class $AbgleichTable extends Abgleich
+    with TableInfo<$AbgleichTable, AbgleichZeile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AbgleichTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _schluesselMeta = const VerificationMeta(
+    'schluessel',
+  );
+  @override
+  late final GeneratedColumn<String> schluessel = GeneratedColumn<String>(
+    'schluessel',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wertMeta = const VerificationMeta('wert');
+  @override
+  late final GeneratedColumn<String> wert = GeneratedColumn<String>(
+    'wert',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [schluessel, wert];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'abgleich';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AbgleichZeile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('schluessel')) {
+      context.handle(
+        _schluesselMeta,
+        schluessel.isAcceptableOrUnknown(data['schluessel']!, _schluesselMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_schluesselMeta);
+    }
+    if (data.containsKey('wert')) {
+      context.handle(
+        _wertMeta,
+        wert.isAcceptableOrUnknown(data['wert']!, _wertMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wertMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {schluessel};
+  @override
+  AbgleichZeile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AbgleichZeile(
+      schluessel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schluessel'],
+      )!,
+      wert: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wert'],
+      )!,
+    );
+  }
+
+  @override
+  $AbgleichTable createAlias(String alias) {
+    return $AbgleichTable(attachedDatabase, alias);
+  }
+}
+
+class AbgleichZeile extends DataClass implements Insertable<AbgleichZeile> {
+  final String schluessel;
+  final String wert;
+  const AbgleichZeile({required this.schluessel, required this.wert});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['schluessel'] = Variable<String>(schluessel);
+    map['wert'] = Variable<String>(wert);
+    return map;
+  }
+
+  AbgleichCompanion toCompanion(bool nullToAbsent) {
+    return AbgleichCompanion(schluessel: Value(schluessel), wert: Value(wert));
+  }
+
+  factory AbgleichZeile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AbgleichZeile(
+      schluessel: serializer.fromJson<String>(json['schluessel']),
+      wert: serializer.fromJson<String>(json['wert']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'schluessel': serializer.toJson<String>(schluessel),
+      'wert': serializer.toJson<String>(wert),
+    };
+  }
+
+  AbgleichZeile copyWith({String? schluessel, String? wert}) => AbgleichZeile(
+    schluessel: schluessel ?? this.schluessel,
+    wert: wert ?? this.wert,
+  );
+  AbgleichZeile copyWithCompanion(AbgleichCompanion data) {
+    return AbgleichZeile(
+      schluessel: data.schluessel.present
+          ? data.schluessel.value
+          : this.schluessel,
+      wert: data.wert.present ? data.wert.value : this.wert,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbgleichZeile(')
+          ..write('schluessel: $schluessel, ')
+          ..write('wert: $wert')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(schluessel, wert);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AbgleichZeile &&
+          other.schluessel == this.schluessel &&
+          other.wert == this.wert);
+}
+
+class AbgleichCompanion extends UpdateCompanion<AbgleichZeile> {
+  final Value<String> schluessel;
+  final Value<String> wert;
+  final Value<int> rowid;
+  const AbgleichCompanion({
+    this.schluessel = const Value.absent(),
+    this.wert = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AbgleichCompanion.insert({
+    required String schluessel,
+    required String wert,
+    this.rowid = const Value.absent(),
+  }) : schluessel = Value(schluessel),
+       wert = Value(wert);
+  static Insertable<AbgleichZeile> custom({
+    Expression<String>? schluessel,
+    Expression<String>? wert,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (schluessel != null) 'schluessel': schluessel,
+      if (wert != null) 'wert': wert,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AbgleichCompanion copyWith({
+    Value<String>? schluessel,
+    Value<String>? wert,
+    Value<int>? rowid,
+  }) {
+    return AbgleichCompanion(
+      schluessel: schluessel ?? this.schluessel,
+      wert: wert ?? this.wert,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (schluessel.present) {
+      map['schluessel'] = Variable<String>(schluessel.value);
+    }
+    if (wert.present) {
+      map['wert'] = Variable<String>(wert.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbgleichCompanion(')
+          ..write('schluessel: $schluessel, ')
+          ..write('wert: $wert, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AbgleichOffenTable extends AbgleichOffen
+    with TableInfo<$AbgleichOffenTable, AbgleichOffenZeile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AbgleichOffenTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _artMeta = const VerificationMeta('art');
+  @override
+  late final GeneratedColumn<String> art = GeneratedColumn<String>(
+    'art',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _schluesselMeta = const VerificationMeta(
+    'schluessel',
+  );
+  @override
+  late final GeneratedColumn<String> schluessel = GeneratedColumn<String>(
+    'schluessel',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _basisMeta = const VerificationMeta('basis');
+  @override
+  late final GeneratedColumn<String> basis = GeneratedColumn<String>(
+    'basis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [art, schluessel, basis];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'abgleich_offen';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AbgleichOffenZeile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('art')) {
+      context.handle(
+        _artMeta,
+        art.isAcceptableOrUnknown(data['art']!, _artMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_artMeta);
+    }
+    if (data.containsKey('schluessel')) {
+      context.handle(
+        _schluesselMeta,
+        schluessel.isAcceptableOrUnknown(data['schluessel']!, _schluesselMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_schluesselMeta);
+    }
+    if (data.containsKey('basis')) {
+      context.handle(
+        _basisMeta,
+        basis.isAcceptableOrUnknown(data['basis']!, _basisMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {art, schluessel};
+  @override
+  AbgleichOffenZeile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AbgleichOffenZeile(
+      art: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}art'],
+      )!,
+      schluessel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schluessel'],
+      )!,
+      basis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}basis'],
+      ),
+    );
+  }
+
+  @override
+  $AbgleichOffenTable createAlias(String alias) {
+    return $AbgleichOffenTable(attachedDatabase, alias);
+  }
+}
+
+class AbgleichOffenZeile extends DataClass
+    implements Insertable<AbgleichOffenZeile> {
+  final String art;
+  final String schluessel;
+  final String? basis;
+  const AbgleichOffenZeile({
+    required this.art,
+    required this.schluessel,
+    this.basis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['art'] = Variable<String>(art);
+    map['schluessel'] = Variable<String>(schluessel);
+    if (!nullToAbsent || basis != null) {
+      map['basis'] = Variable<String>(basis);
+    }
+    return map;
+  }
+
+  AbgleichOffenCompanion toCompanion(bool nullToAbsent) {
+    return AbgleichOffenCompanion(
+      art: Value(art),
+      schluessel: Value(schluessel),
+      basis: basis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(basis),
+    );
+  }
+
+  factory AbgleichOffenZeile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AbgleichOffenZeile(
+      art: serializer.fromJson<String>(json['art']),
+      schluessel: serializer.fromJson<String>(json['schluessel']),
+      basis: serializer.fromJson<String?>(json['basis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'art': serializer.toJson<String>(art),
+      'schluessel': serializer.toJson<String>(schluessel),
+      'basis': serializer.toJson<String?>(basis),
+    };
+  }
+
+  AbgleichOffenZeile copyWith({
+    String? art,
+    String? schluessel,
+    Value<String?> basis = const Value.absent(),
+  }) => AbgleichOffenZeile(
+    art: art ?? this.art,
+    schluessel: schluessel ?? this.schluessel,
+    basis: basis.present ? basis.value : this.basis,
+  );
+  AbgleichOffenZeile copyWithCompanion(AbgleichOffenCompanion data) {
+    return AbgleichOffenZeile(
+      art: data.art.present ? data.art.value : this.art,
+      schluessel: data.schluessel.present
+          ? data.schluessel.value
+          : this.schluessel,
+      basis: data.basis.present ? data.basis.value : this.basis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbgleichOffenZeile(')
+          ..write('art: $art, ')
+          ..write('schluessel: $schluessel, ')
+          ..write('basis: $basis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(art, schluessel, basis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AbgleichOffenZeile &&
+          other.art == this.art &&
+          other.schluessel == this.schluessel &&
+          other.basis == this.basis);
+}
+
+class AbgleichOffenCompanion extends UpdateCompanion<AbgleichOffenZeile> {
+  final Value<String> art;
+  final Value<String> schluessel;
+  final Value<String?> basis;
+  final Value<int> rowid;
+  const AbgleichOffenCompanion({
+    this.art = const Value.absent(),
+    this.schluessel = const Value.absent(),
+    this.basis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AbgleichOffenCompanion.insert({
+    required String art,
+    required String schluessel,
+    this.basis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : art = Value(art),
+       schluessel = Value(schluessel);
+  static Insertable<AbgleichOffenZeile> custom({
+    Expression<String>? art,
+    Expression<String>? schluessel,
+    Expression<String>? basis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (art != null) 'art': art,
+      if (schluessel != null) 'schluessel': schluessel,
+      if (basis != null) 'basis': basis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AbgleichOffenCompanion copyWith({
+    Value<String>? art,
+    Value<String>? schluessel,
+    Value<String?>? basis,
+    Value<int>? rowid,
+  }) {
+    return AbgleichOffenCompanion(
+      art: art ?? this.art,
+      schluessel: schluessel ?? this.schluessel,
+      basis: basis ?? this.basis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (art.present) {
+      map['art'] = Variable<String>(art.value);
+    }
+    if (schluessel.present) {
+      map['schluessel'] = Variable<String>(schluessel.value);
+    }
+    if (basis.present) {
+      map['basis'] = Variable<String>(basis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbgleichOffenCompanion(')
+          ..write('art: $art, ')
+          ..write('schluessel: $schluessel, ')
+          ..write('basis: $basis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoppDatenbank extends GeneratedDatabase {
   _$StoppDatenbank(QueryExecutor e) : super(e);
   $StoppDatenbankManager get managers => $StoppDatenbankManager(this);
@@ -2548,6 +3031,8 @@ abstract class _$StoppDatenbank extends GeneratedDatabase {
   late final $TageslaeufeTable tageslaeufe = $TageslaeufeTable(this);
   late final $UebersprungenTable uebersprungen = $UebersprungenTable(this);
   late final $EinstellungenTable einstellungen = $EinstellungenTable(this);
+  late final $AbgleichTable abgleich = $AbgleichTable(this);
+  late final $AbgleichOffenTable abgleichOffen = $AbgleichOffenTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2562,6 +3047,8 @@ abstract class _$StoppDatenbank extends GeneratedDatabase {
     tageslaeufe,
     uebersprungen,
     einstellungen,
+    abgleich,
+    abgleichOffen,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4549,6 +5036,341 @@ typedef $$EinstellungenTableProcessedTableManager =
       EinstellungZeile,
       PrefetchHooks Function()
     >;
+typedef $$AbgleichTableCreateCompanionBuilder = AbgleichCompanion Function({
+  required String schluessel,
+  required String wert,
+  Value<int> rowid,
+});
+typedef $$AbgleichTableUpdateCompanionBuilder = AbgleichCompanion Function({
+  Value<String> schluessel,
+  Value<String> wert,
+  Value<int> rowid,
+});
+
+class $$AbgleichTableFilterComposer
+    extends Composer<_$StoppDatenbank, $AbgleichTable> {
+  $$AbgleichTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wert => $composableBuilder(
+    column: $table.wert,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AbgleichTableOrderingComposer
+    extends Composer<_$StoppDatenbank, $AbgleichTable> {
+  $$AbgleichTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wert => $composableBuilder(
+    column: $table.wert,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AbgleichTableAnnotationComposer
+    extends Composer<_$StoppDatenbank, $AbgleichTable> {
+  $$AbgleichTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get wert =>
+      $composableBuilder(column: $table.wert, builder: (column) => column);
+}
+
+class $$AbgleichTableTableManager
+    extends
+        RootTableManager<
+          _$StoppDatenbank,
+          $AbgleichTable,
+          AbgleichZeile,
+          $$AbgleichTableFilterComposer,
+          $$AbgleichTableOrderingComposer,
+          $$AbgleichTableAnnotationComposer,
+          $$AbgleichTableCreateCompanionBuilder,
+          $$AbgleichTableUpdateCompanionBuilder,
+          (
+            AbgleichZeile,
+            BaseReferences<_$StoppDatenbank, $AbgleichTable, AbgleichZeile>,
+          ),
+          AbgleichZeile,
+          PrefetchHooks Function()
+        > {
+  $$AbgleichTableTableManager(_$StoppDatenbank db, $AbgleichTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AbgleichTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AbgleichTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AbgleichTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> schluessel = const Value.absent(),
+                Value<String> wert = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AbgleichCompanion(
+                schluessel: schluessel,
+                wert: wert,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String schluessel,
+                required String wert,
+                Value<int> rowid = const Value.absent(),
+              }) => AbgleichCompanion.insert(
+                schluessel: schluessel,
+                wert: wert,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AbgleichTable, AbgleichZeile>(table),
+                  BaseReferences<
+                    _$StoppDatenbank,
+                    $AbgleichTable,
+                    AbgleichZeile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AbgleichTableProcessedTableManager =
+    ProcessedTableManager<
+      _$StoppDatenbank,
+      $AbgleichTable,
+      AbgleichZeile,
+      $$AbgleichTableFilterComposer,
+      $$AbgleichTableOrderingComposer,
+      $$AbgleichTableAnnotationComposer,
+      $$AbgleichTableCreateCompanionBuilder,
+      $$AbgleichTableUpdateCompanionBuilder,
+      (
+        AbgleichZeile,
+        BaseReferences<_$StoppDatenbank, $AbgleichTable, AbgleichZeile>,
+      ),
+      AbgleichZeile,
+      PrefetchHooks Function()
+    >;
+typedef $$AbgleichOffenTableCreateCompanionBuilder =
+    AbgleichOffenCompanion Function({
+      required String art,
+      required String schluessel,
+      Value<String?> basis,
+      Value<int> rowid,
+    });
+typedef $$AbgleichOffenTableUpdateCompanionBuilder =
+    AbgleichOffenCompanion Function({
+      Value<String> art,
+      Value<String> schluessel,
+      Value<String?> basis,
+      Value<int> rowid,
+    });
+
+class $$AbgleichOffenTableFilterComposer
+    extends Composer<_$StoppDatenbank, $AbgleichOffenTable> {
+  $$AbgleichOffenTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get art => $composableBuilder(
+    column: $table.art,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get basis => $composableBuilder(
+    column: $table.basis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AbgleichOffenTableOrderingComposer
+    extends Composer<_$StoppDatenbank, $AbgleichOffenTable> {
+  $$AbgleichOffenTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get art => $composableBuilder(
+    column: $table.art,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get basis => $composableBuilder(
+    column: $table.basis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AbgleichOffenTableAnnotationComposer
+    extends Composer<_$StoppDatenbank, $AbgleichOffenTable> {
+  $$AbgleichOffenTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get art =>
+      $composableBuilder(column: $table.art, builder: (column) => column);
+
+  GeneratedColumn<String> get schluessel => $composableBuilder(
+    column: $table.schluessel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get basis =>
+      $composableBuilder(column: $table.basis, builder: (column) => column);
+}
+
+class $$AbgleichOffenTableTableManager
+    extends
+        RootTableManager<
+          _$StoppDatenbank,
+          $AbgleichOffenTable,
+          AbgleichOffenZeile,
+          $$AbgleichOffenTableFilterComposer,
+          $$AbgleichOffenTableOrderingComposer,
+          $$AbgleichOffenTableAnnotationComposer,
+          $$AbgleichOffenTableCreateCompanionBuilder,
+          $$AbgleichOffenTableUpdateCompanionBuilder,
+          (
+            AbgleichOffenZeile,
+            BaseReferences<
+              _$StoppDatenbank,
+              $AbgleichOffenTable,
+              AbgleichOffenZeile
+            >,
+          ),
+          AbgleichOffenZeile,
+          PrefetchHooks Function()
+        > {
+  $$AbgleichOffenTableTableManager(
+    _$StoppDatenbank db,
+    $AbgleichOffenTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AbgleichOffenTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AbgleichOffenTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AbgleichOffenTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> art = const Value.absent(),
+                Value<String> schluessel = const Value.absent(),
+                Value<String?> basis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AbgleichOffenCompanion(
+                art: art,
+                schluessel: schluessel,
+                basis: basis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String art,
+                required String schluessel,
+                Value<String?> basis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AbgleichOffenCompanion.insert(
+                art: art,
+                schluessel: schluessel,
+                basis: basis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AbgleichOffenTable, AbgleichOffenZeile>(table),
+                  BaseReferences<
+                    _$StoppDatenbank,
+                    $AbgleichOffenTable,
+                    AbgleichOffenZeile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AbgleichOffenTableProcessedTableManager =
+    ProcessedTableManager<
+      _$StoppDatenbank,
+      $AbgleichOffenTable,
+      AbgleichOffenZeile,
+      $$AbgleichOffenTableFilterComposer,
+      $$AbgleichOffenTableOrderingComposer,
+      $$AbgleichOffenTableAnnotationComposer,
+      $$AbgleichOffenTableCreateCompanionBuilder,
+      $$AbgleichOffenTableUpdateCompanionBuilder,
+      (
+        AbgleichOffenZeile,
+        BaseReferences<
+          _$StoppDatenbank,
+          $AbgleichOffenTable,
+          AbgleichOffenZeile
+        >,
+      ),
+      AbgleichOffenZeile,
+      PrefetchHooks Function()
+    >;
 
 class $StoppDatenbankManager {
   final _$StoppDatenbank _db;
@@ -4571,4 +5393,8 @@ class $StoppDatenbankManager {
       $$UebersprungenTableTableManager(_db, _db.uebersprungen);
   $$EinstellungenTableTableManager get einstellungen =>
       $$EinstellungenTableTableManager(_db, _db.einstellungen);
+  $$AbgleichTableTableManager get abgleich =>
+      $$AbgleichTableTableManager(_db, _db.abgleich);
+  $$AbgleichOffenTableTableManager get abgleichOffen =>
+      $$AbgleichOffenTableTableManager(_db, _db.abgleichOffen);
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../abgleich/abgleicher.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
@@ -17,9 +18,9 @@ class MitHinweisleiste extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final web = ref.watch(webUmgebungProvider);
     if (web == null) return _aufbau(context, _streifen(context, ref, web, false));
-    return ValueListenableBuilder(
-      valueListenable: web.neueVersion,
-      builder: (context, neu, _) => _aufbau(context, _streifen(context, ref, web, neu)),
+    return ListenableBuilder(
+      listenable: Listenable.merge([web.neueVersion, ref.watch(abgleichHinweiseProvider)]),
+      builder: (context, _) => _aufbau(context, _streifen(context, ref, web, web.neueVersion.value)),
     );
   }
 
@@ -47,6 +48,26 @@ class MitHinweisleiste extends ConsumerWidget {
         farbe: f.bandLeise,
       );
     }
+    final gekuerzt = ref.watch(abgleichHinweiseProvider);
+    if (gekuerzt.value.isNotEmpty) {
+      return _Streifen(
+        text: gekuerzt.value.length <= 2
+            ? gekuerzt.value.join(' ')
+            : 'Beim Abgleich wurden ${gekuerzt.value.length} Messungen gekürzt, weil sie sich überschnitten. '
+                'Zuletzt: ${gekuerzt.value.last}',
+        knopf: 'Verstanden',
+        onTap: () => gekuerzt.value = const [],
+        farbe: f.bandLeise,
+      );
+    }
+    if (web != null && ref.watch(abgleichZustandProvider.select((z) => z.problem == AbgleichProblem.anmelden))) {
+      return _Streifen(
+        text: 'Zum Abgleichen bitte wieder anmelden. Hier geht alles weiter wie gewohnt.',
+        knopf: 'Anmelden',
+        onTap: () => anmelden(dienst, web),
+        farbe: f.bandLeise,
+      );
+    }
     if (web == null || !neueVersion) return null;
     return _Streifen(
       text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
@@ -64,6 +85,13 @@ Future<void> neueVersionLaden(StoppDienst dienst, WebUmgebung web) async {
   if (!dienst.allesGespeichert) await dienst.erneutSpeichern();
   if (!dienst.allesGespeichert) return;
   web.neueVersionLaden();
+}
+
+/// Verlässt die App erst, wenn alles gespeichert ist.
+Future<void> anmelden(StoppDienst dienst, WebUmgebung web) async {
+  await dienst.gespeichert;
+  if (!dienst.allesGespeichert) await dienst.erneutSpeichern();
+  if (dienst.allesGespeichert) web.anmelden();
 }
 
 class _Streifen extends StatelessWidget {

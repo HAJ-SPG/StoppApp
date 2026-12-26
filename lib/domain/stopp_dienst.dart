@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'abgleich_stand.dart';
 import 'datenbestand.dart';
+import 'datensatz.dart';
 import 'fehler.dart';
 import 'modelle.dart';
 import 'protokoll.dart';
@@ -9,6 +11,7 @@ import 'tageskette.dart';
 import 'tageslauf_logik.dart';
 import 'uhr.dart';
 import 'verwendung.dart';
+import 'zusammenfuehren.dart';
 
 /// Schreibt Datenbestände dauerhaft. Die Datenschicht implementiert das mit
 /// drift; Tests nutzen [SpeicherImSpeicher].
@@ -127,6 +130,8 @@ class StoppDienst {
     return _schreiben;
   }
 
+  bool get geschlossen => _geschlossen;
+
   /// Ab jetzt wird nichts mehr geschrieben (ein anderer Tab hat übernommen).
   void schliessen() => _geschlossen = true;
 
@@ -145,12 +150,57 @@ class StoppDienst {
     _vorher = null;
     _rueckgaengigVersion = null;
     _version++;
-    _setzen(v, rueckgaengig: false);
+    final stand = _daten.abgleich;
+    // Der Abgleich ist inzwischen vielleicht weiter, er wird nicht zurückgenommen.
+    _setzen(stand == null ? v : bereinigen(v.kopie(abgleich: stand), ersatz: [_daten]).daten, rueckgaengig: false);
     tagesSicherstellen();
     return true;
   }
 
   bool kannRueckgaengig(Aenderung a) => _vorher != null && a.version == _rueckgaengigVersion;
+
+  /// Mit Abgleich zufällig, weil zwei Geräte sonst dieselbe ID vergäben,
+  /// ohne Abgleich höchste ID + 1.
+  int _neueId(Iterable<int> vorhandene) {
+    if (_daten.abgleich == null) return naechsteId(vorhandene);
+    final belegt = vorhandene.toSet();
+    var id = zufallsId();
+    while (belegt.contains(id)) {
+      id = zufallsId();
+    }
+    return id;
+  }
+
+  // ---------------------------------------------------------------- Abgleich
+
+  /// Übernimmt einen zusammengeführten Stand. „Rückgängig“ für die letzte
+  /// Änderung nimmt danach nur diese zurück, nicht das, was vom Server kam.
+  void abgleichUebernehmen(Datenbestand neu) {
+    final vorher = _vorher;
+    if (vorher != null) {
+      final fremd = unterschiede(_daten, neu);
+      final eigene = {for (final s in unterschiede(vorher, _daten)) s.kennung};
+      if (fremd.any((s) => eigene.contains(s.kennung))) {
+        _vorher = null;
+        _rueckgaengigVersion = null;
+      } else {
+        _vorher = mitSaetzen(vorher, fremd);
+      }
+    }
+    _setzen(neu, rueckgaengig: false);
+  }
+
+  /// Merkt sich nur den Fortschritt des Abgleichs, die Daten bleiben.
+  void abgleichStandSetzen(AbgleichStand stand) => _setzen(_daten.kopie(abgleich: stand), rueckgaengig: false);
+
+  /// Entfernt alle Daten von diesem Gerät, der Server behält seine.
+  void geraetLeeren() {
+    _vorher = null;
+    _rueckgaengigVersion = null;
+    _version++;
+    _setzen(Datenbestand(abgleich: _daten.abgleich == null ? null : AbgleichStand(geraet: zufallsKennung())),
+        rueckgaengig: false);
+  }
 
   // ---------------------------------------------------------------- Tageslauf
 
@@ -252,7 +302,7 @@ class StoppDienst {
     if (n == null || lauf == null) throw const FachFehler('Kein Schritt zum Starten.');
     return _aendern((d) {
       final m = Messung(
-        id: naechsteId(d.messungen.keys),
+        id: _neueId(d.messungen.keys),
         ereignisId: lauf.schritte[n],
         start: zeit?.toUtc() ?? _startJetzt(),
         tag: z.tag,
@@ -347,7 +397,7 @@ class StoppDienst {
     return _mitMessung(
       _tageslaufFest(d, tag),
       Messung(
-        id: naechsteId(d.messungen.keys),
+        id: _neueId(d.messungen.keys),
         ereignisId: ereignisId,
         start: _startJetzt(),
         tag: tag,
@@ -470,7 +520,7 @@ class StoppDienst {
     return _aendern((d) => _mitMessung(
           _tageslaufFest(d, tag),
           Messung(
-            id: naechsteId(d.messungen.keys),
+            id: _neueId(d.messungen.keys),
             ereignisId: ereignisId,
             start: start.toUtc(),
             stopp: stopp.toUtc(),
@@ -533,7 +583,7 @@ class StoppDienst {
     final name = nameNormal(roh);
     _namePruefen(name, d.ereignisse.values.map((e) => e.name), 'Ein Ereignis');
     // Verweist noch etwas auf eine frühere ID, bekommt sie kein anderes Ereignis.
-    final id = naechsteId([
+    final id = _neueId([
       ...d.ereignisse.keys,
       ...d.messungen.values.map((m) => m.ereignisId),
       ...d.tageslaeufe.values.expand((l) => l.schritte),
@@ -632,7 +682,7 @@ class StoppDienst {
 
   /// Auch IDs, die nur noch in Tagesläufen stehen, werden nicht neu vergeben.
   int _naechsteKettenId() =>
-      naechsteId([..._daten.ketten.keys, ..._daten.tageslaeufe.values.map((l) => l.ketteId).nonNulls]);
+      _neueId([..._daten.ketten.keys, ..._daten.tageslaeufe.values.map((l) => l.ketteId).nonNulls]);
 
   Kette _kette(int id) {
     final k = _daten.ketten[id];

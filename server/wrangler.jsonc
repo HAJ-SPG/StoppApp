@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stoppapp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Keine zusätzlichen Adressen, die man vergessen könnte.
+  "preview_urls": false,
+  "assets": {
+    "directory": "../build/web",
+    "binding": "ASSETS",
+    // Jede Anfrage geht zuerst durch den Worker, auch die nach Dateien.
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    // Die Kennung der Datenbank ist hier nur ein Platzhalter für lokale Läufe.
+    { "binding": "DB", "database_name": "stoppapp", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
+}

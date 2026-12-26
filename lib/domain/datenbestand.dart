@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'abgleich_stand.dart';
 import 'modelle.dart';
 import 'tag.dart';
 
@@ -15,6 +16,7 @@ class Datenbestand {
     this.messungen = const {},
     this.tageslaeufe = const {},
     this.einstellungen = const Einstellungen(),
+    this.abgleich,
   });
 
   final Map<int, Ereignis> ereignisse;
@@ -29,6 +31,9 @@ class Datenbestand {
   final Map<Tag, Tageslauf> tageslaeufe;
   final Einstellungen einstellungen;
 
+  /// `null`, wenn der Abgleich ausgeschaltet ist (ADR 0004).
+  final AbgleichStand? abgleich;
+
   Datenbestand kopie({
     Map<int, Ereignis>? ereignisse,
     Map<int, Kette>? ketten,
@@ -37,6 +42,7 @@ class Datenbestand {
     Map<int, Messung>? messungen,
     Map<Tag, Tageslauf>? tageslaeufe,
     Einstellungen? einstellungen,
+    AbgleichStand? abgleich,
   }) =>
       Datenbestand(
         ereignisse: ereignisse ?? this.ereignisse,
@@ -46,6 +52,7 @@ class Datenbestand {
         messungen: messungen ?? this.messungen,
         tageslaeufe: tageslaeufe ?? this.tageslaeufe,
         einstellungen: einstellungen ?? this.einstellungen,
+        abgleich: abgleich ?? this.abgleich,
       );
 
   int get tageswechsel => einstellungen.tageswechsel;
