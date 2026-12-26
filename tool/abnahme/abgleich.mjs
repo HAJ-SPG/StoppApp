@@ -49,6 +49,8 @@ async function geraet(name, konto = 'a@example.org') {
 }
 const anmelden = (c, konto = 'a@example.org') => c.addCookies([{ name: 'abnahme', value: konto, url: adresse }]);
 const knopf = (p, name) => p.getByRole('button', { name });
+/// Text oder Beschriftung: Flutter fasst Texte im Semantik-Baum oft zusammen.
+const text = (p, t) => p.getByText(t).or(p.locator(`[aria-label*="${t}"]`));
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
 const weg = (l) => l.first().waitFor({ state: 'detached', timeout: 30000 });
 async function klick(l) {
@@ -137,7 +139,7 @@ try {
   await schritt('Anmeldung abgelaufen: App läuft weiter und holt alles nach', async () => {
     await handy.c.clearCookies();
     await handy.p.reload();
-    await da(handy.p.getByText('wieder anmelden'));
+    await da(knopf(handy.p, 'Anmelden'));
     await klick(knopf(handy.p, 'Nächste Messung'));
     await klick(handy.p.getByText('Yoga'));
     await da(knopf(handy.p, /Stopp/));
@@ -154,7 +156,7 @@ try {
     assert.deepEqual(abgelehnt, []);
     await anmelden(handy.c);
     await ansehen(handy.p);
-    await weg(handy.p.getByText('wieder anmelden'));
+    await weg(knopf(handy.p, 'Anmelden'));
     await warten(async () => (await messungen()).length === 3, 'Messung fehlt nach der Anmeldung');
     await ansehen(pc.p);
     await klick(knopf(pc.p, /Stopp/));
@@ -171,9 +173,9 @@ try {
   });
   await schritt('Einstellungen zeigen den Abgleich', async () => {
     await klick(knopf(pc.p, 'Einstellungen'));
-    await da(pc.p.getByText('Angemeldet als a@example.org'));
+    await da(text(pc.p, 'Angemeldet als a@example.org'));
     await klick(knopf(pc.p, 'Jetzt abgleichen'));
-    await da(pc.p.getByText('Abgeglichen: gerade eben'));
+    await da(text(pc.p, 'Abgeglichen: gerade eben'));
     if (process.env.BILD) await pc.p.screenshot({ path: process.env.BILD });
   });
   await schritt('anderes Konto: nichts vermischt sich', async () => {
@@ -181,7 +183,7 @@ try {
     await anmelden(pc.c, 'b@example.org');
     await pc.p.reload();
     await klick(knopf(pc.p, 'Einstellungen'));
-    await da(pc.p.getByText('angemeldet ist jemand anderes'));
+    await da(text(pc.p, 'angemeldet ist jemand anderes'));
     assert.equal((await saetze('b@example.org')).length, 0);
     assert.equal((await saetze()).length, vorher);
   });
