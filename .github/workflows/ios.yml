@@ -5,11 +5,16 @@ name: iOS
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: [main]
     paths: ["ios/**", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**", "lib/aussen/**", "lib/main.dart", "pubspec.lock", ".github/workflows/ios.yml"]
   workflow_dispatch:
+
+concurrency:
+  # Ein neuer Push macht den laufenden Lauf desselben Branches überflüssig.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

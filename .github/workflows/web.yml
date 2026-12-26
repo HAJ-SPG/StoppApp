@@ -4,9 +4,16 @@ name: Web
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: [main]
   pull_request:
+    # Reine Doku-Änderungen kosten sonst Minuten, ohne etwas zu prüfen.
+    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
+
+concurrency:
+  # Ein neuer Push macht den laufenden Lauf desselben Branches überflüssig.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -52,4 +59,20 @@ jobs:
         with:
           name: stoppapp-pwa
           path: build/web
-          retention-days: 30
+          retention-days: 7
+
+      # Zweite Fassung mit Abgleich, geprüft gegen den Worker auf diesem Rechner.
+      - name: Worker prüfen
+        working-directory: server
+        run: |
+          npm ci --ignore-scripts
+          npm run typen
+          npm test
+
+      - name: PWA mit Abgleich bauen
+        run: dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+
+      - name: Abnahme des Abgleichs mit zwei Geräten
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          node tool/abnahme/abgleich.mjs

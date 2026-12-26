@@ -15,6 +15,16 @@ dart run tool/pwa_bauen.dart --base-href /StoppApp/
 - Das Ergebnis liegt in `build/web`. Nicht `flutter build web` allein verwenden: Dann fehlt dem Service Worker die Dateiliste.
 - Fertig gebaut für `/StoppApp/` gibt es sie auch bei GitHub unter „Actions“ → „Web“ → „Artifacts“ → `stoppapp-pwa`.
 
+**Fassung mit Abgleich** (für Cloudflare, liegt unter `/`):
+
+```sh
+dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+(cd server && npm ci --ignore-scripts && npm test)
+node tool/abnahme/abgleich.mjs   # zwei Geräte gegen den Worker auf diesem Rechner
+```
+
+`server/abnahme/` enthält einen Worker ohne echte Anmeldung, nur für diese Abnahme. Nie veröffentlichen.
+
 ## Ausliefern
 
 Jeder statische Webspace genügt. Nötig sind nur:
@@ -25,7 +35,7 @@ Jeder statische Webspace genügt. Nötig sind nur:
 
 Besondere Header (COOP/COEP) braucht die App nicht. **Die Adresse sollte dauerhaft sein:** Der Browser bindet die Daten daran. Auf einer neuen Adresse beginnt die App leer.
 
-**Zurück auf eine ältere Fassung:** den Commit mit `git revert` zurücknehmen und pushen. Einen alten Lauf erneut zu starten genügt nicht, er überschreibt keinen neueren.
+**Zurück auf eine ältere Fassung:** den Commit mit `git revert` zurücknehmen und pushen. Das Datenbankschema (seit dem Abgleich Version 2) darf dabei nicht zurückgehen, sonst öffnet die ältere Fassung vorhandene Daten nicht. Einen alten Lauf erneut zu starten genügt nicht, er überschreibt keinen neueren.
 
 ## Ausprobieren
 

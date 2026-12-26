@@ -1,5 +1,7 @@
 # Abgleich zwischen Geräten über einen Cloudflare Worker mit D1
 
+**Offen:** Die Anmeldung (Cloudflare Access oder eigener Zugangscode) ist noch nicht entschieden und nicht gebaut. Alles zu Access unten ist ein Entwurf. Abgleich und Konfliktregeln hängen nicht davon ab. Bis dahin liefert der Worker nichts aus.
+
 Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle liefert ein **Cloudflare Worker** aus, die Daten liegen in **Cloudflare D1**, davor steht die Anmeldung mit **Cloudflare Access**. Vorerst nutzt sie nur die Eigentümerin. Das hebt „kein Sync“ aus der ursprünglichen Spec und ADR 0003 auf. Auf GitHub Pages, Android und iOS bleibt alles wie bisher, ohne Abgleich.
 
 ## Architektur
@@ -28,7 +30,7 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 4. **Beginnt eine Messung, endet die vorige.** Laufen zwei, endet die ältere beim Start der neueren. Überschneiden sich zwei, endet die frühere beim Start der späteren. Beginnen beide im selben Moment, beginnt die längere, wo die kürzere endet. Zwei gleiche (Ereignis, Start, Stopp) sind eine. Sonst fällt nie eine Messung weg, und die App sagt, wenn sie etwas gekürzt hat.
 5. **Gleicher Name heißt gleiches Ereignis.** Bei Ketten gilt das nur mit gleichen Schritten, sonst bekommt die eigene den Zusatz „ (2)“.
 6. Fehlt ein Ereignis, das noch gebraucht wird, kommt es zurück, für alte Messungen im Archiv.
-7. **Tageslauf desselben Tages:** Bei gleicher Kette werden die übersprungenen Schritte vereinigt. Bei verschiedenen gilt der vom Server, und die Messungen des Tages werden seinen Schritten zugeordnet, wie beim Kettenwechsel.
+7. **Tageslauf desselben Tages:** Bei gleicher Kette werden die übersprungenen Schritte vereinigt. Bei verschiedenen gilt der, dessen Kette an dem Tag jetzt gilt, sonst der vom Server, und die Messungen des Tages werden seinen Schritten zugeordnet, wie beim Kettenwechsel.
 8. **Rückgängig** nimmt nur die eigene Änderung zurück, nicht das, was inzwischen vom Server kam. Hat der Abgleich genau diese Datensätze verändert, verfällt es.
 
 ## Verworfen

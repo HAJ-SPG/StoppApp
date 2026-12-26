@@ -4,9 +4,16 @@ name: Android
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: [main]
   pull_request:
+    # Reine Doku-Änderungen kosten sonst Minuten, ohne etwas zu prüfen.
+    paths-ignore: ["docs/**", "*.md", "server/**", "web/**", "tool/abnahme/**"]
   workflow_dispatch:
+
+concurrency:
+  # Ein neuer Push macht den laufenden Lauf desselben Branches überflüssig.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -49,4 +56,4 @@ jobs:
         with:
           name: stoppapp-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 30
+          retention-days: 7

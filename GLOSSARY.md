@@ -24,6 +24,18 @@ _Avoid_: Eintrag, Session, Stoppung
 Alle Messungen eines Datums in zeitlicher Reihenfolge, einschließlich nachträglich bearbeiteter oder nachgetragener.
 _Avoid_: Verlauf, Log, Tagebuch
 
+## Abgleich
+
+**Abgleich**:
+Das Übertragen und Zusammenführen der Daten zwischen Geräten über den Server. Läuft im Hintergrund, die Bedienung wartet nie darauf.
+_Avoid_: Sync, Synchronisierung, Backup
+
+**Basis**:
+Der zuletzt abgeglichene Stand, den sich ein Gerät merkt. Was davon abweicht, sind seine noch nicht übertragenen Änderungen.
+
+**Löschmarke**:
+Ein Datensatz ohne Inhalt auf dem Server. Er sagt den anderen Geräten, dass etwas gelöscht wurde.
+
 ## Planung
 
 **Wochenregel**:

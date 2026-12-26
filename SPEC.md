@@ -22,7 +22,7 @@ Jede Ansicht hat einen Wegwerf-Prototyp als Primärquelle. Bei Widerspruch gilt 
 - Die **Tageskette** eines Datums ist seine Tagesausnahme, falls vorhanden, sonst die Kette aus der Wochenregel. Gibt es keine von beiden, hat der Tag keine Kette, und man wählt spontan.
 - Eine **Messung** speichert Ereignis, Start, Stopp und den *Namen* der Tageskette, unter der sie entstand (nur zur Information). Ändert oder löscht man später Ketten oder Zuweisungen, ändert das **nie** bestehende Messungen.
 - **Tageswechsel:** einstellbar, Standard 04:00. Ein Tag läuft vom Tageswechsel bis zum nächsten Tageswechsel. Eine Messung zählt zum Tag, an dem sie gestartet wurde. Eine unfertige Kette verfällt beim Tageswechsel, und gezählt wird nur, was gemessen wurde.
-- Alle Daten liegen nur lokal auf dem Gerät. Es gibt kein Konto und keinen Sync.
+- Alle Daten liegen lokal auf dem Gerät, jede Aktion wirkt sofort und auch offline. In der Fassung für Cloudflare gleicht die App sie zusätzlich zwischen Geräten ab (Abschnitt 14). Auf GitHub Pages, Android und iOS gibt es keinen Abgleich.
 - Die App ist durchgehend Deutsch. Unter Android und iOS läuft sie im Hochformat. Die Web-App ist auch auf Tablet und Rechner gut bedienbar, mit Maus und Tastatur.
 
 ## 2. Navigation
@@ -182,6 +182,7 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 
 - **Tageswechsel**: Uhrzeit 00:00–06:00 in 15-Minuten-Schritten, Standard 04:00. Eine Änderung gilt ab sofort für die Zuordnung neuer Messungen und für die Frage, welcher Tag heute ist. Bestehende Messungen behalten ihren Tag, ein bestehender Tageslauf bleibt unverändert.
 - **App installieren** (nur im Browser): siehe Abschnitt 13.
+- **Abgleich** (nur in der Fassung mit Abgleich): siehe Abschnitt 14.
 - **Info**: App-Version.
 - Es gibt keinen Export, keinen Import und keine Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)). Wer die App löscht oder das Gerät wechselt, verliert die Daten. Das ist bewusst so.
 
@@ -218,8 +219,8 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
   - Wird eine Kette gelöscht, bleiben ihre Tagesläufe mit `kette_name` erhalten. Der Kalender zeigt diese Tage neutral.
 - **Schrittstatus** wird abgeleitet: *erledigt* = Messung mit `schritt_position`, *läuft* = laufende Messung mit `schritt_position`, *übersprungen* = Eintrag in `uebersprungen` (ohne Messung), sonst *offen*. Der nächste Schritt ist `naechster`, falls offen oder übersprungen, sonst der erste offene Schritt.
 - **Eingeschobene** Messungen haben `schritt_position = null`. Nachgetragene ebenfalls, außer sie erledigen einen übersprungenen Schritt (Abschnitt 4).
-- **IDs** vergibt die Fachlogik (höchste ID + 1), damit Rückgängig nach dem Löschen dieselben IDs wiederherstellt.
-- **Migrationen**: drift `schemaVersion` mit schrittweisen Migrationen. v1 ist Version 1.
+- **IDs** vergibt die Fachlogik (höchste ID + 1), damit Rückgängig nach dem Löschen dieselben IDs wiederherstellt. Mit Abgleich sind es Zufallszahlen zwischen 2^32 und 2^52, weil zwei Geräte sonst dieselben vergäben.
+- **Migrationen**: drift `schemaVersion` mit schrittweisen Migrationen. Version 2 ergänzt `abgleich` (`schluessel`, `wert`) und `abgleich_offen` (`art`, `schluessel`, `basis`), beide leer ohne Abgleich.
 - **Widget-Schnappschuss und Warteschlange** (ADR 0002): siehe Abschnitt 11. Die Fachlogik meldet nach jeder Änderung „Zustand geändert“, daran hängt das Schreiben des Schnappschusses.
 
 ## 10. Architektur
@@ -259,7 +260,7 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 
 ## 12. Nicht in v1
 
-- Cloud-Sync, Konto, Veröffentlichung in Stores, Ziele/Streaks.
+- Benutzerverwaltung, Veröffentlichung in Stores, Ziele/Streaks.
 - Export, Import und Sicherung ([#9](https://github.com/HAJ-SPG/StoppApp/issues/9)).
 - Mittleres Widget, „Weiter“ (stoppen und nächsten Schritt sofort starten) und Überspringen außerhalb der App (Variante B aus [#10](https://github.com/HAJ-SPG/StoppApp/issues/10), verworfen).
 
@@ -274,3 +275,14 @@ Architektur und Begründung: [ADR 0003](docs/adr/0003-web-plattform.md). Bauen u
 - **Neue Versionen** werden im Hintergrund geladen. Die App zeigt dann „Neu laden“, sonst kommt die neue Version beim nächsten Öffnen. Eine laufende Messung läuft in jedem Fall weiter.
 - **App installieren** in den Einstellungen: ein Knopf, wo der Browser ihn anbietet, sonst eine kurze Anleitung. In der installierten App fehlt der Bereich.
 - **Speicherfehler:** Schlägt das Speichern fehl (auf jeder Plattform), steht das über allen Tabs mit „Erneut speichern“. Der nächste erfolgreiche Versuch holt alles nach.
+
+## 14. Abgleich zwischen Geräten
+
+Verfahren und Konfliktregeln: [ADR 0004](docs/adr/0004-abgleich-cloudflare.md). Nur in der Fassung für Cloudflare.
+
+- Abgeglichen wird beim Öffnen, kurz nach jeder Änderung, jede Minute, solange die App zu sehen ist, und wenn sie wieder sichtbar oder online wird.
+- **Am einen Gerät starten, am anderen stoppen** geht.
+- Kürzt der Abgleich eine Messung, weil sich zwei überschnitten, steht das über allen Tabs, bis man „Verstanden“ antippt.
+- Ist die Anmeldung abgelaufen, läuft die App weiter. Ein ruhiger Hinweis bietet „Anmelden“ an, danach wird alles nachgeholt.
+- **Einstellungen → Abgleich:** Zustand, „Jetzt abgleichen“, angemeldete Adresse, Hinweis bei falsch gehender Uhr.
+- Meldet sich jemand anderes an, wird nichts abgeglichen, bis die Daten auf dem Gerät entfernt sind. Vor dem Entfernen warnt die App, wenn noch etwas nicht übertragen ist.
