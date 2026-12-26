@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -87,6 +88,23 @@ const saetze = async (konto = 'haupt') => {
   }
 };
 const messungen = async () => (await saetze()).filter((s) => s.art === 'messung' && s.inhalt);
+/// Namen von Ereignissen, die roh im Speicher des Browsers stehen.
+const reste = (p) => p.evaluate(async () => {
+  const gefunden = new Set();
+  for (const { name, version } of await indexedDB.databases()) {
+    const db = await new Promise((ok, nein) => { const r = indexedDB.open(name, version); r.onsuccess = () => ok(r.result); r.onerror = nein; });
+    for (const ablage of db.objectStoreNames) {
+      const alles = await new Promise((ok, nein) => { const r = db.transaction(ablage).objectStore(ablage).getAll(); r.onsuccess = () => ok(r.result); r.onerror = nein; });
+      for (const wert of alles) {
+        const puffer = wert instanceof ArrayBuffer ? wert : wert?.buffer instanceof ArrayBuffer ? wert.buffer : wert instanceof Blob ? await wert.arrayBuffer() : null;
+        const text = puffer && new TextDecoder('latin1').decode(puffer);
+        for (const wort of ['Lesen', 'Yoga']) if (text?.includes(wort)) gefunden.add(wort);
+      }
+    }
+    db.close();
+  }
+  return [...gefunden];
+});
 async function warten(f, was) {
   for (let i = 0; i < 60; i++) {
     if (await f()) return;
@@ -268,14 +286,27 @@ try {
     await da(text(pc.p, 'Abgeglichen: gerade eben'));
     assert.equal((await saetze()).length, vorher);
   });
+  await schritt('Einbetten geht nicht, auch nicht aus dem Service Worker', async () => {
+    // Gleiche Site, andere Herkunft: Der Service Worker ist hier derselbe.
+    const fremd = http.createServer((_, r) => { r.setHeader('content-type', 'text/html'); r.end(`<iframe src="${adresse}"></iframe>`); });
+    await new Promise((f) => fremd.listen(0, 'localhost', f));
+    const p = await handy.c.newPage();
+    await p.goto(`http://localhost:${fremd.address().port}/`);
+    await p.waitForTimeout(1500);
+    assert.ok(!p.frames().some((f) => f.url().startsWith(adresse)), 'App ist eingebettet');
+    await p.close();
+    fremd.close();
+  });
   await schritt('dieses Gerät abmelden und Daten entfernen', async () => {
     const vorher = (await saetze()).length;
+    assert.notDeepEqual(await reste(handy.p), []);
     await klick(handy.p.getByRole('button', { name: /abmelden$/ }).filter({ hasNotText: 'Überall' }));
     await klick(knopf(handy.p, 'Abmelden und Daten entfernen'));
     await da(text(handy.p, 'Anmeldung nötig'));
     await handy.p.reload();
     await da(knopf(handy.p, 'Erste Messung'));
     assert.equal((await handy.c.cookies()).length, 0);
+    assert.deepEqual(await reste(handy.p), [], 'Entferntes ist noch lesbar');
     assert.equal((await saetze()).length, vorher);
   });
   assert.deepEqual(fehler, []);

@@ -88,6 +88,15 @@ class DriftSpeicher implements d.Speicher {
     final db = _db;
     db.schreibt?.call(true);
     await _schreiben(stand, neu);
+    if (stand.abgleich != null && stand.abgleich?.geraet != neu.abgleich?.geraet) {
+      // Das Gerät wurde geleert. SQLite ließe die alten Inhalte in der Datei lesbar liegen.
+      try {
+        await db.customStatement('PRAGMA secure_delete = ON');
+        await db.customStatement('VACUUM');
+      } catch (_) {
+        // Zum Beispiel kein Platz. Gelöscht ist trotzdem.
+      }
+    }
     // Nach einem Fehler gibt erst das Schließen frei.
     db.schreibt?.call(false);
     pruefen();

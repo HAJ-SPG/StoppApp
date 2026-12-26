@@ -25,6 +25,7 @@ export function absichern(antwort: Response, cache: string): Response {
   k.set('x-content-type-options', 'nosniff');
   k.set('x-frame-options', 'DENY');
   if (!k.has('referrer-policy')) k.set('referrer-policy', 'no-referrer');
+  k.set('cross-origin-opener-policy', 'same-origin');
   k.set('cross-origin-resource-policy', 'same-origin');
   k.set('strict-transport-security', 'max-age=31536000');
   k.set('x-robots-tag', 'noindex');

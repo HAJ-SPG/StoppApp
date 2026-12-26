@@ -65,8 +65,14 @@ Fremde Daten waren auf keinem Weg erreichbar, keine Geheimnisse im Repo.
 - [x] d2 mittel: Messung vor 1970 blockierte Abgleich und Start.
 - [x] d3 mittel: `npm test` in Pfaden mit Umlauten (wie h1).
 - [x] d4 mittel: Artefakt entstand nach npm-Schritten, jetzt davor.
-- [x] d5 bis d9 niedrig: unmögliche Tage und IDs, gleiche Kennung mit anderem Inhalt, iOS-Lauf nicht mehr bei jedem Push, `.gitignore`, Prüfung vor `deploy`.
-Von Seiten des Servers abgelehnte Sendungen werden verworfen und neu gebildet.
+- [x] d5 bis d9 niedrig: unmögliche Tage und IDs, gleiche Kennung mit anderem Inhalt, iOS-Lauf nicht mehr bei jedem Push, `.gitignore`, Prüfung vor `deploy`. Vom Server abgelehnte Sendungen werden verworfen und neu gebildet.
+
+### Runde 1, Anmeldung (c), Stand c724775
+Ohne Sitzung kam keine Datei und kein Datensatz heraus. Kein hoher Befund.
+- [x] c1 mittel: Seite aus dem Service Worker ließ sich einbetten.
+- [x] c2 mittel: Nach „Daten entfernen“ standen Inhalte noch lesbar in der Datenbankdatei.
+- [x] c3 bis c6 niedrig: vertippter Benutzername, Strg+C, Drossel je Anschluss (im ADR), `Cross-Origin-Opener-Policy`.
+
 
 ## Umgebungs-Tipps
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

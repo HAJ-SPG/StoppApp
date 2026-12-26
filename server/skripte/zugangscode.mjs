@@ -95,13 +95,13 @@ await ausfuehren(async () => {
     case 'abmelden':
       mussEsGeben();
       sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
-      console.log('Alle Geräte sind abgemeldet.');
+      console.log(`Alle Geräte von „${o.benutzer}“ sind abgemeldet.`);
       return;
     case 'loeschen':
       mussEsGeben();
       sql(`DELETE FROM zugangscodes WHERE benutzer = ${benutzer}`);
       sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
-      console.log('Der Zugangscode ist gelöscht, alle Geräte sind abgemeldet. Die Messungen bleiben.');
+      console.log(`Der Zugangscode von „${o.benutzer}“ ist gelöscht, alle seine Geräte sind abgemeldet. Die Messungen bleiben.`);
       return;
     case 'nach-wiederherstellung':
       // Mit dem alten Stand wären auch alte Codes und Sitzungen wieder gültig.
