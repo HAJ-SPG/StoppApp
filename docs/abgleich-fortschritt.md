@@ -18,7 +18,7 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Runde 3 ist fertig. Offen sind a14 bis a19 (nur beim Zurücksetzen des Servers). Umbau dafür läuft: Statt der Marke bekommt jeder Datensatz eine eigene Fassungsnummer (`fassung`, je Änderung +1, bleibt beim Wiedereinspielen gleich). Nach dem Zurücksetzen gilt je Datensatz die höhere Fassung, das Gerät merkt sich je Datensatz, was dem Server noch fehlt. Danach Runde 4 (letzte): frischer Prüfer für den Umbau, CI, abschließen.
+Runden 1 bis 3 sind fertig, alle hohen und mittleren Befunde behoben. Der Umbau zu a14 bis a18 (Fassung je Datensatz) braucht noch Runde 4 (die letzte): ein frischer Prüfer. Danach CI prüfen, Prüfbericht ergänzen, abschließen.
 
 ## Checkliste
 ### Phase 1: Entwurf
@@ -43,7 +43,8 @@ Runde 3 ist fertig. Offen sind a14 bis a19 (nur beim Zurücksetzen des Servers).
 ### Phase 4: Prüfung
 - [x] Runde 1 (a, c bis h)
 - [x] Runde 2 (b, i, Kontrolle der Fixes)
-- [ ] Runde 3 (Kontrolle der Fixes aus Runde 2)
+- [x] Runde 3 (Kontrolle der Fixes aus Runde 2)
+- [ ] Runde 4 (Kontrolle des Umbaus zum Zurücksetzen)
 - [x] `docs/pruefbericht.md`
 - [ ] CI am PR grün
 
@@ -55,7 +56,7 @@ Runde 3 ist fertig. Offen sind a14 bis a19 (nur beim Zurücksetzen des Servers).
 - Eine laufende Messung mit späteren fertigen Messungen läuft weiter und endet beim Stoppen am Start der nächsten, wie schon bei zurückgestellter Uhr.
 - Ändern zwei Geräte die Schritte derselben Kette, gelten die vom Server.
 - Beenden zwei Geräte dieselbe laufende Messung, gilt das frühere Ende.
-- Nach einer Wiederherstellung der Datenbank gilt das Gerät mit dem neuesten Stand, dann der Server.
+- Nach einer Wiederherstellung der Datenbank gilt je Datensatz, wer ihn öfter geändert hat, bei Gleichstand der Server.
 - Stoppen zwei Geräte dieselbe Messung und geht eine Uhr falsch, kann das falsche Ende das frühere sein. Die App weist auf falsche Uhren hin.
 - Eine Zuweisung zu einer inzwischen gelöschten Kette fällt weg.
 
@@ -150,11 +151,12 @@ Kein hoher oder mittlerer Befund. c10, h30, h31 wirken. 2.219 rohe Anfragen ohne
 
 ### Runde 3, Abgleich (a), Stand d5d47bf
 11.940 allgemeine Zufallsläufe ohne Verlust und ohne Regelverstoß, 19.725 zum Zurücksetzen: nie ein Regelverstoß, nie fehlte eine Messung, aber alte Werte konnten gewinnen. a10 bis a13 wirken.
-- [ ] a14 hoch, selten: Kehrt das neuere Gerät nach dem Zurücksetzen nicht in einem Zug zurück (Abbruch zwischen Teilsendungen), überschreibt ein veraltetes Gerät Neueres.
-- [ ] a15 hoch, sehr selten: Ein zweites Zurücksetzen vergisst die Marke des ersten.
-- [ ] a16 mittel: Arbeit nach dem Zurücksetzen verliert ohne Hinweis gegen ein später kommendes Gerät, auch wo dieses nichts geändert hatte.
-- [ ] a17 niedrig: Tageswechsel 04:00 geht beim Zurücksetzen verloren.
-- [ ] a18 niedrig: Ein nicht mehr übersprungener Schritt ist nach dem Zurücksetzen wieder übersprungen.
+- [x] a14 hoch, selten: Kehrt das neuere Gerät nach dem Zurücksetzen nicht in einem Zug zurück (Abbruch zwischen Teilsendungen), überschreibt ein veraltetes Gerät Neueres.
+- [x] a15 hoch, sehr selten: Ein zweites Zurücksetzen vergisst die Marke des ersten.
+- [x] a16 mittel: Arbeit nach dem Zurücksetzen verliert ohne Hinweis gegen ein später kommendes Gerät, auch wo dieses nichts geändert hatte.
+- [x] a17 niedrig: Tageswechsel 04:00 geht beim Zurücksetzen verloren.
+- [x] a18 niedrig: Ein nicht mehr übersprungener Schritt ist nach dem Zurücksetzen wieder übersprungen.
+Alle fünf behoben durch die Fassung je Datensatz (ADR 0004, `test/abgleich/zuruecksetzen_test.dart`). Die Zufallsläufe des Prüfers zum Zurücksetzen, vorher mit Abweichungen, laufen 2.100-mal ohne eine.
 - [ ] a19 niedrig, bleibt: Kam ein früheres Ende von einer Messung, die nie übertragen und wieder verworfen wurde, erscheint der Hinweis nur auf dem Gerät, das zusammenführt.
 
 ## Umgebungs-Tipps

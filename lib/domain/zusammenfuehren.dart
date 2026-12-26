@@ -191,7 +191,7 @@ Object? _mischen(Object? b, Object? l, Object? s) {
           id: y.id,
           name: _feld(v?.name, x.name, y.name),
           // Unabhängig angelegt: Braucht es eine Seite noch, bleibt es in Gebrauch.
-          archiviert: v == null ? x.archiviert && y.archiviert : _feld(v?.archiviert, x.archiviert, y.archiviert));
+          archiviert: v == null ? x.archiviert && y.archiviert : _feld(v.archiviert, x.archiviert, y.archiviert));
     case (final Kette x, final Kette y):
       final v = b as Kette?;
       return Kette(

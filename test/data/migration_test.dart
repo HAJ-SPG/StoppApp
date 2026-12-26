@@ -50,7 +50,7 @@ void main() {
     for (final z in alt.select(frage)) {
       expect(neu[z['name']], kurz(z['sql']), reason: '${z['name']}');
     }
-    expect(neu.keys.toSet().difference({for (final z in alt.select(frage)) z['name']}), {'abgleich', 'abgleich_offen'});
+    expect(neu.keys.toSet().difference({for (final z in alt.select(frage)) z['name']}), {'abgleich', 'abgleich_offen', 'abgleich_fassungen'});
     alt.close();
   });
 

@@ -27,7 +27,7 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 - **Zusammenführen:** Dreiwegevergleich aus Basis, Gerät und Server, danach Bereinigung (Regeln unten).
 - **Senden:** nur die Unterschiede. Der Server nimmt sie in einer Transaktion an, aber **nur, wenn sein Stand noch der ist, von dem das Gerät ausging**. Sonst holt das Gerät erst das Neue und führt noch einmal zusammen. So gibt es eine eindeutige Reihenfolge ohne Geräteuhren.
 - **Wiederholung:** Jede Sendung hat eine zufällige Kennung und wird vor dem Abschicken gespeichert. Ging die Antwort verloren, schickt das Gerät genau dieselbe Sendung noch einmal; der Server erkennt sie und verdoppelt nichts.
-- **Epoche:** eine Zufallskennung des Serverstands. Ändert sie sich (Wiederherstellung, neue Datenbank) oder geht die Nummer zurück, führt das Gerät alles neu zusammen, wie beim ersten Mal. Wer neuer ist, entscheidet die alte Nummer: Der Server merkt sich als Marke, bis wohin er den Stand der alten Epoche wieder vollständig hat. Kannte das Gerät mehr, hat es den Vorrang, überträgt alles und hebt die Marke mit seiner letzten Sendung an. Kannte es nicht mehr, gleicht es ganz normal ab, ausgehend von seinem alten Stand. So überschreibt ein lange ausgeschaltetes Gerät nichts Neueres. Was nach der Sicherung gelöscht wurde, kommt zurück, denn dafür stellt man wieder her.
+- **Epoche:** eine Zufallskennung des Serverstands. Ändert sie sich (Wiederherstellung, neue Datenbank) oder geht die Nummer zurück, wurde der Server zurückgesetzt. Dafür zählt jeder Datensatz seine Änderungen (**Fassung**). Das Gerät merkt sich alle bekannten Datensätze als „fehlt dem Server“ und holt dessen Stand neu. Je Datensatz gilt die höhere Fassung: Hat sie der Server, übernimmt das Gerät sie. Hat sie das Gerät, überträgt es den Datensatz mit unveränderter Fassung wieder. So überschreibt ein lange ausgeschaltetes Gerät nichts Neueres, und Arbeit nach dem Zurücksetzen bleibt, egal in welcher Reihenfolge die Geräte kommen, ob sie abbrechen oder der Server noch einmal zurückgesetzt wird. Bei gleicher Fassung gilt der Server, aber Ändern schlägt Löschen und der frühere Stopp gilt. Was nach der Sicherung gelöscht wurde, kommt zurück, denn dafür stellt man wieder her.
 - **Erstes Mal:** Die Basis ist leer. Ein leeres Gerät übernimmt damit alles, ein gefülltes wird vereinigt.
 
 ## Konfliktregeln
@@ -45,6 +45,7 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 
 - **CRDT-Bibliothek oder Änderungsprotokoll:** Regeln wie „keine Überschneidung“ bräuchten trotzdem eine Bereinigung, dazu viel mehr Daten.
 - **„Letzte Änderung gewinnt“ nach Uhrzeit:** hängt an falsch gehenden Uhren und verwirft still.
+- **Nach dem Zurücksetzen ein Gerät als das neueste bestimmen** (frühere Lösung mit einer Marke je Epoche): Bricht dessen Rückkehr ab, gewinnt ein veraltetes, und neuere Arbeit anderer Geräte geht unter.
 - **Zusammenführen auf dem Server:** zweite Fachlogik in TypeScript, enge CPU-Grenze im Gratis-Tarif.
 - **Zuordnungstabelle zwischen lokalen IDs und UUIDs:** mehr Code ohne Gewinn. Bei 100.000 Datensätzen liegt die Wahrscheinlichkeit einer doppelten Zufallszahl etwa bei eins zu einer Million.
 - **Fertige Dienste (Firebase, Supabase):** weiterer Anbieter, eigene Anmeldung in der App.
