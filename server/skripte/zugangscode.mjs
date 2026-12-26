@@ -60,10 +60,17 @@ await ausfuehren(async () => {
     ['d1', 'execute', DATENBANK, o.lokal ? '--local' : '--remote', '--yes', '--command', text, ...mehr],
     { lokal: o.lokal, ablage: o.ablage, still: true });
 
-  /** Ein vertippter Name soll nicht nach Erfolg aussehen. */
+  // Ein vertippter Name soll nicht nach Erfolg aussehen.
+  // Auch Geräte zählen: Scheitert „loeschen“ mittendrin, ist der Code weg und die Wiederholung muss trotzdem gehen.
+  const gibtEs = () => {
+    const [{ results }] = JSON.parse(sql('SELECT (SELECT count(*) FROM zugangscodes WHERE benutzer = ' + benutzer +
+      ') + (SELECT count(*) FROM sitzungen WHERE benutzer = ' + benutzer + ') AS n', ['--json']));
+    return results[0].n > 0;
+  };
+  const unbekannt = () =>
+    new Abbruch(`Für „${o.benutzer}“ gibt es weder Zugangscode noch angemeldete Geräte. Es wurde nichts geändert.`);
   const mussEsGeben = () => {
-    const [{ results }] = JSON.parse(sql(`SELECT count(*) AS n FROM zugangscodes WHERE benutzer = ${benutzer}`, ['--json']));
-    if (results[0].n === 0) throw new Abbruch(`Für „${o.benutzer}“ gibt es keinen Zugangscode. Es wurde nichts geändert.`);
+    if (!gibtEs()) throw unbekannt();
   };
 
   switch (befehl) {
@@ -72,6 +79,8 @@ await ausfuehren(async () => {
         throw new Abbruch('Der Code erscheint nur in einem richtigen Terminal, damit er in keinem Protokoll und keinem Chat landet.\n' +
           'Öffne selbst ein Terminal (unter Windows am besten PowerShell) und starte den Befehl dort.');
       }
+      const ersetzt = gibtEs();
+      if (o['alle-abmelden'] && !ersetzt) throw unbekannt();
       const code = neuerCode();
       const h = await hash('code', code.replaceAll('-', ''));
       sql(`INSERT INTO zugangscodes (benutzer, hash, angelegt) VALUES (${benutzer}, '${h}', ${Date.now()}) ` +
@@ -83,13 +92,17 @@ await ausfuehren(async () => {
           sql(`DELETE FROM sitzungen WHERE benutzer = ${benutzer}`);
         } catch (e) {
           if (!(e instanceof Abbruch)) throw e;
-          warnung = 'Achtung: Die Geräte sind noch angemeldet. Starte: node skripte/zugangscode.mjs abmelden';
+          warnung = 'Achtung: Die Geräte sind noch angemeldet. Starte: node skripte/zugangscode.mjs abmelden' +
+            (o.benutzer === 'haupt' ? '' : ` --benutzer ${o.benutzer}`);
         }
       }
       if (o.lokal && !process.stdout.isTTY) console.log(code);
       else await zeigen(code);
       if (warnung) throw new Abbruch(warnung);
-      if (process.stdout.isTTY) console.log('Der neue Zugangscode gilt.');
+      if (process.stdout.isTTY) {
+        console.log(ersetzt ? `Der neue Zugangscode von „${o.benutzer}“ gilt, der alte nicht mehr.`
+          : `Neuer Zugang „${o.benutzer}“ angelegt, noch ohne Messungen.`);
+      }
       return;
     }
     case 'abmelden':

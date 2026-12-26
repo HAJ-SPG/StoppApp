@@ -38,5 +38,5 @@ const versuch = await holen('/anmelden', { method: 'POST', headers: { origin: ad
 pruefen(versuch.status === 403 && !versuch.headers.has('set-cookie'), 'Anmeldung mit falschem Code abgelehnt');
 const fremd = await holen('/anmelden', { method: 'POST', headers: { origin: 'https://example.org' }, body: new URLSearchParams({ code: 'falsch' }) });
 pruefen(fremd.status === 403 && (await fremd.text()) === '{"fehler":"herkunft"}', 'Anmeldung von fremder Seite abgelehnt');
-console.log(fehler === 0 ? '\nAlles gesperrt, wie es sein soll.' : `\n${fehler} Prüfungen fehlgeschlagen. Zurückrollen: node skripte/cloudflare.mjs rollback`);
+console.log(fehler === 0 ? '\nAlles gesperrt, wie es sein soll.' : `\n${fehler} Prüfungen fehlgeschlagen. Zurückrollen, siehe docs/cloudflare-einrichtung.md.`);
 process.exit(fehler === 0 ? 0 : 1);

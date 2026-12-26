@@ -106,6 +106,13 @@ Kein hoher Befund. Skripte in einem Pfad mit Umlaut und Leerzeichen und gegen ei
 - [x] h23 mittel: Beim Löschen heißt schon die Eingabetaste Ja, ohne Terminal fragt wrangler gar nicht.
 - [x] h24 bis h29 niedrig: `rollback` mit Kennung, Wiederherstellung zurücknehmen, Zwischenablage, CI baut genau den Commit des Branches, SPEC 7, Branch in der README. „Speicherort EU“ stammt aus dem Auftrag der Eigentümerin und bleibt.
 
+### Runde 2, Anmeldung, Schnittstelle, Repo (c, d, g), Stand f1e3ee7
+Kein hoher oder mittlerer Befund. 1.936 rohe Anfragen ohne Sitzung: keine Datei, kein Datensatz. Fixes aus Runde 1 halten.
+- [x] c7 niedrig: Nach halb gescheitertem `loeschen` verweigerte das Skript die Wiederholung.
+- [x] c8 niedrig: Der Hinweis nach gescheitertem `--alle-abmelden` nannte den falschen Benutzer.
+- [x] c9 niedrig: Vertippter Name bei `neu --alle-abmelden` sah nach Erfolg aus.
+- [x] g1 niedrig: npm-Pakete hätten über den Flutter-Cache spätere Builds verändern können.
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

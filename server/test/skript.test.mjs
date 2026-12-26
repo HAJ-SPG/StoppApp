@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { DATENBANK, SERVER, wrangler } from '../skripte/wrangler.mjs';
+
+const ablage = mkdtempSync(path.join(os.tmpdir(), 'stoppapp-skript-'));
+const sql = (text) => JSON.parse(wrangler(['d1', 'execute', DATENBANK, '--local', '--yes', '--json', '--command', text],
+  { lokal: true, ablage, still: true }))[0].results;
+const skript = (...argumente) => {
+  const e = spawnSync(process.execPath, [path.join(SERVER, 'skripte', 'zugangscode.mjs'), ...argumente, '--lokal', '--ablage', ablage],
+    { encoding: 'utf8' });
+  return { status: e.status, ausgabe: e.stdout + e.stderr };
+};
+const sitzung = (benutzer) => sql(`INSERT INTO sitzungen (hash, benutzer, kennung, name, angelegt, zuletzt, laeuft_ab)
+  VALUES (hex(randomblob(32)), '${benutzer}', hex(randomblob(16)), 'Test', 1, 1, 1)`);
+const sitzungen = () => sql('SELECT benutzer FROM sitzungen ORDER BY benutzer').map((z) => z.benutzer);
+
+before(() => wrangler(['d1', 'migrations', 'apply', DATENBANK, '--local'], { lokal: true, ablage, still: true }));
+after(() => rmSync(ablage, { recursive: true, force: true }));
+
+test('scheitert das Abmelden mittendrin, nennt der Hinweis den richtigen Benutzer und die Wiederholung geht', () => {
+  assert.equal(skript('neu', '--benutzer', 'anna').status, 0);
+  sitzung('anna');
+  sitzung('haupt');
+  sql("CREATE TRIGGER stoer BEFORE DELETE ON sitzungen BEGIN SELECT RAISE(ABORT, 'x'); END");
+  const neu = skript('neu', '--benutzer', 'anna', '--alle-abmelden');
+  assert.equal(neu.status, 1);
+  assert.match(neu.ausgabe, /zugangscode\.mjs abmelden --benutzer anna/);
+  assert.equal(skript('loeschen', '--benutzer', 'anna').status, 1);
+  sql('DROP TRIGGER stoer');
+  assert.equal(skript('loeschen', '--benutzer', 'anna').status, 0);
+  assert.deepEqual(sitzungen(), ['haupt']);
+});
+
+test('ein vertippter Name sieht nicht nach Erfolg aus', () => {
+  const e = skript('neu', '--benutzer', 'ana', '--alle-abmelden');
+  assert.equal(e.status, 1);
+  assert.match(e.ausgabe, /„ana“/);
+  assert.deepEqual(sql("SELECT benutzer FROM zugangscodes WHERE benutzer = 'ana'"), []);
+  assert.match(skript('abmelden', '--benutzer', 'ana').ausgabe, /nichts geändert/);
+});
