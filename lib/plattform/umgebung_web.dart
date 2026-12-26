@@ -125,9 +125,12 @@ class _Browser implements WebUmgebung {
       return;
     }
     _pwa?.workerNehmen().callAsFunction();
-    // Ein beendeter Worker kann in Chromium noch bis zu 2 s weiterlaufen.
-    Timer(const Duration(seconds: 2), () => _schreibwache.freigeben(alt));
+    _spaeterFreigeben(alt);
   }
+
+  /// Ein beendeter Worker kann in Chromium noch bis zu 2 s weiterlaufen.
+  void _spaeterFreigeben(_Oeffnen wer) =>
+      Timer(const Duration(milliseconds: 2500), () => _schreibwache.freigeben(wer));
 
   Future<GeoeffneteDatenbank> _oeffnen(_Oeffnen oeffnen) async {
     final adresse = await _workerAdresse();
@@ -156,9 +159,9 @@ class _Browser implements WebUmgebung {
       oeffnen.pruefen();
     }
     final beenden = _pwa?.workerNehmen();
-    db.beenden = () {
+    db.beenden = (sauber) {
       beenden?.callAsFunction();
-      _schreibwache.freigeben(oeffnen);
+      sauber ? _schreibwache.freigeben(oeffnen) : _spaeterFreigeben(oeffnen);
     };
     if (ergebnis.chosenImplementation case WasmStorageImplementation.unsafeIndexedDb || WasmStorageImplementation.opfsLocks) {
       db.schreibt = (an) => an ? _schreibwache.halten(oeffnen) : _schreibwache.freigeben(oeffnen);

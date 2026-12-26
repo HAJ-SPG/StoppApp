@@ -57,9 +57,9 @@ Kein hoher oder mittlerer Befund. Prüfsummen, Nachbau von `drift_worker.js`, Ac
 - [x] Ob3 niedrig: Doppelklick auf „Überspringen“ mit mehr als 300 ms Abstand überspringt zwei Schritte.
 
 ### Datenspeicherung und PWA (O-a)
-- [ ] Oa1 mittel: Browser ohne SharedWorker, allererster Start: Hängt der Worker beim Anlegen der Tabellen und übernimmt ein zweiter Tab, überschreibt der alte Worker später alles ohne Hinweis. Wache schon ab dem Öffnen bis nach `laden()` halten, ladende Verbindung bei Übergabe schließen (`web_start.dart`, `umgebung_web.dart`).
-- [ ] Oa2 niedrig: Ein verspätetes Öffnen beendet den Worker des nächsten Versuchs (`workerNehmen`).
-- [ ] Oa3 niedrig: Auch eine beschädigte `pwa.js` im Cache heilt nicht (`index.html` siehe Oc1).
+- [x] Oa1 mittel: Browser ohne SharedWorker, allererster Start: Hängt der Worker beim Anlegen der Tabellen und übernimmt ein zweiter Tab, überschreibt der alte Worker später alles ohne Hinweis. Wache schon ab dem Öffnen bis nach `laden()` halten, ladende Verbindung bei Übergabe schließen (`web_start.dart`, `umgebung_web.dart`).
+- [x] Oa2 niedrig: Ein verspätetes Öffnen beendet den Worker des nächsten Versuchs (`workerNehmen`).
+- [x] Oa3 niedrig: Auch eine beschädigte `pwa.js` im Cache heilt nicht (`index.html` siehe Oc1).
 
 ## Befunde Nachprüfung (Stand `ad45f8b`)
 
