@@ -30,6 +30,24 @@ abstract class AbgleichNetz {
   });
 }
 
+/// Ein angemeldetes Gerät, genauer: eine Anmeldung.
+class AngemeldetesGeraet {
+  const AngemeldetesGeraet({required this.kennung, required this.name, required this.zuletzt, required this.dieses});
+  final String kennung;
+  final String name;
+
+  /// Zuletzt benutzt, auf etwa eine Stunde genau.
+  final DateTime zuletzt;
+  final bool dieses;
+}
+
+/// Verwaltet die Anmeldungen. Wirft einen [AbgleichFehler], wenn etwas nicht klappt.
+abstract class GeraeteNetz {
+  Future<List<AngemeldetesGeraet>> geraete();
+  Future<void> abmelden(String kennung);
+  Future<void> ueberallAbmelden();
+}
+
 enum AbgleichProblem {
   /// Kein Netz oder keine Antwort.
   offline,

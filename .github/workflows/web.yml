@@ -1,5 +1,7 @@
 # Baut die PWA und prüft sie im echten Browser. Das Ergebnis liegt unter
-# „Actions“ → Lauf → „Artifacts“ → stoppapp-pwa. Veröffentlicht wird in pages.yml.
+# „Actions“ → Lauf → „Artifacts“: stoppapp-pwa für GitHub Pages, stoppapp-cloudflare
+# mit Abgleich. pages.yml veröffentlicht auf GitHub Pages. Zu Cloudflare veröffentlicht
+# nur die Eigentümerin von ihrem Rechner aus (docs/cloudflare-einrichtung.md).
 name: Web
 
 on:
@@ -70,9 +72,30 @@ jobs:
           npm test
 
       - name: PWA mit Abgleich bauen
-        run: dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+        id: abgleich
+        run: |
+          dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+          summe="$(node server/skripte/fingerabdruck.mjs build/web)"
+          echo "summe=$summe" >> "$GITHUB_OUTPUT"
 
       - name: Abnahme des Abgleichs mit zwei Geräten
         run: |
           export NODE_PATH="$(npm root -g)"
           node tool/abnahme/abgleich.mjs
+
+      # Erst nach allen Prüfungen. Die Prüfsumme stammt von vor der Abnahme: Was npm
+      # nachlädt, kann die Dateien nicht unbemerkt verändern.
+      - name: Prüfsumme
+        env:
+          SUMME: ${{ steps.abgleich.outputs.summe }}
+        run: |
+          node server/skripte/fingerabdruck.mjs build/web "$SUMME"
+          echo "Prüfsumme von stoppapp-cloudflare: \`$SUMME\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stoppapp-cloudflare
+          path: build/web
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

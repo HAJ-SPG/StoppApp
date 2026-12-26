@@ -100,7 +100,9 @@ class _Browser implements WebUmgebung {
   static const _mitAbgleich = bool.fromEnvironment('ABGLEICH');
 
   @override
-  final AbgleichNetz? abgleichNetz = _mitAbgleich ? const ServerNetz(_anfragen) : null;
+  final ServerNetz? abgleichNetz = _mitAbgleich ? const ServerNetz(_anfragen) : null;
+  @override
+  GeraeteNetz? get geraeteNetz => abgleichNetz;
 
   void Function()? _wiederDa;
   @override
@@ -112,7 +114,7 @@ class _Browser implements WebUmgebung {
   }
 
   @override
-  void anmelden() => web.window.location.href = Uri.parse(web.document.baseURI).resolve('api/anmelden').toString();
+  void anmelden() => web.window.location.href = Uri.parse(web.document.baseURI).resolve('anmelden').toString();
 
   static Future<RohAntwort> _anfragen(String pfad, String? inhalt) async {
     final abbruch = web.AbortController();
@@ -126,7 +128,6 @@ class _Browser implements WebUmgebung {
                 body: inhalt?.toJS,
                 headers: {
                   'x-stoppapp': protokollFassung,
-                  'x-requested-with': 'XMLHttpRequest',
                   if (inhalt != null) 'content-type': 'application/json',
                 }.jsify()! as web.HeadersInit,
                 cache: 'no-store',

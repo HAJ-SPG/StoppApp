@@ -94,6 +94,8 @@ class FalscheUmgebung implements WebUmgebung {
 
   @override
   AbgleichNetz? abgleichNetz;
+  @override
+  GeraeteNetz? geraeteNetz;
   void Function()? wiederDa;
   int angemeldet = 0;
   @override

@@ -1,5 +1,5 @@
 // Abnahme des Abgleichs: der echte Worker mit D1 auf diesem Rechner, zwei Geräte
-// (getrennte Browserprofile). Vorher bauen:
+// (getrennte Browserprofile), Anmeldung mit echtem Zugangscode. Vorher bauen:
 //   dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
 //   (cd server && npm ci)
 //   node tool/abnahme/abgleich.mjs
@@ -14,12 +14,17 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-abgleich-'));
 const server = path.resolve('server');
 const wrangler = path.join(server, 'node_modules/wrangler/bin/wrangler.js');
-const optionen = ['--config', path.join(server, 'abnahme/wrangler.jsonc'), '--persist-to', path.join(tmp, 'd1')];
+const ablage = path.join(tmp, 'd1');
+const optionen = ['--config', path.join(server, 'wrangler.jsonc'), '--persist-to', ablage];
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 const port = 8791;
 const adresse = `http://localhost:${port}/`;
 
-execFileSync('node', [wrangler, 'd1', 'migrations', 'apply', 'stoppapp', '--local', ...optionen], { env, stdio: 'pipe' });
+execFileSync('node', [wrangler, 'd1', 'migrations', 'apply', 'stoppapp-db', '--local', ...optionen], { env, stdio: 'pipe' });
+/// Legt über das echte Skript einen Code an, wie später die Eigentümerin.
+const code = (benutzer, ...mehr) => execFileSync('node', [path.join(server, 'skripte/zugangscode.mjs'), 'neu', '--lokal',
+  '--ablage', ablage, '--benutzer', benutzer, ...mehr], { env, encoding: 'utf8' }).trim();
+const codes = { haupt: code('haupt'), andere: code('andere') };
 let worker;
 async function workerStarten() {
   worker = spawn('node', [wrangler, 'dev', '--local', '--port', `${port}`, '--inspector-port', '0', ...optionen],
@@ -36,18 +41,22 @@ async function workerStarten() {
 const workerStoppen = () => new Promise((f) => { worker.once('exit', f); process.kill(-worker.pid, 'SIGTERM'); });
 
 const fehler = [];
-async function geraet(name, konto = 'a@example.org') {
+async function geraet(name) {
   const c = await chromium.launchPersistentContext(path.join(tmp, name), {
     viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
     args: ['--enable-unsafe-swiftshader'],
   });
-  await anmelden(c, konto);
   const p = c.pages()[0] ?? await c.newPage();
   p.on('pageerror', (e) => fehler.push(`${name}: ${e.message}`));
   p.on('console', (m) => { if (/Content Security Policy/.test(m.text())) fehler.push(`${name}: ${m.text()}`); });
   return { c, p };
 }
-const anmelden = (c, konto = 'a@example.org') => c.addCookies([{ name: 'abnahme', value: konto, url: adresse }]);
+/// Füllt die Anmeldeseite aus, auf der [p] gerade steht.
+async function anmelden(p, eingabe = codes.haupt, name = '') {
+  await p.getByLabel('Zugangscode').fill(eingabe);
+  await p.getByLabel('Name dieses Geräts').fill(name);
+  await p.getByRole('button', { name: 'Anmelden' }).click();
+}
 const knopf = (p, name) => p.getByRole('button', { name });
 /// Text oder Beschriftung: Flutter fasst Texte im Semantik-Baum oft zusammen.
 const text = (p, t) => p.getByText(t).or(p.locator(`[aria-label*="${t}"]`));
@@ -60,10 +69,18 @@ async function klick(l) {
 }
 /// Der andere Tab bemerkt Neues spätestens nach einer Minute oder sobald man ihn ansieht.
 const ansehen = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')));
-const saetze = async (konto = 'a@example.org') => {
+const beobachter = {};
+/// Eine eigene Anmeldung ohne Browser, um in die Datenbank zu sehen.
+async function sitzung(konto) {
+  beobachter[konto] ??= await fetch(`${adresse}anmelden`, {
+    method: 'POST', redirect: 'manual', headers: { origin: adresse.slice(0, -1) }, body: new URLSearchParams({ code: codes[konto], geraet: 'Abnahme' }),
+  }).then((r) => { assert.equal(r.status, 303); return r.headers.get('set-cookie').split(';')[0]; });
+  return beobachter[konto];
+}
+const saetze = async (konto = 'haupt') => {
   const alle = [];
   for (let seit = 0; ;) {
-    const d = await (await fetch(`${adresse}api/abgleich?seit=${seit}`, { headers: { cookie: `abnahme=${konto}`, 'x-stoppapp': '1' } })).json();
+    const d = await (await fetch(`${adresse}api/abgleich?seit=${seit}`, { headers: { cookie: await sitzung(konto), 'x-stoppapp': '1' } })).json();
     alle.push(...d.saetze);
     if (!d.mehr) return alle;
     seit = d.nummer;
@@ -83,19 +100,42 @@ async function schritt(name, f) {
   console.log(`ok  ${name} (${Date.now() - t} ms)`);
 }
 
-let handy, pc, code = 0;
+let handy, pc, ergebnis = 0;
 try {
   await workerStarten();
   await schritt('ohne Anmeldung kommt keine Datei', async () => {
-    for (const pfad of ['', 'index.html', 'main.dart.js', 'sw.js', 'manifest.json', 'icons/icon-192.png', 'api/abgleich?seit=0']) {
+    for (const pfad of ['main.dart.js', 'sw.js', 'manifest.json', 'icons/icon-192.png', 'api/abgleich?seit=0']) {
       const r = await fetch(adresse + pfad);
       assert.equal(r.status, 403, pfad);
-      assert.ok((await r.text()).length < 100, pfad);
+      assert.equal(await r.text(), '{"fehler":"anmelden"}', pfad);
     }
+    const seite = await (await fetch(adresse)).text();
+    assert.match(seite, /Zugangscode/);
+    assert.doesNotMatch(seite, /flutter|<script/);
   });
   handy = await geraet('handy');
+  await schritt('Anmeldung: falscher Code, dann der richtige klein und ohne Striche', async () => {
+    await handy.p.goto(adresse);
+    if (process.env.BILDER) {
+      await handy.p.screenshot({ path: path.join(process.env.BILDER, 'anmeldung-hell.png') });
+      await handy.p.emulateMedia({ colorScheme: 'dark' });
+      await handy.p.screenshot({ path: path.join(process.env.BILDER, 'anmeldung-dunkel.png') });
+      await handy.p.emulateMedia({ colorScheme: 'light' });
+    }
+    await anmelden(handy.p, codes.haupt.slice(0, -1) + (codes.haupt.endsWith('A') ? 'C' : 'A'));
+    await da(handy.p.getByText('Der Zugangscode stimmt nicht'));
+    if (process.env.BILDER) await handy.p.screenshot({ path: path.join(process.env.BILDER, 'anmeldung-falsch.png') });
+    await anmelden(handy.p, codes.haupt.toLowerCase().replaceAll('-', ''), 'Mein Handy');
+    await da(knopf(handy.p, 'Erste Messung'));
+    assert.equal(handy.p.url(), adresse);
+    const [c, ...mehr] = await handy.c.cookies();
+    assert.equal(mehr.length, 0);
+    assert.deepEqual([c.name, c.httpOnly, c.secure, c.sameSite, c.path], ['__Host-stoppapp', true, true, 'Lax', '/']);
+    assert.ok(c.expires - Date.now() / 1000 > 360 * 86400);
+    assert.equal(await handy.p.evaluate(() => document.cookie), '');
+  });
   await schritt('App startet unter „/“, Manifest und Service Worker gehen', async () => {
-    const r = await handy.p.goto(adresse);
+    const r = await handy.p.reload();
     assert.equal(r.status(), 200);
     assert.match(r.headers()['content-security-policy'], /frame-ancestors 'none'/);
     await da(knopf(handy.p, 'Erste Messung'));
@@ -116,6 +156,7 @@ try {
   pc = await geraet('pc');
   await schritt('am PC läuft sie und wird gestoppt', async () => {
     await pc.p.goto(adresse);
+    await anmelden(pc.p);
     await klick(knopf(pc.p, /Stopp/));
     await warten(async () => (await messungen())[0].inhalt.stopp !== null, 'Stopp kommt nicht an');
     await ansehen(handy.p);
@@ -149,14 +190,23 @@ try {
       const treffer = [];
       for (const n of await caches.keys()) {
         const c = await caches.open(n);
-        for (const r of await c.keys()) if ((await (await c.match(r)).clone().text()).includes('"fehler":"anmelden"')) treffer.push(r.url);
+        for (const r of await c.keys()) if (/"fehler":"anmelden"|name="code"/.test(await (await c.match(r)).clone().text())) treffer.push(r.url);
       }
       return treffer;
     });
     assert.deepEqual(abgelehnt, []);
-    await anmelden(handy.c);
+    await handy.c.setOffline(true);
+    await klick(knopf(handy.p, 'Anmelden'));
+    await da(text(handy.p, 'gerade nicht erreichbar'));
+    await handy.c.setOffline(false);
     await ansehen(handy.p);
-    await weg(knopf(handy.p, 'Anmelden'));
+    await klick(knopf(handy.p, 'Anmelden'));
+    await klick(handy.p.getByRole('link', { name: 'Zurück zur App' }));
+    await da(knopf(handy.p, /Stopp/));
+    await klick(knopf(handy.p, 'Anmelden'));
+    await handy.p.waitForURL(`${adresse}anmelden`);
+    await anmelden(handy.p, codes.haupt, 'Mein Handy');
+    await da(knopf(handy.p, /Stopp/));
     await warten(async () => (await messungen()).length === 3, 'Messung fehlt nach der Anmeldung');
     await ansehen(pc.p);
     await klick(knopf(pc.p, /Stopp/));
@@ -173,18 +223,58 @@ try {
   });
   await schritt('Einstellungen zeigen den Abgleich', async () => {
     await klick(knopf(pc.p, 'Einstellungen'));
-    await da(text(pc.p, 'Angemeldet als a@example.org'));
+    await da(text(pc.p, 'Mein Handy'));
     await klick(knopf(pc.p, 'Jetzt abgleichen'));
     await da(text(pc.p, 'Abgeglichen: gerade eben'));
-    if (process.env.BILD) await pc.p.screenshot({ path: process.env.BILD });
+    if (process.env.BILDER) {
+      await pc.p.mouse.move(195, 500);
+      await pc.p.mouse.wheel(0, 400);
+      await pc.p.waitForTimeout(500);
+      await pc.p.screenshot({ path: path.join(process.env.BILDER, 'einstellungen.png') });
+    }
   });
-  await schritt('anderes Konto: nichts vermischt sich', async () => {
+  await schritt('Handy vom PC aus abmelden: Daten bleiben dort, Abgleich endet', async () => {
+    await klick(pc.p.getByRole('button', { name: 'Mein Handy abmelden' }));
+    await klick(pc.p.getByRole('button', { name: 'Abmelden', exact: true }));
+    await weg(text(pc.p, 'Mein Handy'));
+    await ansehen(handy.p);
+    await da(knopf(handy.p, 'Anmelden'));
+  });
+  await schritt('neuer Code: der alte gilt nicht mehr, alle sind abgemeldet', async () => {
+    const alt = codes.haupt;
+    codes.haupt = code('haupt', '--alle-abmelden');
+    delete beobachter.haupt;
+    await klick(knopf(handy.p, 'Anmelden'));
+    await handy.p.waitForURL(`${adresse}anmelden`);
+    await anmelden(handy.p, alt);
+    await da(handy.p.getByText('Der Zugangscode stimmt nicht'));
+    await anmelden(handy.p);
+    await klick(knopf(handy.p, 'Einstellungen'));
+    await da(text(handy.p, 'Abgeglichen: gerade eben'));
+  });
+  await schritt('andere Person am PC: nichts vermischt sich', async () => {
     const vorher = (await saetze()).length;
-    await anmelden(pc.c, 'b@example.org');
     await pc.p.reload();
+    await klick(knopf(pc.p, 'Anmelden'));
+    await pc.p.waitForURL(`${adresse}anmelden`);
+    await anmelden(pc.p, codes.andere);
     await klick(knopf(pc.p, 'Einstellungen'));
-    await da(text(pc.p, 'angemeldet ist jemand anderes'));
-    assert.equal((await saetze('b@example.org')).length, 0);
+    await da(text(pc.p, 'gehören zu einem anderen Zugangscode'));
+    assert.equal((await saetze('andere')).length, 0);
+    assert.equal((await saetze()).length, vorher);
+    await klick(knopf(pc.p, 'Daten hier entfernen'));
+    await klick(pc.p.getByRole('button', { name: 'Entfernen', exact: true }));
+    await da(text(pc.p, 'Abgeglichen: gerade eben'));
+    assert.equal((await saetze()).length, vorher);
+  });
+  await schritt('dieses Gerät abmelden und Daten entfernen', async () => {
+    const vorher = (await saetze()).length;
+    await klick(handy.p.getByRole('button', { name: /abmelden$/ }).filter({ hasNotText: 'Überall' }));
+    await klick(knopf(handy.p, 'Abmelden und Daten entfernen'));
+    await da(text(handy.p, 'Anmeldung nötig'));
+    await handy.p.reload();
+    await da(knopf(handy.p, 'Erste Messung'));
+    assert.equal((await handy.c.cookies()).length, 0);
     assert.equal((await saetze()).length, vorher);
   });
   assert.deepEqual(fehler, []);
@@ -192,10 +282,10 @@ try {
   console.error(e, fehler);
   for (const [n, g] of Object.entries({ handy, pc })) await g?.p.screenshot({ path: path.join(tmp, `${n}.png`) }).catch(() => {});
   console.error(`Bilder: ${tmp}`);
-  code = 1;
+  ergebnis = 1;
 } finally {
   await Promise.all([handy?.c.close(), pc?.c.close()]);
   if (worker && worker.exitCode === null) await workerStoppen();
 }
-if (code === 0) fs.rmSync(tmp, { recursive: true, force: true });
-process.exit(code);
+if (ergebnis === 0) fs.rmSync(tmp, { recursive: true, force: true });
+process.exit(ergebnis);

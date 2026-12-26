@@ -64,6 +64,9 @@ abstract class WebUmgebung {
   /// Verbindung für den Abgleich. `null`, wo es keinen gibt (GitHub Pages).
   AbgleichNetz? get abgleichNetz;
 
+  /// Verwaltung der angemeldeten Geräte, `null` ohne Abgleich.
+  GeraeteNetz? get geraeteNetz;
+
   /// Meldet, wenn die App wieder sichtbar oder das Netz wieder da ist.
   set beiWiederDa(void Function()? f);
   bool get sichtbar;

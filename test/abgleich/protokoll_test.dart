@@ -36,6 +36,27 @@ void main() {
         throwsA(isA<AbgleichFehler>().having((e) => e.problem, 'problem', AbgleichProblem.offline)));
   });
 
+  test('angemeldete Geräte holen und abmelden', () async {
+    final anfragen = <(String, String?)>[];
+    var antwort = const RohAntwort(200, '{"geraete":[{"kennung":"a1","name":"Handy","zuletzt":5,"dieses":true}]}');
+    final netz = ServerNetz((pfad, inhalt) async {
+      anfragen.add((pfad, inhalt));
+      return antwort;
+    });
+    final g = (await netz.geraete()).single;
+    expect((g.kennung, g.name, g.zuletzt.millisecondsSinceEpoch, g.dieses), ('a1', 'Handy', 5, true));
+    antwort = const RohAntwort(200, '{"abgemeldet":true}');
+    await netz.abmelden('a1');
+    await netz.ueberallAbmelden();
+    expect(anfragen, [
+      ('api/geraete', null),
+      ('api/abmelden', '{"kennung":"a1"}'),
+      ('api/abmelden', '{"alle":true}'),
+    ]);
+    antwort = const RohAntwort(200, '{"geraete":[{}]}');
+    await expectLater(netz.geraete(), throwsA(isA<AbgleichFehler>()));
+  });
+
   test('Zustand in Worten', () {
     final jetzt = DateTime(2026, 11, 6, 12);
     String text(AbgleichZustand z, {bool offen = false}) => abgleichText(z, offen: offen, jetzt: jetzt);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../abgleich/abgleich_dienst.dart';
 import '../abgleich/abgleicher.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
@@ -64,7 +65,7 @@ class MitHinweisleiste extends ConsumerWidget {
       return _Streifen(
         text: 'Zum Abgleichen bitte wieder anmelden. Hier geht alles weiter wie gewohnt.',
         knopf: 'Anmelden',
-        onTap: () => anmelden(dienst, web),
+        onTap: () => anmelden(context, dienst, ref.read(abgleichProvider), web),
         farbe: f.bandLeise,
       );
     }
@@ -87,8 +88,16 @@ Future<void> neueVersionLaden(StoppDienst dienst, WebUmgebung web) async {
   web.neueVersionLaden();
 }
 
-/// Verlässt die App erst, wenn alles gespeichert ist.
-Future<void> anmelden(StoppDienst dienst, WebUmgebung web) async {
+/// Verlässt die App erst, wenn alles gespeichert und der Server erreichbar ist.
+/// Ohne Netz zeigte die installierte App sonst nur eine Fehlerseite ohne Zurück.
+Future<void> anmelden(BuildContext context, StoppDienst dienst, AbgleichDienst? abgleich, WebUmgebung web) async {
+  await abgleich?.jetzt();
+  final problem = abgleich?.zustand.problem;
+  if (problem == null) return;
+  if (problem != AbgleichProblem.anmelden) {
+    if (context.mounted) fehlerZeigen(context, 'Die Anmeldung ist gerade nicht erreichbar. Prüfe die Verbindung.');
+    return;
+  }
   await dienst.gespeichert;
   if (!dienst.allesGespeichert) await dienst.erneutSpeichern();
   if (dienst.allesGespeichert) web.anmelden();

@@ -20,7 +20,7 @@ typedef Anfrage = Future<RohAntwort> Function(String pfad, String? inhalt);
 const protokollFassung = '1';
 
 /// Übersetzt zwischen [Abgleicher] und der Schnittstelle des Workers.
-class ServerNetz implements AbgleichNetz {
+class ServerNetz implements AbgleichNetz, GeraeteNetz {
   const ServerNetz(this._anfrage);
   final Anfrage _anfrage;
 
@@ -57,6 +57,26 @@ class ServerNetz implements AbgleichNetz {
         }));
     return status == 409 ? null : _lesen(() => d['nummer']! as int);
   }
+
+  @override
+  Future<List<AngemeldetesGeraet>> geraete() async {
+    final (_, d) = await _fragen('api/geraete', null);
+    return _lesen(() => [
+          for (final g in (d['geraete']! as List).cast<Map<String, Object?>>())
+            AngemeldetesGeraet(
+              kennung: g['kennung']! as String,
+              name: g['name']! as String,
+              zuletzt: DateTime.fromMillisecondsSinceEpoch(g['zuletzt']! as int),
+              dieses: g['dieses']! as bool,
+            ),
+        ]);
+  }
+
+  @override
+  Future<void> abmelden(String kennung) => _fragen('api/abmelden', jsonEncode({'kennung': kennung}));
+
+  @override
+  Future<void> ueberallAbmelden() => _fragen('api/abmelden', jsonEncode({'alle': true}));
 
   Future<(int, Map<String, Object?>)> _fragen(String pfad, String? inhalt) async {
     final RohAntwort a;
