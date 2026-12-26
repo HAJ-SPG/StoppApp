@@ -43,6 +43,17 @@ test('ein vertippter Name sieht nicht nach Erfolg aus', () => {
   assert.match(skript('abmelden', '--benutzer', 'ana').ausgabe, /nichts geändert/);
 });
 
+test('auf dem Stand vor einer Migration bricht „nach-wiederherstellung“ ab, bevor es etwas löscht', () => {
+  assert.equal(skript('neu').status, 0);
+  sql('ALTER TABLE konten RENAME COLUMN zurueck_nummer TO fehlt');
+  const e = skript('nach-wiederherstellung');
+  sql('ALTER TABLE konten RENAME COLUMN fehlt TO zurueck_nummer');
+  assert.equal(e.status, 1);
+  assert.match(e.ausgabe, /migrations apply/);
+  assert.equal(sql('SELECT benutzer FROM zugangscodes').length, 1);
+  sql('DELETE FROM zugangscodes');
+});
+
 test('nach einer Wiederherstellung: neue Epoche, die alte bleibt als Marke, kein alter Code gilt', () => {
   sql("INSERT INTO konten (benutzer, epoche, nummer) VALUES ('haupt', 'alt', 7)");
   assert.equal(skript('neu').status, 0);

@@ -101,7 +101,7 @@ await ausfuehren(async () => {
       if (warnung) throw new Abbruch(warnung);
       if (process.stdout.isTTY) {
         console.log(ersetzt ? `Der neue Zugangscode von „${o.benutzer}“ gilt, der alte nicht mehr.`
-          : `Neuer Zugang „${o.benutzer}“ angelegt, noch ohne Messungen.`);
+          : `Neuer Zugang „${o.benutzer}“ angelegt. Gibt es unter diesem Namen schon Messungen, gehören sie dazu.`);
       }
       return;
     }
@@ -118,6 +118,13 @@ await ausfuehren(async () => {
       return;
     case 'nach-wiederherstellung':
       // Mit dem alten Stand wären auch alte Codes und Sitzungen wieder gültig.
+      try {
+        sql('SELECT zurueck_epoche, zurueck_nummer FROM konten LIMIT 1');
+      } catch (e) {
+        if (!(e instanceof Abbruch)) throw e;
+        throw new Abbruch('Die Datenbank ist nicht erreichbar oder älter als diese Fassung. Es wurde nichts geändert.\n' +
+          `Starte zuerst: node skripte/cloudflare.mjs d1 migrations apply ${DATENBANK} --remote`);
+      }
       sql('DELETE FROM zugangscodes');
       sql('DELETE FROM sitzungen');
       // Alle Geräte führen danach neu zusammen, statt auf dem alten Stand aufzubauen.

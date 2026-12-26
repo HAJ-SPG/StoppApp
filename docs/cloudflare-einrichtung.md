@@ -242,11 +242,12 @@ node skripte/cloudflare.mjs d1 time-travel restore stoppapp-db --bookmark=KENNUN
 Schritt 2:
 
 ```sh
+node skripte/cloudflare.mjs d1 migrations apply stoppapp-db --remote
 node skripte/zugangscode.mjs nach-wiederherstellung
 node skripte/zugangscode.mjs neu
 ```
 
-`nach-wiederherstellung` ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Danach meldest du alle Geräte neu an. Haben andere Personen einen Zugang, brauchen auch sie einen neuen Code (`neu --benutzer NAME`).
+Der erste Befehl bringt einen älteren Stand auf den Aufbau, den die App braucht. Meist meldet er, dass nichts zu tun ist. `nach-wiederherstellung` ist nötig, weil sonst auch alte, längst ersetzte Codes wieder gälten. Danach meldest du alle Geräte neu an. Haben andere Personen einen Zugang, brauchen auch sie einen neuen Code (`neu --benutzer NAME`).
 
 ## Alles wieder löschen
 

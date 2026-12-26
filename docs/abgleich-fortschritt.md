@@ -138,6 +138,12 @@ Kein hoher Befund. Störungen, Updates mit und ohne Sitzung, Offline-Start und C
 - [x] f1 mittel: Escape schloss Dialoge nur in der Hälfte der Fälle.
 - [x] f2 bis f6 niedrig: Geräteliste blieb auf „nicht erreichbar“, Rückweg bei falschem Zugangscode, „Anmelden“ ohne Reaktion bei schlechtem Netz, Abstand bei 320 px, Gerätename nach „Zu viele Versuche“.
 
+### Runde 3, Kontrolle ohne Abgleich, Stand 3486bb6
+Fixes c7 bis c9, f1 bis f6, b1, b2, h20 bis h29 wirken.
+- [x] c10 mittel: Nach einer Wiederherstellung meldete das Skript „noch ohne Messungen“, obwohl sie da sind.
+- [x] h30 niedrig: Wiederherstellung auf einen Stand vor einer Migration.
+- [x] h31 niedrig: README bei „Daten nicht erreichbar“.
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.
