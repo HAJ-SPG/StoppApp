@@ -67,8 +67,12 @@ void main() {
 
   testWidgets('leeres Gerät holt beim Öffnen alles, abgelaufene Anmeldung stört nicht', (tester) async {
     final server = TestServer();
-    final a = StoppDienst(daten: abgleichEinschalten(beispielDaten()), uhr: FesteUhr(um(7, 0)))..tagesSicherstellen();
-    await tester.runAsync(Abgleicher(dienst: a, netz: TestNetz(server)).abgleichen);
+    // In echter Zeit angelegt, sonst wartet runAsync ewig auf die Testzeit.
+    final a = (await tester.runAsync(() async {
+      final a = StoppDienst(daten: abgleichEinschalten(beispielDaten()), uhr: FesteUhr(um(7, 0)))..tagesSicherstellen();
+      await Abgleicher(dienst: a, netz: TestNetz(server)).abgleichen();
+      return a;
+    }))!;
 
     final netz = _Abgelaufen(server);
     final u = umgebung(netz);
