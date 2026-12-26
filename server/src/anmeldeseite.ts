@@ -18,6 +18,7 @@ label { display: block; margin: 0 0 6px; font-weight: 700; }
 small { font-weight: 400; color: var(--muted); font-size: 1rem; }
 input { width: 100%; min-height: 52px; margin: 0 0 20px; padding: 0 16px; font: inherit; color: var(--ink);
   background: var(--surface); border: 2px solid var(--ink); border-radius: 24px 24px 4px 24px; }
+input::placeholder { color: var(--muted); opacity: 1; }
 .versteckt { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
 button { min-height: 52px; padding: 0 28px; font: inherit; font-weight: 700; color: #11151C; background: #FFC71F;
   border: 2px solid var(--ink); border-radius: 24px 24px 4px 24px; cursor: pointer; }

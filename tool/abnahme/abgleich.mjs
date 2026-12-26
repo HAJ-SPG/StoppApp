@@ -135,9 +135,10 @@ try {
     assert.equal(await handy.p.evaluate(() => document.cookie), '');
   });
   await schritt('App startet unter „/“, Manifest und Service Worker gehen', async () => {
-    const r = await handy.p.reload();
-    assert.equal(r.status(), 200);
-    assert.match(r.headers()['content-security-policy'], /frame-ancestors 'none'/);
+    const r = await fetch(adresse, { headers: { cookie: await sitzung('haupt') } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-security-policy'), /script-src 'self'.*frame-ancestors 'none'/);
+    await handy.p.reload();
     await da(knopf(handy.p, 'Erste Messung'));
     await handy.p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
     const cdp = await handy.c.newCDPSession(handy.p);
@@ -205,7 +206,7 @@ try {
     await da(knopf(handy.p, /Stopp/));
     await klick(knopf(handy.p, 'Anmelden'));
     await handy.p.waitForURL(`${adresse}anmelden`);
-    await anmelden(handy.p, codes.haupt, 'Mein Handy');
+    await anmelden(handy.p, codes.haupt, 'Handy neu');
     await da(knopf(handy.p, /Stopp/));
     await warten(async () => (await messungen()).length === 3, 'Messung fehlt nach der Anmeldung');
     await ansehen(pc.p);
@@ -234,9 +235,9 @@ try {
     }
   });
   await schritt('Handy vom PC aus abmelden: Daten bleiben dort, Abgleich endet', async () => {
-    await klick(pc.p.getByRole('button', { name: 'Mein Handy abmelden' }));
+    await klick(pc.p.getByRole('button', { name: 'Handy neu abmelden' }));
     await klick(pc.p.getByRole('button', { name: 'Abmelden', exact: true }));
-    await weg(text(pc.p, 'Mein Handy'));
+    await weg(text(pc.p, 'Handy neu'));
     await ansehen(handy.p);
     await da(knopf(handy.p, 'Anmelden'));
   });
