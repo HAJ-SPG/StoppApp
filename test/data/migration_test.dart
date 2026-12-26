@@ -130,14 +130,16 @@ void main() {
     final speicher = DriftSpeicher(db);
     await speicher.speichern(const Datenbestand(), beispielDaten());
     final uhr = FesteUhr(um(7, 0));
+    const weg = 77;
     final s = StoppDienst(daten: await speicher.laden(), uhr: uhr, speicher: speicher);
     s.abgleichUebernehmen(abgleichEinschalten(s.daten));
     s.tagesSicherstellen();
     s.abgleichStandSetzen(AbgleichStand(
         geraet: s.daten.abgleich!.geraet, konto: 'person@example.org', epoche: 'e', nummer: 12, basis: s.daten,
         unterwegs: Sendung(
-            kennung: 'x', saetze: unterschiede(const Datenbestand(), s.daten), zurueck: const Marke('alt', 7)),
-        rueckkehr: const Marke('alt', 7)));
+            kennung: 'x', saetze: [for (final x in unterschiede(const Datenbestand(), s.daten)) x.mitFassung(3)]),
+        fassungen: {(Art.tagesausnahme, '$freitag'): 4, (Art.ereignis, '$weg'): 2},
+        fehlt: {(Art.ereignis, '$weg')}));
     final basis = s.daten.abgleich!.basis;
     s.starten();
     uhr.vor(const Duration(minutes: 5));
@@ -156,15 +158,17 @@ void main() {
       expect(unterschiede(a.basis, s.daten.abgleich!.basis), isEmpty);
       expect((a.geraet, a.konto, a.epoche, a.nummer), (s.daten.abgleich!.geraet, 'person@example.org', 'e', 12));
       expect(a.unterwegs?.kennung, s.daten.abgleich!.unterwegs?.kennung);
-      expect(a.unterwegs?.zurueck?.toJson(), s.daten.abgleich!.unterwegs?.zurueck?.toJson());
-      expect(a.rueckkehr?.toJson(), {'epoche': 'alt', 'nummer': 7});
+      expect(a.unterwegs?.saetze.map((x) => x.fassung).toSet(), s.daten.abgleich!.unterwegs?.saetze.map((x) => x.fassung).toSet());
+      expect(a.fassungen, s.daten.abgleich!.fassungen);
+      expect(a.fehlt, s.daten.abgleich!.fehlt);
     }
 
     await pruefen();
     expect(unterschiede(basis, s.daten.abgleich!.basis), isEmpty);
     expect(await db.select(db.abgleichOffen).get(), isNotEmpty);
 
-    s.abgleichStandSetzen(s.daten.abgleich!.kopie(basis: s.daten, angekommen: true));
+    s.abgleichStandSetzen(s.daten.abgleich!.kopie(
+        basis: s.daten, fassungen: {(Art.ereignis, '$weg'): 3}, fehlt: const {}, angekommen: true));
     await s.gespeichert;
     await pruefen();
     expect(await db.select(db.abgleichOffen).get(), isEmpty);
@@ -174,6 +178,7 @@ void main() {
     final leer = await speicher.laden();
     expect(unterschiede(const Datenbestand(), leer), isEmpty);
     expect(leer.abgleich!.konto, isNull);
+    expect(leer.abgleich!.fassungen, isEmpty);
     await db.close();
   });
 }

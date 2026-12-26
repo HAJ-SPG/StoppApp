@@ -291,7 +291,7 @@ void main() {
 
   test('Datensätze: Rundreise und Ablehnung ungültiger Werte', () {
     final d = abgleichEinschalten(beispielDaten());
-    final saetze = [for (final s in unterschiede(const Datenbestand(), d)) Satz.fromJson(s.toJson())];
+    final saetze = [for (final s in unterschiede(const Datenbestand(), d)) Satz.fromJson(s.mitFassung(3).toJson())];
     expect(unterschiede(mitSaetzen(const Datenbestand(), saetze), d), isEmpty);
     for (final j in <Object?>[
       null,
@@ -301,7 +301,10 @@ void main() {
       {'art': 'tagesausnahme', 'schluessel': '2026-02-30', 'inhalt': null},
       {'art': 'messung', 'schluessel': '1', 'inhalt': {'ereignis': 1, 'start': 5, 'stopp': 5, 'tag': '2026-01-01'}},
     ]) {
-      expect(() => Satz.fromJson(j), throwsFormatException, reason: '$j');
+      expect(() => Satz.fromJson(j is Map ? {...j, 'fassung': 1} : j), throwsFormatException, reason: '$j');
+    }
+    for (final f in [null, 0, '1']) {
+      expect(() => Satz.fromJson({...saetze.first.toJson(), 'fassung': f}), throwsFormatException);
     }
   });
 
@@ -407,7 +410,7 @@ void main() {
 
   test('Messungen vor 1970 lassen sich übertragen', () {
     final m = Messung(id: 5, ereignisId: 1, start: DateTime.utc(1969, 12, 30, 8), stopp: DateTime.utc(1969, 12, 30, 9), tag: const Tag(1969, 12, 30));
-    expect(Satz.fromJson(Satz(Art.messung, '5', m).toJson()).wert, m);
+    expect(Satz.fromJson(Satz(Art.messung, '5', m, fassung: 1).toJson()).wert, m);
   });
 
   int id(StoppDienst d, String name) => d.daten.ereignisse.values.firstWhere((e) => e.name == name).id;

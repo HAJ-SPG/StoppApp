@@ -120,6 +120,7 @@ class DriftSpeicher implements d.Speicher {
     final einstellungen = await db.select(db.einstellungen).get();
     final abgleich = await db.select(db.abgleich).get();
     final offen = await db.select(db.abgleichOffen).get();
+    final fassungen = await db.select(db.abgleichFassungen).get();
 
     final schritteJeKette = <int, List<int>>{};
     for (final s in schritte) {
@@ -177,11 +178,12 @@ class DriftSpeicher implements d.Speicher {
             ? gespeichert
             : d.standardTageswechsel,
       ),
-    ), {for (final a in abgleich) a.schluessel: a.wert}, offen);
+    ), {for (final a in abgleich) a.schluessel: a.wert}, offen, fassungen);
   }
 
   /// Die Basis ist der aktuelle Stand, zurückgerechnet um die offenen Datensätze.
-  static d.Datenbestand _mitAbgleich(d.Datenbestand daten, Map<String, String> werte, List<AbgleichOffenZeile> offen) {
+  static d.Datenbestand _mitAbgleich(d.Datenbestand daten, Map<String, String> werte,
+      List<AbgleichOffenZeile> offen, List<AbgleichFassungZeile> fassungen) {
     final geraet = werte['geraet'];
     if (geraet == null) return daten;
     final unterwegs = werte['unterwegs'];
@@ -196,7 +198,11 @@ class DriftSpeicher implements d.Speicher {
             d.Satz.lesen(d.Art.values.byName(o.art), o.schluessel, o.basis == null ? null : jsonDecode(o.basis!)),
         ]),
         unterwegs: unterwegs == null ? null : _sendung(unterwegs),
-        rueckkehr: d.Marke.fromJson(jsonDecode(werte['rueckkehr'] ?? 'null')),
+        fassungen: {for (final f in fassungen) (d.Art.values.byName(f.art), f.schluessel): f.fassung},
+        fehlt: {
+          for (final f in fassungen)
+            if (f.fehlt) (d.Art.values.byName(f.art), f.schluessel),
+        },
       ),
     );
   }
@@ -219,7 +225,6 @@ class DriftSpeicher implements d.Speicher {
           'epoche': ?s.epoche,
           'nummer': '${s.nummer}',
           if (s.unterwegs case final u?) 'unterwegs': jsonEncode(u.toJson()),
-          if (s.rueckkehr case final r?) 'rueckkehr': jsonEncode(r.toJson()),
         };
 
   /// Offene Datensätze mit ihrem Inhalt in der Basis.
@@ -391,6 +396,7 @@ class DriftSpeicher implements d.Speicher {
       if (werteAlt[e.key] == e.value) continue;
       b.insertAllOnConflictUpdate(db.abgleich, [AbgleichCompanion.insert(schluessel: e.key, wert: e.value)]);
     }
+    _fassungenSchreiben(b, alt.abgleich, neu.abgleich);
     final offenAlt = _offeneSaetze(alt), offenNeu = _offeneSaetze(neu);
     if (offenNeu.isEmpty) {
       if (offenAlt.isNotEmpty) b.deleteAll(db.abgleichOffen);
@@ -406,5 +412,21 @@ class DriftSpeicher implements d.Speicher {
           AbgleichOffenCompanion.insert(art: e.key.$1.name, schluessel: e.key.$2, basis: Value(e.value)),
     ];
     if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichOffen, geaendert);
+  }
+
+  void _fassungenSchreiben(Batch b, d.AbgleichStand? alt, d.AbgleichStand? neu) {
+    if (identical(alt?.fassungen, neu?.fassungen) && identical(alt?.fehlt, neu?.fehlt)) return;
+    if (neu == null || neu.fassungen.isEmpty) return b.deleteAll(db.abgleichFassungen);
+    for (final (art, k) in alt?.fassungen.keys ?? const <(d.Art, String)>[]) {
+      if (neu.fassungen.containsKey((art, k))) continue;
+      b.deleteWhere(db.abgleichFassungen, (f) => f.art.equals(art.name) & f.schluessel.equals(k));
+    }
+    final geaendert = [
+      for (final MapEntry(:key, :value) in neu.fassungen.entries)
+        if (alt?.fassungen[key] != value || alt!.fehlt.contains(key) != neu.fehlt.contains(key))
+          AbgleichFassungenCompanion.insert(
+              art: key.$1.name, schluessel: key.$2, fassung: value, fehlt: neu.fehlt.contains(key)),
+    ];
+    if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichFassungen, geaendert);
   }
 }

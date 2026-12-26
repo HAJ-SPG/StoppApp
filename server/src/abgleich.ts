@@ -63,13 +63,16 @@ const FELDER: Record<string, Record<string, Pruefung>> = {
   },
 };
 
+type Zeile = [art: string, schluessel: string, inhalt: string | null, fassung: number];
+
 /** Zeile für die Datenbank oder `null`, wenn der Datensatz nicht stimmt. */
-function zeile(satz: unknown): [string, string, string | null] | null {
+function zeile(satz: unknown): Zeile | null {
   if (!objekt(satz)) return null;
-  const { art, schluessel, inhalt } = satz;
+  const { art, schluessel, inhalt, fassung } = satz;
   if (typeof art !== 'string' || typeof schluessel !== 'string') return null;
+  if (typeof fassung !== 'number' || !zahl(1, G)(fassung)) return null;
   if (!Object.hasOwn(SCHLUESSEL, art) || !SCHLUESSEL[art]!(schluessel)) return null;
-  if (inhalt === null) return art === 'einstellung' ? null : [art, schluessel, null];
+  if (inhalt === null) return art === 'einstellung' ? null : [art, schluessel, null, fassung];
   if (!objekt(inhalt)) return null;
   const felder = FELDER[art]!;
   const namen = Object.keys(felder);
@@ -78,19 +81,13 @@ function zeile(satz: unknown): [string, string, string | null] | null {
   const { start, stopp } = inhalt;
   if (art === 'messung' && typeof stopp === 'number' && stopp <= (start as number)) return null;
   const json = JSON.stringify(inhalt);
-  return json.length > INHALT_ZEICHEN ? null : [art, schluessel, json];
+  return json.length > INHALT_ZEICHEN ? null : [art, schluessel, json, fassung];
 }
 
 interface Konto {
   epoche: string;
   nummer: number;
-  zurueck_epoche: string | null;
-  zurueck_nummer: number | null;
 }
-
-/** Früherer Stand, den ein Gerät nach dem Zurücksetzen wieder ganz übertragen hat. */
-const istMarke = (x: unknown): x is { epoche: string; nummer: number } =>
-  objekt(x) && typeof x.epoche === 'string' && KENNUNG.test(x.epoche) && zahl(0, G)(x.nummer);
 
 /** Änderungen nach `seit`, höchstens eine Seite. */
 export async function holen(url: URL, benutzer: string, env: Umgebung): Promise<Response> {
@@ -100,9 +97,9 @@ export async function holen(url: URL, benutzer: string, env: Umgebung): Promise<
   // In einem Paket, damit Nummer und Datensätze zum selben Stand gehören.
   const lesen = () =>
     env.DB.batch([
-      env.DB.prepare('SELECT epoche, nummer, zurueck_epoche, zurueck_nummer FROM konten WHERE benutzer = ?1').bind(benutzer),
+      env.DB.prepare('SELECT epoche, nummer FROM konten WHERE benutzer = ?1').bind(benutzer),
       env.DB.prepare(
-        'SELECT art, schluessel, inhalt, nummer FROM datensaetze WHERE benutzer = ?1 AND nummer > ?2 ORDER BY nummer LIMIT ?3',
+        'SELECT art, schluessel, inhalt, fassung, nummer FROM datensaetze WHERE benutzer = ?1 AND nummer > ?2 ORDER BY nummer LIMIT ?3',
       ).bind(benutzer, seit, SAETZE_JE_SEITE + 1),
     ]);
   let [konten, saetze] = await lesen();
@@ -113,19 +110,18 @@ export async function holen(url: URL, benutzer: string, env: Umgebung): Promise<
     [konten, saetze] = await lesen();
   }
   const konto = konten!.results[0] as unknown as Konto;
-  const zeilen = saetze!.results as { art: string; schluessel: string; inhalt: string | null; nummer: number }[];
+  const zeilen = saetze!.results as { art: string; schluessel: string; inhalt: string | null; fassung: number; nummer: number }[];
   const mehr = zeilen.length > SAETZE_JE_SEITE;
   if (mehr) zeilen.pop();
   // Der Inhalt liegt schon als geprüftes JSON vor. Zusammensetzen spart Rechenzeit.
   const teile = zeilen.map(
-    (z) => `{"art":"${z.art}","schluessel":"${z.schluessel}","inhalt":${z.inhalt ?? 'null'}}`,
+    (z) => `{"art":"${z.art}","schluessel":"${z.schluessel}","inhalt":${z.inhalt ?? 'null'},"fassung":${z.fassung}}`,
   );
   const kopf = JSON.stringify({
     konto: benutzer,
     epoche: konto.epoche,
     nummer: mehr ? zeilen[zeilen.length - 1]!.nummer : konto.nummer,
     mehr,
-    zurueck: konto.zurueck_epoche === null ? null : { epoche: konto.zurueck_epoche, nummer: konto.zurueck_nummer },
     zeit: Date.now(),
   });
   return new Response(`${kopf.slice(0, -1)},"saetze":[${teile.join(',')}]}`, {
@@ -144,7 +140,7 @@ export async function senden(anfrage: Request, benutzer: string, env: Umgebung):
     return fehler(400, 'ungueltig');
   }
   if (!objekt(d)) return fehler(400, 'ungueltig');
-  const { konto, geraet, epoche, nummer, kennung, saetze, zurueck } = d;
+  const { konto, geraet, epoche, nummer, kennung, saetze } = d;
   // Das Konto kommt aus der Anmeldung. Die Angabe der App ist nur ein Vergleich:
   // Hat sich inzwischen jemand anderes angemeldet, darf nichts vermischt werden.
   if (konto !== benutzer) return fehler(409, 'konto');
@@ -153,13 +149,11 @@ export async function senden(anfrage: Request, benutzer: string, env: Umgebung):
     typeof kennung !== 'string' || !KENNUNG.test(kennung) ||
     typeof epoche !== 'string' || !KENNUNG.test(epoche) ||
     !zahl(0, G)(nummer) ||
-    !(zurueck === undefined || istMarke(zurueck)) ||
-    // Ohne Datensätze nur, um das Ende der Rückkehr zu melden.
-    !Array.isArray(saetze) || (saetze.length === 0 && zurueck === undefined) || saetze.length > SAETZE_JE_SENDUNG
+    !Array.isArray(saetze) || saetze.length === 0 || saetze.length > SAETZE_JE_SENDUNG
   ) {
     return fehler(400, 'ungueltig');
   }
-  const zeilen: [string, string, string | null][] = [];
+  const zeilen: Zeile[] = [];
   const gesehen = new Set<string>();
   for (const s of saetze) {
     const z = zeile(s);
@@ -169,7 +163,6 @@ export async function senden(anfrage: Request, benutzer: string, env: Umgebung):
   }
   const basis = nummer as number;
   const neu = basis + zeilen.length;
-  const marke = istMarke(zurueck) ? [zurueck.epoche, zurueck.nummer] : [null, null];
 
   // Ein Paket ist eine Transaktion. Nur wenn die erste Anweisung den Stand
   // weiterzählt, schreiben auch die anderen.
@@ -177,18 +170,16 @@ export async function senden(anfrage: Request, benutzer: string, env: Umgebung):
     'EXISTS (SELECT 1 FROM konten WHERE benutzer = ?1 AND epoche = ?2 AND nummer = ?3 AND sendung = ?4)';
   const ergebnis = await env.DB.batch([
     env.DB.prepare(
-      'UPDATE konten SET nummer = ?3, sendung = ?4, ' +
-        'zurueck_nummer = CASE WHEN ?7 IS NULL OR (zurueck_epoche = ?7 AND zurueck_nummer >= ?8) THEN zurueck_nummer ELSE ?8 END, ' +
-        'zurueck_epoche = coalesce(?7, zurueck_epoche) ' +
+      'UPDATE konten SET nummer = ?3, sendung = ?4 ' +
         'WHERE benutzer = ?1 AND epoche = ?2 AND nummer = ?5 ' +
         'AND NOT EXISTS (SELECT 1 FROM geraete WHERE benutzer = ?1 AND geraet = ?6 AND sendung = ?4)',
-    ).bind(benutzer, epoche, neu, kennung, basis, geraet, ...marke),
+    ).bind(benutzer, epoche, neu, kennung, basis, geraet),
     env.DB.prepare(
-      'INSERT INTO datensaetze (benutzer, art, schluessel, inhalt, nummer) ' +
-        "SELECT ?1, value ->> 0, value ->> 1, value ->> 2, ?5 + key + 1 FROM json_each(?6) " +
+      'INSERT INTO datensaetze (benutzer, art, schluessel, inhalt, fassung, nummer) ' +
+        "SELECT ?1, value ->> 0, value ->> 1, value ->> 2, value ->> 3, ?5 + key + 1 FROM json_each(?6) " +
         // Eine schon angenommene Sendung ändert nie wieder etwas, auch nicht mit anderem Inhalt.
         `WHERE ${angenommen} AND NOT EXISTS (SELECT 1 FROM geraete WHERE benutzer = ?1 AND geraet = ?7 AND sendung = ?4) ` +
-        'ON CONFLICT (benutzer, art, schluessel) DO UPDATE SET inhalt = excluded.inhalt, nummer = excluded.nummer',
+        'ON CONFLICT (benutzer, art, schluessel) DO UPDATE SET inhalt = excluded.inhalt, fassung = excluded.fassung, nummer = excluded.nummer',
     ).bind(benutzer, epoche, neu, kennung, basis, JSON.stringify(zeilen), geraet),
     env.DB.prepare(
       `INSERT INTO geraete (benutzer, geraet, sendung, nummer) SELECT ?1, ?5, ?4, ?3 WHERE ${angenommen} ` +

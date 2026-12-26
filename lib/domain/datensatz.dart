@@ -19,7 +19,7 @@ class Ausnahme {
 
 /// Ein Datensatz mit seinem Wert, `null` = gelöscht.
 class Satz {
-  const Satz(this.art, this.schluessel, this.wert);
+  const Satz(this.art, this.schluessel, this.wert, {this.fassung = 0});
   final Art art;
   final String schluessel;
 
@@ -27,9 +27,15 @@ class Satz {
   /// [Kette], [Ausnahme], [Tageslauf] oder [Messung].
   final Object? wert;
 
+  /// Zählt die Änderungen dieses Datensatzes. Nur für den Fall, dass der Server
+  /// zurückgesetzt wird: Dann gilt die höhere (ADR 0004).
+  final int fassung;
+
+  Satz mitFassung(int f) => Satz(art, schluessel, wert, fassung: f);
+
   (Art, String) get kennung => (art, schluessel);
 
-  Map<String, Object?> toJson() => {'art': art.name, 'schluessel': schluessel, 'inhalt': inhalt};
+  Map<String, Object?> toJson() => {'art': art.name, 'schluessel': schluessel, 'inhalt': inhalt, 'fassung': fassung};
 
   Object? get inhalt => switch (wert) {
         null => null,
@@ -62,7 +68,7 @@ class Satz {
     final art = Art.values.asNameMap()[json['art']];
     final schluessel = json['schluessel'];
     if (art == null || schluessel is! String) throw const FormatException('Datensatz');
-    return Satz.lesen(art, schluessel, json['inhalt']);
+    return Satz.lesen(art, schluessel, json['inhalt']).mitFassung(_zahl(json['fassung'], 1, _groesste));
   }
 
   factory Satz.lesen(Art art, String schluessel, Object? inhalt) {

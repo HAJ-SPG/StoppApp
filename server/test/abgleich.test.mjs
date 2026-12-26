@@ -19,7 +19,7 @@ test('senden, holen, nur Neues, Löschmarke', async () => {
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.deepEqual((await a.holen()).saetze, [ereignis(1, 'Üben "x"'), ereignis(2, 'Lesen')]);
   assert.deepEqual((await a.holen(1)).saetze, [ereignis(2, 'Lesen')]);
-  const weg = { art: 'ereignis', schluessel: '1', inhalt: null };
+  const weg = { art: 'ereignis', schluessel: '1', inhalt: null, fassung: 2 };
   assert.equal((await a.senden({ epoche, nummer: 2, saetze: [weg] })).status, 200);
   const d = await a.holen(2);
   assert.deepEqual([d.nummer, d.saetze], [3, [weg]]);
@@ -108,7 +108,7 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
   const a = geraet(mf, A);
   const { epoche } = await a.holen();
   const m = { ereignis: 1, start: 10, stopp: 20, tag: '2026-12-26', ketteName: null, schritt: null };
-  const messung = (x) => ({ art: 'messung', schluessel: '1', inhalt: { ...m, ...x } });
+  const messung = (x) => ({ art: 'messung', schluessel: '1', inhalt: { ...m, ...x }, fassung: 1 });
   const schlecht = [
     null, 'x', [], {},
     { art: 'konten', schluessel: '1', inhalt: null },
@@ -124,9 +124,10 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
     { art: 'kette', schluessel: '1', inhalt: { name: 'x', farbe: 0, sortierung: 0, schritte: Array(30000).fill(4503599627370495) } },
     { art: 'tageslauf', schluessel: '2026-02-30', inhalt: null }, { art: 'ereignis', schluessel: '9999999999999999', inhalt: null },
     messung({ tag: '2026-13-01' }), messung({ stopp: 10 }), messung({ start: 1.5 }), messung({ start: '10' }), messung({ tag: '26.12.2026' }),
+    ...[undefined, null, 0, 1.5, '1', 2 ** 53].map((fassung) => ({ ...ereignis(1, 'x'), fassung })),
   ];
   for (const s of schlecht) {
-    const r = await a.senden({ epoche, nummer: 0, saetze: [ereignis(9, 'gut'), s] });
+    const r = await a.senden({ epoche, nummer: 0, saetze: [ereignis(9, 'gut'), typeof s === 'object' && s ? { fassung: 1, ...s } : s] });
     assert.equal(r.status, 400, JSON.stringify(s)?.slice(0, 100));
   }
   const e1 = ereignis(1, 'A');
@@ -180,21 +181,12 @@ test('ein Datenbankfehler verrät nichts', async () => {
   }
 });
 
-test('nach dem Zurücksetzen: Die Marke steigt nur und kommt bei allen an', async () => {
+test('die Fassung kommt an, wie sie geschickt wurde', async () => {
   const a = geraet(mf, A);
-  const { epoche, zurueck } = await a.holen();
-  assert.equal(zurueck, null);
-  const alt = kennung();
-  const marke = async (z, saetze, nummer) => {
-    const r = await a.senden({ epoche, nummer, saetze, zurueck: z });
-    assert.equal(r.status, 200);
-    return (await a.holen()).zurueck;
-  };
-  assert.deepEqual(await marke({ epoche: alt, nummer: 7 }, [ereignis(1, 'A')], 0), { epoche: alt, nummer: 7 });
-  assert.deepEqual(await marke({ epoche: alt, nummer: 5 }, [], 1), { epoche: alt, nummer: 7 });
-  assert.deepEqual(await marke({ epoche: alt, nummer: 9 }, [], 1), { epoche: alt, nummer: 9 });
-  assert.deepEqual(await marke(undefined, [ereignis(2, 'B')], 1), { epoche: alt, nummer: 9 });
-  for (const z of [null, {}, { epoche: 'x', nummer: 1 }, { epoche: alt, nummer: -1 }, { epoche: alt, nummer: '1' }]) {
-    assert.equal((await a.senden({ epoche, nummer: 2, saetze: [], zurueck: z })).status, 400);
-  }
+  const { epoche } = await a.holen();
+  const schicken = (nummer, satz) => a.senden({ epoche, nummer, saetze: [satz] });
+  assert.equal((await schicken(0, { ...ereignis(1, 'A'), fassung: 7 })).status, 200);
+  assert.deepEqual((await a.holen()).saetze, [{ ...ereignis(1, 'A'), fassung: 7 }]);
+  assert.equal((await schicken(1, { ...ereignis(1, 'A'), inhalt: null, fassung: 8 })).status, 200);
+  assert.deepEqual((await a.holen()).saetze, [{ art: 'ereignis', schluessel: '1', inhalt: null, fassung: 8 }]);
 });

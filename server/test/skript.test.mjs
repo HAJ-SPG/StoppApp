@@ -45,37 +45,24 @@ test('ein vertippter Name sieht nicht nach Erfolg aus', () => {
 
 test('auf dem Stand vor einer Migration bricht „nach-wiederherstellung“ ab, bevor es etwas löscht', () => {
   assert.equal(skript('neu').status, 0);
-  sql('ALTER TABLE konten RENAME COLUMN zurueck_nummer TO fehlt');
+  sql('ALTER TABLE datensaetze RENAME COLUMN fassung TO fehlt');
   const e = skript('nach-wiederherstellung');
-  sql('ALTER TABLE konten RENAME COLUMN fehlt TO zurueck_nummer');
+  sql('ALTER TABLE datensaetze RENAME COLUMN fehlt TO fassung');
   assert.equal(e.status, 1);
   assert.match(e.ausgabe, /migrations apply/);
   assert.equal(sql('SELECT benutzer FROM zugangscodes').length, 1);
   sql('DELETE FROM zugangscodes');
 });
 
-test('nach einer Wiederherstellung: neue Epoche, die alte bleibt als Marke, kein alter Code gilt', () => {
+test('nach einer Wiederherstellung: neue Epoche, die Daten bleiben, kein alter Code gilt', () => {
   sql("INSERT INTO konten (benutzer, epoche, nummer) VALUES ('haupt', 'alt', 7)");
+  sql("INSERT INTO datensaetze (benutzer, art, schluessel, inhalt, fassung, nummer) VALUES ('haupt', 'ereignis', '1', '{}', 5, 7)");
   assert.equal(skript('neu').status, 0);
   assert.equal(skript('nach-wiederherstellung').status, 0);
-  const [konto] = sql('SELECT epoche, nummer, zurueck_epoche, zurueck_nummer FROM konten');
+  const [konto] = sql('SELECT epoche, nummer FROM konten');
   assert.match(konto.epoche, /^[0-9a-f]{32}$/);
-  assert.deepEqual([konto.nummer, konto.zurueck_epoche, konto.zurueck_nummer], [7, 'alt', 7]);
+  assert.equal(konto.nummer, 7);
+  assert.deepEqual(sql('SELECT schluessel, fassung FROM datensaetze'), [{ schluessel: '1', fassung: 5 }]);
   assert.deepEqual(sql('SELECT benutzer FROM zugangscodes'), []);
   assert.deepEqual(sitzungen(), []);
-});
-
-test('„nach-wiederherstellung“ noch einmal vergisst die Marke nicht, solange nichts Neues kam', () => {
-  const marke = () => sql('SELECT epoche, zurueck_epoche, zurueck_nummer FROM konten')[0];
-  sql("UPDATE konten SET epoche = 'eins', nummer = 7, sendung = 'x', zurueck_epoche = NULL, zurueck_nummer = NULL");
-  assert.equal(skript('nach-wiederherstellung').status, 0);
-  const erste = marke();
-  assert.equal(skript('nach-wiederherstellung').status, 0);
-  const zweite = marke();
-  assert.deepEqual([zweite.zurueck_epoche, zweite.zurueck_nummer], ['eins', 7]);
-  assert.notEqual(zweite.epoche, erste.epoche);
-  // Hat inzwischen ein Gerät etwas übertragen, zählt dessen Stand.
-  sql("UPDATE konten SET nummer = 9, sendung = 'y'");
-  assert.equal(skript('nach-wiederherstellung').status, 0);
-  assert.deepEqual([marke().zurueck_epoche, marke().zurueck_nummer], [zweite.epoche, 9]);
 });

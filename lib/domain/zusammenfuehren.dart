@@ -20,19 +20,19 @@ class Zusammengefuehrt {
 ///
 /// Ohne eigene Änderungen ist es [server].
 ///
-/// Nach dem Zurücksetzen des Servers ([zurueckgesetzt]) tauschen beide die Rollen:
-/// [server] ist dann das Gerät, das den neueren Stand hat.
+/// Nach einem Zurücksetzen ist [server] aus zwei Ständen gemischt ([gemischt])
+/// und erfüllt die Regeln vielleicht selbst nicht.
 Zusammengefuehrt zusammenfuehren({
   required Datenbestand basis,
   required Datenbestand eigen,
   required Datenbestand server,
-  bool zurueckgesetzt = false,
+  bool gemischt = false,
 }) {
-  if (unterschiede(basis, eigen).isEmpty) {
+  if (!gemischt && unterschiede(basis, eigen).isEmpty) {
     // Schickt ein anderes Gerät viel auf einmal, kann es noch unvollständig sein.
     return bereinigen(server.kopie(abgleich: eigen.abgleich), ersatz: [eigen], vorrang: server);
   }
-  final (b, l) = _gleichesVereinen(basis, eigen, server);
+  final (b, l) = gleichesVereinen(basis, eigen, server);
 
   final satz = <Satz>[];
   final kennungen = {
@@ -52,9 +52,9 @@ Zusammengefuehrt zusammenfuehren({
       satz.add(Satz(art, k, null));
       continue;
     }
-    final neu = _mischen(vb, vl, vs, zurueckgesetzt: zurueckgesetzt);
+    final neu = _mischen(vb, vl, vs);
     satz.add(Satz(art, k, neu));
-    if (!zurueckgesetzt && vb is Messung && vb.laeuft && vl is Messung && neu is Messung) {
+    if (vb is Messung && vb.laeuft && vl is Messung && neu is Messung) {
       final hier = vl.stopp, gilt = neu.stopp;
       if (hier != null && gilt != null && gilt.isBefore(hier) && !_beginnt(l, hier, vl.id)) {
         hinweise.add('„${l.ereignisName(vl.ereignisId)}“ endete auf einem anderen Gerät schon um ${formatUhrzeit(gilt)}. '
@@ -120,7 +120,7 @@ bool _gleicheKette(Tageslauf a, Tageslauf b) =>
 /// Was auf beiden Seiten unabhängig entstanden ist und dasselbe meint, bekommt
 /// die ID des Servers: Ereignisse mit gleichem Namen, Ketten mit gleichem Namen
 /// und gleichen Schritten, Messungen mit gleichem Ereignis, Start und Stopp.
-(Datenbestand, Datenbestand) _gleichesVereinen(Datenbestand b, Datenbestand l, Datenbestand s) {
+(Datenbestand, Datenbestand) gleichesVereinen(Datenbestand b, Datenbestand l, Datenbestand s) {
   final ereignisJeName = {
     for (final e in s.ereignisse.values)
       if (!l.ereignisse.containsKey(e.id)) e.name.toLowerCase(): e.id,
@@ -159,9 +159,27 @@ bool _gleicheKette(Tageslauf a, Tageslauf b) =>
   );
 }
 
+/// Derselbe Datensatz wurde vor und nach dem Zurücksetzen des Servers gleich oft
+/// geändert. Es gilt der Server, aber kein Stopp und keine Messung geht verloren.
+Object? gleichstand(Object? hier, Object? server) {
+  if (hier is Messung && server is Messung) {
+    final a = hier.stopp, b = server.stopp;
+    if (a == null || !a.isAfter(server.start) || (b != null && !a.isBefore(b))) return server;
+    return Messung(
+        id: server.id,
+        ereignisId: server.ereignisId,
+        start: server.start,
+        stopp: a,
+        tag: server.tag,
+        ketteName: server.ketteName,
+        schrittPosition: server.schrittPosition);
+  }
+  return server ?? hier;
+}
+
 /// Dreiwegevergleich eines Datensatzes. Geändertes schlägt Gelöschtes, bei
 /// Änderungen am selben Feld gilt der Server.
-Object? _mischen(Object? b, Object? l, Object? s, {required bool zurueckgesetzt}) {
+Object? _mischen(Object? b, Object? l, Object? s) {
   if (l == s || l == b) return s;
   if (s == b) return l;
   if (l == null) return s;
@@ -173,7 +191,7 @@ Object? _mischen(Object? b, Object? l, Object? s, {required bool zurueckgesetzt}
           id: y.id,
           name: _feld(v?.name, x.name, y.name),
           // Unabhängig angelegt: Braucht es eine Seite noch, bleibt es in Gebrauch.
-          archiviert: v == null && !zurueckgesetzt ? x.archiviert && y.archiviert : _feld(v?.archiviert, x.archiviert, y.archiviert));
+          archiviert: v == null ? x.archiviert && y.archiviert : _feld(v?.archiviert, x.archiviert, y.archiviert));
     case (final Kette x, final Kette y):
       final v = b as Kette?;
       return Kette(

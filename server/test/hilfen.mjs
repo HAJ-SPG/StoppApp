@@ -57,4 +57,4 @@ export function geraet(mf, benutzer) {
   };
 }
 
-export const ereignis = (id, name) => ({ art: 'ereignis', schluessel: `${id}`, inhalt: { name, archiviert: false } });
+export const ereignis = (id, name) => ({ art: 'ereignis', schluessel: `${id}`, inhalt: { name, archiviert: false }, fassung: 1 });

@@ -3,40 +3,21 @@ import 'dart:math' as math;
 import 'datenbestand.dart';
 import 'datensatz.dart';
 import 'modelle.dart';
-
-/// Ein früherer Stand des Servers: Nummern sind nur innerhalb einer Epoche vergleichbar.
-class Marke {
-  const Marke(this.epoche, this.nummer);
-  final String epoche;
-  final int nummer;
-
-  /// Enthält alles, was bis [andere] galt.
-  bool umfasst(Marke andere) => epoche == andere.epoche && nummer >= andere.nummer;
-
-  Map<String, Object?> toJson() => {'epoche': epoche, 'nummer': nummer};
-  static Marke? fromJson(Object? j) =>
-      j is Map<String, Object?> ? Marke(j['epoche']! as String, j['nummer']! as int) : null;
-}
+import 'zusammenfuehren.dart';
 
 /// Eine Sendung, deren Antwort noch aussteht. Sie wird gespeichert, bevor sie
 /// abgeht, und bis zu einer eindeutigen Antwort unverändert wiederholt.
 class Sendung {
-  const Sendung({required this.kennung, required this.saetze, this.zurueck});
+  const Sendung({required this.kennung, required this.saetze});
   final String kennung;
   final List<Satz> saetze;
-
-  /// Mit dieser Sendung ist alles wieder auf dem Server, was dieses Gerät vor
-  /// dessen Zurücksetzen kannte (siehe [AbgleichStand.rueckkehr]).
-  final Marke? zurueck;
 
   Map<String, Object?> toJson() => {
         'kennung': kennung,
         'saetze': [for (final s in saetze) s.toJson()],
-        'zurueck': ?zurueck?.toJson(),
       };
   factory Sendung.fromJson(Map<String, Object?> j) => Sendung(
-      kennung: j['kennung']! as String, saetze: [for (final s in j['saetze']! as List) Satz.fromJson(s)],
-      zurueck: Marke.fromJson(j['zurueck']));
+      kennung: j['kennung']! as String, saetze: [for (final s in j['saetze']! as List) Satz.fromJson(s)]);
 }
 
 /// Was sich das Gerät über den Abgleich merkt (ADR 0004). `null` im
@@ -48,8 +29,9 @@ class AbgleichStand {
     this.epoche,
     this.nummer = 0,
     this.basis = const Datenbestand(),
+    this.fassungen = const {},
+    this.fehlt = const {},
     this.unterwegs,
-    this.rueckkehr,
   });
 
   /// Zufällige Kennung dieses Geräts, genauer: dieser Datenablage.
@@ -62,22 +44,97 @@ class AbgleichStand {
   /// Der Server ist bis zu dieser Nummer bekannt.
   final int nummer;
 
-  /// Der Stand des Servers bei [nummer].
+  /// Der Stand des Servers bei [nummer], dazu Neueres, das er durch ein
+  /// Zurücksetzen verloren hat ([fehlt]).
   final Datenbestand basis;
+
+  /// Fassung je Datensatz in [basis], auch von gelöschten.
+  final Map<(Art, String), int> fassungen;
+
+  /// Datensätze, die der Server in dieser Fassung nicht mehr hat. Dieses Gerät
+  /// überträgt sie wieder.
+  final Set<(Art, String)> fehlt;
   final Sendung? unterwegs;
 
-  /// Der Server wurde zurückgesetzt. Bis hierher kannte ihn das Gerät vorher,
-  /// und noch ist nicht alles davon wieder übertragen.
-  final Marke? rueckkehr;
+  /// Was der Server noch bekommen soll, um denselben Stand wie [daten] zu haben.
+  List<Satz> offen(Datenbestand daten) {
+    final geaendert = {for (final s in unterschiede(basis, daten)) s.kennung};
+    Satz mit(Satz s) =>
+        s.mitFassung(math.max(1, (fassungen[s.kennung] ?? 0) + (geaendert.contains(s.kennung) ? 1 : 0)));
+    if (fehlt.isEmpty) return [for (final s in unterschiede(basis, daten)) mit(s)];
+    // Vom Stand aus, den der Server wirklich hat: So stimmt auch die Reihenfolge.
+    final liste = unterschiede(
+        mitSaetzen(basis, [for (final (art, k) in fehlt) if (art != Art.einstellung) Satz(art, k, null)]), daten);
+    final dabei = {for (final s in liste) s.kennung};
+    return [
+      for (final s in liste) mit(s),
+      for (final (art, k) in fehlt)
+        if (!dabei.contains((art, k))) mit(Satz(art, k, satzWert(daten, art, k))),
+    ];
+  }
+
+  /// Der Server hat [saetze] von diesem Gerät angenommen.
+  AbgleichStand angenommen(List<Satz> saetze, int nummer) => kopie(
+        basis: mitSaetzen(basis, saetze),
+        fassungen: {...fassungen, for (final s in saetze) s.kennung: s.fassung},
+        fehlt: fehlt.isEmpty ? null : fehlt.difference({for (final s in saetze) s.kennung}),
+        nummer: nummer,
+        angekommen: true,
+      );
+
+  /// Übernimmt [saetze] vom Server. Fehlt ihm seit einem Zurücksetzen etwas,
+  /// gilt je Datensatz die höhere Fassung.
+  AbgleichStand empfangen(List<Satz> saetze) {
+    if (saetze.isEmpty) return this;
+    final neu = <Satz>[];
+    final f = Map.of(fassungen);
+    final rest = Set.of(fehlt);
+    for (final s in saetze) {
+      final k = s.kennung;
+      final hier = f[k] ?? 0;
+      if (rest.contains(k) && s.fassung <= hier) {
+        if (s.fassung < hier) continue;
+        // Vor und nach dem Zurücksetzen geändert: beides behalten, soweit es geht.
+        final wert = gleichstand(satzWert(basis, s.art, s.schluessel), s.wert);
+        if (wert != s.wert) {
+          neu.add(Satz(s.art, s.schluessel, wert));
+          f[k] = hier + 1;
+          continue;
+        }
+      }
+      neu.add(s);
+      f[k] = s.fassung;
+      rest.remove(k);
+    }
+    return kopie(basis: mitSaetzen(basis, neu), fassungen: f, fehlt: rest);
+  }
+
+  /// Der Server hat plötzlich einen anderen Stand als den bekannten. Bis er
+  /// etwas Neueres schickt, gilt alles, was dieses Gerät kannte. Löschungen
+  /// zählen nicht: Um Gelöschtes zurückzuholen, stellt man ja wieder her.
+  AbgleichStand zurueckgesetzt() {
+    final alle = {for (final s in unterschiede(const Datenbestand(), basis)) s.kennung};
+    if (fassungen.containsKey(_einstellung)) alle.add(_einstellung);
+    return AbgleichStand(
+      geraet: geraet,
+      konto: konto,
+      basis: basis,
+      fassungen: {for (final k in alle) k: fassungen[k] ?? 0},
+      fehlt: alle,
+    );
+  }
+
+  static const _einstellung = (Art.einstellung, 'tageswechsel');
 
   AbgleichStand kopie({
     String? konto,
     String? epoche,
     int? nummer,
     Datenbestand? basis,
+    Map<(Art, String), int>? fassungen,
+    Set<(Art, String)>? fehlt,
     Sendung? unterwegs,
     bool angekommen = false,
-    bool zurueckgekehrt = false,
   }) =>
       AbgleichStand(
         geraet: geraet,
@@ -85,8 +142,9 @@ class AbgleichStand {
         epoche: epoche ?? this.epoche,
         nummer: nummer ?? this.nummer,
         basis: basis ?? this.basis,
+        fassungen: fassungen ?? this.fassungen,
+        fehlt: fehlt ?? this.fehlt,
         unterwegs: angekommen ? null : (unterwegs ?? this.unterwegs),
-        rueckkehr: zurueckgekehrt ? null : rueckkehr,
       );
 }
 

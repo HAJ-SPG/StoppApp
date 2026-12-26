@@ -110,6 +110,19 @@ class AbgleichOffen extends Table {
   Set<Column> get primaryKey => {art, schluessel};
 }
 
+/// Fassung je Datensatz, siehe `AbgleichStand.fassungen`.
+@DataClassName('AbgleichFassungZeile')
+class AbgleichFassungen extends Table {
+  TextColumn get art => text()();
+  TextColumn get schluessel => text()();
+  IntColumn get fassung => integer()();
+
+  /// Der Server hat sie seit einem Zurücksetzen nicht mehr.
+  BoolColumn get fehlt => boolean()();
+  @override
+  Set<Column> get primaryKey => {art, schluessel};
+}
+
 @DriftDatabase(tables: [
   Ereignisse,
   Ketten,
@@ -122,6 +135,7 @@ class AbgleichOffen extends Table {
   Einstellungen,
   Abgleich,
   AbgleichOffen,
+  AbgleichFassungen,
 ])
 class StoppDatenbank extends _$StoppDatenbank {
   StoppDatenbank(super.e);
@@ -163,6 +177,7 @@ class StoppDatenbank extends _$StoppDatenbank {
           if (von < 2) {
             await m.createTable(abgleich);
             await m.createTable(abgleichOffen);
+            await m.createTable(abgleichFassungen);
           }
         },
         beforeOpen: (details) async {
