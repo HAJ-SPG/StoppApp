@@ -81,7 +81,7 @@ void main() {
     expect(a.daten.messungen.values.single.dauer(uhr.jetzt()), const Duration(minutes: 5));
   });
 
-  test('beide stoppen dieselbe Messung: Es gilt, was zuerst auf dem Server lag', () async {
+  test('beide stoppen dieselbe Messung: Es gilt der frühere Stopp', () async {
     final (a, sa, _, _) = geraet(beispielDaten());
     final (b, sb, _, _) = geraet();
     a.starten();
@@ -303,6 +303,106 @@ void main() {
     ]) {
       expect(() => Satz.fromJson(j), throwsFormatException, reason: '$j');
     }
+  });
+
+  String zeiten(StoppDienst d) => [
+        for (final m in d.daten.messungen.values.toList()..sort((a, b) => a.start.compareTo(b.start)))
+          '${d.daten.ereignisName(m.ereignisId)} ${formatUhrzeit(m.start)}–${m.stopp == null ? '' : formatUhrzeit(m.stopp!)}',
+      ].join(', ');
+
+  test('Server zurückgesetzt: Stopp, Umbenennung und neue Schritte vom Gerät bleiben', () async {
+    final (a, sa, _, _) = geraet(beispielDaten());
+    final (b, sb, _, _) = geraet();
+    a.starten();
+    await sa.abgleichen();
+    final (nummer, saetze) = (server.nummer, Map.of(server.saetze));
+    uhr.vor(const Duration(minutes: 10));
+    a.stoppen();
+    a.ereignisUmbenennen(a.daten.messungen.values.single.ereignisId, 'Neu');
+    a.schrittHinzufuegenNeu(a.daten.kettenSortiert.first.id, 'Extra');
+    await sa.abgleichen();
+    await sb.abgleichen();
+    final vorher = a.daten;
+    server
+      ..nummer = nummer
+      ..epoche = 'e2'
+      ..saetze.clear()
+      ..saetze.addAll(saetze);
+    for (final s in [sa, sb, sa]) {
+      await s.abgleichen();
+    }
+    gleich(a, b);
+    expect(unterschiede(vorher, a.daten), isEmpty);
+  });
+
+  test('ein echter Stopp schlägt das Ende durch eine neue Messung auf dem anderen Gerät', () async {
+    final (a, sa, _, _) = geraet(beispielDaten());
+    final (b, sb, _, _) = geraet();
+    await sa.abgleichen();
+    await sb.abgleichen();
+    a.starten();
+    await sa.abgleichen();
+    uhr.stellen(um(7, 10));
+    a.stoppen();
+    uhr.stellen(um(12, 0));
+    b.einschiebenNeu('Yoga');
+    for (final s in [sb, sa, sb]) {
+      await s.abgleichen();
+    }
+    gleich(a, b);
+    expect(zeiten(a), 'Aufstehen 07:00–07:10, Yoga 12:00–');
+  });
+
+  test('Rückgängig nach dem Abgleich sagt, wenn es kürzen musste', () async {
+    final (a, sa, _, hinweise) = geraet(beispielDaten());
+    a.beiHinweis = hinweise.addAll;
+    final (b, sb, _, _) = geraet();
+    uhr.stellen(um(12, 0));
+    await sa.abgleichen();
+    await sb.abgleichen();
+    final id = a.daten.ereignisse.values.firstWhere((e) => e.name == 'Kaffee').id;
+    a.messungNachtragen(tag: freitag, ereignisId: id, start: um(8, 0), stopp: um(10, 0));
+    final weg = a.messungLoeschen(a.daten.messungen.keys.single);
+    await sa.abgleichen();
+    b.messungNachtragen(tag: freitag, ereignisId: id, start: um(8, 30), stopp: um(8, 40));
+    await sb.abgleichen();
+    await sa.abgleichen();
+    expect(a.rueckgaengig(weg), isTrue);
+    expect(hinweise.single, contains('überschnitt sich'));
+  });
+
+  test('neues Ereignis bleibt aktiv, wenn der Server eines mit dem Namen im Archiv hat', () async {
+    final (a, sa, _, _) = geraet(beispielDaten());
+    final (b, sb, _, _) = geraet();
+    await sa.abgleichen();
+    await sb.abgleichen();
+    final (_, id) = a.ereignisAnlegen('Yoga');
+    a.einschieben(id);
+    uhr.vor(const Duration(minutes: 5));
+    a.stoppen();
+    a.ereignisEntfernen(id);
+    await sa.abgleichen();
+    b.ereignisAnlegen('Yoga');
+    await sb.abgleichen();
+    await sa.abgleichen();
+    gleich(a, b);
+    expect(b.daten.ereignisse.values.singleWhere((e) => e.name == 'Yoga').archiviert, isFalse);
+  });
+
+  test('Ereignis der heutigen Kette entfernen, bevor der Tag begonnen hat: nichts verweist ins Leere', () {
+    final (a, _, _, _) = geraet(beispielDaten());
+    uhr.stellen(um(7, 0, tag: freitag.plusTage(1)));
+    final id = a.daten.ereignisse.values.firstWhere((e) => e.name == 'Kaffee').id;
+    expect(a.ereignisEntfernen(id).$2, EntfernenErgebnis.geloescht);
+    expect(verstoesse(a.daten), isEmpty);
+  });
+
+  test('Archivierung wird nach den Ketten gesendet', () {
+    final (a, _, _, _) = geraet(beispielDaten());
+    final vorher = a.daten;
+    a.ereignisEntfernen(a.daten.kettenSortiert.first.schritte.first);
+    final arten = [for (final s in unterschiede(vorher, a.daten)) s.art];
+    expect(arten.indexOf(Art.kette), lessThan(arten.indexOf(Art.ereignis)));
   });
 
   test('Messungen vor 1970 lassen sich übertragen', () {

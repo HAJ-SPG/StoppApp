@@ -52,6 +52,8 @@ Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schri
 - „Zuletzt benutzt“ und die Verlängerung der Sitzung schreibt der Server höchstens stündlich.
 - Eine laufende Messung mit späteren fertigen Messungen läuft weiter und endet beim Stoppen am Start der nächsten, wie schon bei zurückgestellter Uhr.
 - Ändern zwei Geräte die Schritte derselben Kette, gelten die vom Server.
+- Beenden zwei Geräte dieselbe laufende Messung, gilt das frühere Ende.
+- Nach einer Wiederherstellung der Datenbank haben die Geräte Vorrang vor dem alten Stand.
 - Eine Zuweisung zu einer inzwischen gelöschten Kette fällt weg.
 
 ## Befunde
@@ -84,6 +86,16 @@ Kein hoher Befund.
 - [x] e8 bis e12, e14 niedrig: Wartezeit bei hängender Verbindung, Escape, Abstände, Geräteliste, Emojis in Namen, schmale Anmeldeseite.
 - [ ] e7 niedrig, bleibt: Nach falschem Code zweimal „Zurück“ zeigt die Seite „Formular erneut senden“.
 - [ ] e13 niedrig, bleibt: Hartes Neuladen ohne Anmeldung zeigt die Anmeldeseite. Sie sagt jetzt, dass Messungen erhalten bleiben.
+
+### Runde 1, Abgleich (a), Stand c724775
+Rund 15.000 eigene Zufallsläufe, 312 davon gegen den echten Worker: Geräte immer gleich, keine Messung fehlte.
+- [x] a1 hoch: Nach dem Zurücksetzen des Servers galten alte Werte (Stopp, Namen, Schritte) statt der neueren vom Gerät.
+- [x] a2 hoch: Das Ende durch eine neue Messung auf einem anderen Gerät schlug den echten Stopp.
+- [x] a3 mittel: wie d1.
+- [x] a4 mittel: „Rückgängig“ nach dem Abgleich kürzte ohne Hinweis.
+- [x] a6, a7 und zwei Fälle aus a8 niedrig: Verweis auf ein gelöschtes Ereignis, Archiv in Teilsendungen, Name im Archiv, verschobene laufende Messung ohne Hinweis.
+- [ ] a5 niedrig, bleibt: Stoppt ein Gerät offline, während ein anderes „Begonnen vor …“ wählt, läuft die Messung weiter.
+- [ ] a8 niedrig, bleibt: Löscht ein Gerät eine Kette, die ein anderes gerade für einzelne Tage gewählt hat, verschwindet diese Wahl.
 
 ## Umgebungs-Tipps
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.

@@ -138,7 +138,8 @@ Object? _mischen(Object? b, Object? l, Object? s) {
       return Ereignis(
           id: y.id,
           name: _feld(v?.name, x.name, y.name),
-          archiviert: _feld(v?.archiviert, x.archiviert, y.archiviert));
+          // Unabhängig angelegt: Braucht es eine Seite noch, bleibt es in Gebrauch.
+          archiviert: v == null ? x.archiviert && y.archiviert : _feld(v.archiviert, x.archiviert, y.archiviert));
     case (final Kette x, final Kette y):
       final v = b as Kette?;
       return Kette(
@@ -155,7 +156,7 @@ Object? _mischen(Object? b, Object? l, Object? s) {
           id: y.id,
           ereignisId: rest.ereignisId,
           start: _feld(v?.start, x.start, y.start),
-          stopp: v == null ? y.stopp : _feld(v.stopp, x.stopp, y.stopp),
+          stopp: _stopp(v, x, y),
           tag: rest.tag,
           ketteName: rest.ketteName,
           schrittPosition: rest.schrittPosition);
@@ -184,6 +185,16 @@ Object? _mischen(Object? b, Object? l, Object? s) {
 }
 
 T _feld<T>(T? b, T l, T s) => s == b ? l : s;
+
+/// Ein Stopp geht nie verloren. Endete die Messung auf beiden Seiten, gilt das
+/// frühere Ende: Das spätere kommt oft nur daher, dass auf dem anderen Gerät
+/// etwas Neues begann, während dort der Stopp noch nicht bekannt war.
+DateTime? _stopp(Messung? v, Messung x, Messung y) {
+  if (v == null) return y.stopp ?? x.stopp;
+  final a = x.stopp, b = y.stopp;
+  if (v.stopp == null && a != null && b != null) return a.isBefore(b) ? a : b;
+  return _feld(v.stopp, a, b);
+}
 
 (int, Tag, String?, int?) _zuordnung(Messung m) => (m.ereignisId, m.tag, m.ketteName, m.schrittPosition);
 
@@ -422,6 +433,7 @@ Datenbestand _zeiten(Datenbestand d, List<String> hinweise) {
       } else if (f.start.isAtSameMomentAs(m.start)) {
         m = m.kopie(start: f.stopp);
         setzen(m);
+        hinweise.add('${name(m)} überschnitt sich mit ${name(f)} und läuft jetzt seit ${formatUhrzeit(m.start)}.');
       }
     }
   }

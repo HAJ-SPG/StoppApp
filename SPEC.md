@@ -282,7 +282,7 @@ Verfahren und Konfliktregeln: [ADR 0004](docs/adr/0004-abgleich-cloudflare.md). 
 
 - Abgeglichen wird beim Öffnen, kurz nach jeder Änderung, jede Minute, solange die App zu sehen ist, und wenn sie wieder sichtbar oder online wird.
 - **Am einen Gerät starten, am anderen stoppen** geht.
-- Kürzt der Abgleich eine Messung, weil sich zwei überschnitten, steht das über allen Tabs, bis man „Verstanden“ antippt.
+- Kürzt der Abgleich eine Messung, weil sich zwei überschnitten, steht das über allen Tabs, bis man „Verstanden“ antippt oder die App neu lädt.
 - Ist die Anmeldung abgelaufen, läuft die App weiter. Ein ruhiger Hinweis bietet „Anmelden“ an, danach wird alles nachgeholt.
 - **Einstellungen → Abgleich:** Zustand, „Jetzt abgleichen“, Hinweis bei falsch gehender Uhr, Liste der angemeldeten Geräte mit „Abmelden“ je Gerät und „Überall abmelden“.
 - **Anmeldung:** ein langer, zufälliger Zugangscode, einmal je Gerät eingegeben. Ohne Anmeldung liefert der Server nur die Anmeldeseite.

@@ -27,13 +27,13 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 - **Zusammenführen:** Dreiwegevergleich aus Basis, Gerät und Server, danach Bereinigung (Regeln unten).
 - **Senden:** nur die Unterschiede. Der Server nimmt sie in einer Transaktion an, aber **nur, wenn sein Stand noch der ist, von dem das Gerät ausging**. Sonst holt das Gerät erst das Neue und führt noch einmal zusammen. So gibt es eine eindeutige Reihenfolge ohne Geräteuhren.
 - **Wiederholung:** Jede Sendung hat eine zufällige Kennung und wird vor dem Abschicken gespeichert. Ging die Antwort verloren, schickt das Gerät genau dieselbe Sendung noch einmal; der Server erkennt sie und verdoppelt nichts.
-- **Epoche:** eine Zufallskennung des Serverstands. Ändert sie sich (Wiederherstellung, neue Datenbank) oder geht die Nummer zurück, führt das Gerät alles neu zusammen, wie beim ersten Mal.
+- **Epoche:** eine Zufallskennung des Serverstands. Ändert sie sich (Wiederherstellung, neue Datenbank) oder geht die Nummer zurück, führt das Gerät alles neu zusammen, wie beim ersten Mal. Weil der Server dann älter ist als das Gerät, hat dabei das Gerät den Vorrang.
 - **Erstes Mal:** Die Basis ist leer. Ein leeres Gerät übernimmt damit alles, ein gefülltes wird vereinigt.
 
 ## Konfliktregeln
 
 1. Hat nur eine Seite etwas geändert, gilt die Änderung.
-2. Haben beide verschiedene Felder geändert, gelten beide Änderungen. Beim selben Feld gilt, was schon auf dem Server liegt.
+2. Haben beide verschiedene Felder geändert, gelten beide Änderungen. Beim selben Feld gilt, was schon auf dem Server liegt. Ausnahme: Haben beide dieselbe laufende Messung beendet, gilt das frühere Ende.
 3. **Ändern schlägt Löschen.**
 4. **Beginnt eine Messung, endet die vorige.** Laufen zwei, endet die ältere beim Start der neueren. Überschneiden sich zwei, endet die frühere beim Start der späteren. Beginnen beide im selben Moment, beginnt die längere, wo die kürzere endet. Zwei gleiche (Ereignis, Start, Stopp) sind eine. Sonst fällt nie eine Messung weg, und die App sagt, wenn sie etwas gekürzt hat.
 5. **Gleicher Name heißt gleiches Ereignis.** Bei Ketten gilt das nur mit gleichen Schritten, sonst bekommt die eigene den Zusatz „ (2)“.

@@ -132,11 +132,14 @@ class StoppDienst {
 
   bool get geschlossen => _geschlossen;
 
+  /// Bekommt Sätze über Messungen, die „Rückgängig“ nach einem Abgleich kürzen musste.
+  void Function(List<String> hinweise)? beiHinweis;
+
   /// Ab jetzt wird nichts mehr geschrieben (ein anderer Tab hat übernommen).
   void schliessen() => _geschlossen = true;
 
-  Aenderung _aendern(Datenbestand Function(Datenbestand d) f) {
-    tagesSicherstellen();
+  Aenderung _aendern(Datenbestand Function(Datenbestand d) f, {bool tagZuerst = true}) {
+    if (tagZuerst) tagesSicherstellen();
     _setzen(f(_ohneKuenftigeLaeufe(_daten, heute)));
     // Bekommt heute durch die Änderung eine Kette, gilt sie sofort.
     tagesSicherstellen();
@@ -152,7 +155,13 @@ class StoppDienst {
     _version++;
     final stand = _daten.abgleich;
     // Der Abgleich ist inzwischen vielleicht weiter, er wird nicht zurückgenommen.
-    _setzen(stand == null ? v : bereinigen(v.kopie(abgleich: stand), ersatz: [_daten]).daten, rueckgaengig: false);
+    if (stand == null) {
+      _setzen(v, rueckgaengig: false);
+    } else {
+      final ergebnis = bereinigen(v.kopie(abgleich: stand), ersatz: [_daten]);
+      _setzen(ergebnis.daten, rueckgaengig: false);
+      if (ergebnis.hinweise.isNotEmpty) beiHinweis?.call(ergebnis.hinweise);
+    }
     tagesSicherstellen();
     return true;
   }
@@ -653,7 +662,8 @@ class StoppDienst {
         ereignisse.remove(id);
       }
       return d.kopie(ereignisse: ereignisse, ketten: ketten);
-    });
+      // Sonst verwiese ein gerade erst angelegter Tageslauf auf das gelöschte Ereignis.
+    }, tagZuerst: archivieren);
     return (a, archivieren ? EntfernenErgebnis.archiviert : EntfernenErgebnis.geloescht);
   }
 

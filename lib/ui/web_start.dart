@@ -137,11 +137,13 @@ class _WebStartState extends State<WebStart> {
     final netz = widget.umgebung.abgleichNetz;
     if (netz == null) return;
     if (dienst.daten.abgleich == null) dienst.abgleichUebernehmen(abgleichEinschalten(dienst.daten));
+    void hinweis(List<String> neu) => _abgleichHinweise.value = [..._abgleichHinweise.value, ...neu];
+    dienst.beiHinweis = hinweis;
     final abgleich = _abgleich = AbgleichDienst(
       dienst: dienst,
       netz: netz,
       sichtbar: () => widget.umgebung.sichtbar,
-      beiHinweis: (neu) => _abgleichHinweise.value = [..._abgleichHinweise.value, ...neu],
+      beiHinweis: hinweis,
     );
     widget.umgebung.beiWiederDa = abgleich.wiederDa;
   }

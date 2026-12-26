@@ -157,6 +157,7 @@ class Abgleicher {
     var saetze = <Satz>[];
     var seit = stand.nummer;
     String? epoche = stand.epoche;
+    var zurueckgesetzt = false;
     while (true) {
       final seite = await netz.holen(seit: seit);
       if (seite.serverzeit case final zeit?) uhrAbweichung = dienst.jetzt.difference(zeit);
@@ -167,6 +168,7 @@ class Abgleicher {
         // Der Server hat einen anderen Stand als den, den das Gerät kennt
         // (wiederhergestellt oder neu): alles neu zusammenführen.
         stand = AbgleichStand(geraet: stand.geraet, konto: seite.konto, epoche: seite.epoche);
+        zurueckgesetzt = true;
         saetze = [];
         seit = 0;
         epoche = seite.epoche;
@@ -181,7 +183,11 @@ class Abgleicher {
     _pruefenObGleich(_stand, geraet: stand.geraet);
     final server = mitSaetzen(stand.basis, saetze);
     if (saetze.isEmpty && _stand.nummer == stand.nummer && _stand.epoche == stand.epoche) return;
-    final ergebnis = zusammenfuehren(basis: stand.basis, eigen: dienst.daten, server: server);
+    // Nach einem Zurücksetzen ist das Gerät neuer als der Server. Dann hat es den
+    // Vorrang, den sonst der Server hat.
+    final ergebnis = zurueckgesetzt
+        ? zusammenfuehren(basis: stand.basis, eigen: server, server: dienst.daten)
+        : zusammenfuehren(basis: stand.basis, eigen: dienst.daten, server: server);
     dienst.abgleichUebernehmen(ergebnis.daten.kopie(abgleich: stand.kopie(basis: server)));
     dienst.tagesSicherstellen();
     if (ergebnis.hinweise.isNotEmpty) beiHinweis?.call(ergebnis.hinweise);

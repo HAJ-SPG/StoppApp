@@ -182,8 +182,14 @@ List<Satz> unterschiede(Datenbestand alt, Datenbestand neu) {
   // Bei mehreren Sendungen sieht ein anderes Gerät auch die Zwischenstände.
   // Deshalb endet eine Messung, bevor die nächste läuft, und gelöscht wird
   // zuerst, was auf anderes verweist.
-  bool laeuft(Satz s) => switch (s.wert) { final Messung m => m.laeuft, _ => false };
-  return [...gesetzt.where((s) => !laeuft(s)), ...weg.reversed, ...gesetzt.where(laeuft)];
+  // Ins Archiv kommt ein bekanntes Ereignis erst, wenn keine Kette es mehr hat.
+  int rang(Satz s) => switch (s.wert) {
+        final Messung m when m.laeuft => 2,
+        final Ereignis e when e.archiviert && alt.ereignisse.containsKey(e.id) => 1,
+        _ => 0,
+      };
+  Iterable<Satz> mit(int r) => gesetzt.where((s) => rang(s) == r);
+  return [...mit(0), ...mit(1), ...weg.reversed, ...mit(2)];
 }
 
 /// [d] mit den Datensätzen [saetze], spätere überschreiben frühere.
