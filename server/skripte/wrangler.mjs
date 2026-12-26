@@ -23,7 +23,7 @@ function einstellungen() {
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) || id === PLATZHALTER) {
     throw new Abbruch('Die Kennung der Datenbank fehlt oder stimmt nicht.\n' +
       'Schreibe sie in die Datei server/datenbank-id.txt oder setze STOPPAPP_DATENBANK_ID.\n' +
-      `Du findest sie mit: npx wrangler d1 info ${DATENBANK}`);
+      `Du findest sie in der Zeile „${DATENBANK}“ mit: npx wrangler d1 list`);
   }
   writeFileSync(FERTIG, readFileSync(VORLAGE, 'utf8').replace(PLATZHALTER, id));
   return FERTIG;

@@ -18,7 +18,7 @@ Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst.
 Entwurf: `docs/adr/0004-abgleich-cloudflare.md`
 
 ## Nächster Schritt
-Phase 3 (Anleitung, README, ADR und SPEC auf Zugangscode umstellen), dann Prüfrunde 1.
+Prüfrunde 1 mit Subagents.
 Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schritte), Oberflächentests für Geräte und Abmelden.
 
 ## Checkliste
@@ -38,9 +38,9 @@ Geprüft: 27 Worker-Tests, Abnahme `abgleich.mjs` mit echter Anmeldung (13 Schri
 - [x] Worker-Tests und Abnahme in der CI, CI sparsam
 - [x] Weg der Veröffentlichung vom Laptop: Artefakt `stoppapp-cloudflare`, `server/skripte/`
 ### Phase 3: Anleitung
-- [ ] `docs/cloudflare-einrichtung.md`
+- [x] `docs/cloudflare-einrichtung.md`
 - [x] SPEC, GLOSSARY, `docs/pwa.md` (ohne Anmeldung)
-- [ ] README, Datenschutz
+- [x] README, Datenschutz
 ### Phase 4: Prüfung
 - [ ] Runde 1 (a bis h)
 - [ ] Nachprüfung, `docs/pruefbericht.md`

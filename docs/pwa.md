@@ -23,7 +23,15 @@ dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
 node tool/abnahme/abgleich.mjs   # zwei Geräte gegen den Worker auf diesem Rechner
 ```
 
-`server/abnahme/` enthält einen Worker ohne echte Anmeldung, nur für diese Abnahme. Nie veröffentlichen.
+Fertig gebaut liegt sie bei GitHub unter „Artifacts“ → `stoppapp-cloudflare`. Veröffentlichen: [`docs/cloudflare-einrichtung.md`](cloudflare-einrichtung.md).
+
+Selbst ausprobieren, im Ordner `server`:
+
+```sh
+npx wrangler d1 migrations apply stoppapp-db --local
+node skripte/zugangscode.mjs neu --lokal
+npx wrangler dev      # dann http://localhost:8787 öffnen
+```
 
 ## Ausliefern
 

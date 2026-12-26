@@ -284,5 +284,7 @@ Verfahren und Konfliktregeln: [ADR 0004](docs/adr/0004-abgleich-cloudflare.md). 
 - **Am einen Gerät starten, am anderen stoppen** geht.
 - Kürzt der Abgleich eine Messung, weil sich zwei überschnitten, steht das über allen Tabs, bis man „Verstanden“ antippt.
 - Ist die Anmeldung abgelaufen, läuft die App weiter. Ein ruhiger Hinweis bietet „Anmelden“ an, danach wird alles nachgeholt.
-- **Einstellungen → Abgleich:** Zustand, „Jetzt abgleichen“, angemeldete Adresse, Hinweis bei falsch gehender Uhr.
-- Meldet sich jemand anderes an, wird nichts abgeglichen, bis die Daten auf dem Gerät entfernt sind. Vor dem Entfernen warnt die App, wenn noch etwas nicht übertragen ist.
+- **Einstellungen → Abgleich:** Zustand, „Jetzt abgleichen“, Hinweis bei falsch gehender Uhr, Liste der angemeldeten Geräte mit „Abmelden“ je Gerät und „Überall abmelden“.
+- **Anmeldung:** ein langer, zufälliger Zugangscode, einmal je Gerät eingegeben. Ohne Anmeldung liefert der Server nur die Anmeldeseite.
+- **Abmelden** fragt, ob die Daten auf dem Gerät bleiben sollen, und warnt, wenn dabei noch nicht übertragene Änderungen verloren gingen. Es braucht Internet.
+- Meldet sich jemand mit dem Code einer anderen Person an, wird nichts abgeglichen, bis die Daten auf dem Gerät entfernt sind. Vor dem Entfernen warnt die App, wenn noch etwas nicht übertragen ist.

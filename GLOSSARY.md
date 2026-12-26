@@ -33,6 +33,14 @@ _Avoid_: Sync, Synchronisierung, Backup
 **Basis**:
 Der zuletzt abgeglichene Stand, den sich ein Gerät merkt. Was davon abweicht, sind seine noch nicht übertragenen Änderungen.
 
+**Zugangscode**:
+Der lange, zufällige Code, mit dem man ein Gerät einmal anmeldet. Er gehört zu genau einer Person und lässt sich nur ersetzen, nicht wieder anzeigen.
+_Avoid_: Passwort, PIN, Token
+
+**Anmeldung** (auch **angemeldetes Gerät**):
+Dass ein Gerät abgleichen darf. Sie hält ein Jahr ab der letzten Benutzung oder bis man es abmeldet.
+_Avoid_: Session, Login, Konto
+
 **Löschmarke**:
 Ein Datensatz ohne Inhalt auf dem Server. Er sagt den anderen Geräten, dass etwas gelöscht wurde.
 

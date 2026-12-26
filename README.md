@@ -68,9 +68,19 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 ## Deine Daten
 
 - Messungen bleiben **nur im Browser dieses Geräts**. Es gibt kein Konto, keine Werbung und keine Auswertung durch andere. Beim Laden der Seite sieht der Anbieter GitHub wie bei jeder Website technische Daten wie die IP-Adresse, aber nie deine Messungen.
-- Es gibt **keinen Abgleich** zwischen Geräten oder Browsern. Handy und Computer führen getrennte Daten.
+- Es gibt unter dieser Adresse **keinen Abgleich** zwischen Geräten oder Browsern. Handy und Computer führen getrennte Daten.
 - Es gibt **keinen Export und keine Sicherung**. Wer die Websitedaten löscht, die App samt Daten entfernt oder das Gerät verliert, verliert alle Messungen.
 - Safari kann Daten von Websites löschen, die man länger als sieben Tage nicht besucht. Deshalb am iPhone und in Safari am Mac die App installieren. In einem privaten Fenster wird nichts dauerhaft gespeichert.
+
+### Fassung mit Abgleich
+
+Aus demselben Code lässt sich eine zweite Fassung bauen, die Geräte untereinander abgleicht. Sie läuft im eigenen Cloudflare-Konto und ist nur mit einem Zugangscode erreichbar. Dort gilt:
+
+- Die Messungen liegen **zusätzlich bei Cloudflare**, in einer Datenbank mit Speicherort EU. Sie sind auf dem Weg und auf den Datenträgern verschlüsselt, aber **nicht Ende-zu-Ende**: Cloudflare und wer Zugriff auf das Konto hat, könnten sie lesen.
+- Wer den **Zugangscode** kennt, sieht und ändert alles. Er gehört in einen Passwortmanager und in keinen Chat.
+- Jedes Gerät behält eine vollständige Kopie und funktioniert auch offline.
+
+Einrichten: [Anleitung für Cloudflare](https://github.com/HAJ-SPG/StoppApp/blob/claude/abgleich/docs/cloudflare-einrichtung.md).
 
 ## Häufige Fragen
 
@@ -115,6 +125,7 @@ Für Offline-Betrieb und Installation immer `tool/pwa_bauen.dart` verwenden, nic
 | `lib/data/` | Datenbank (drift) |
 | `lib/state/` | Riverpod-Provider |
 | `lib/ui/` | Oberfläche |
+| `lib/abgleich/`, `server/` | Abgleich zwischen Geräten: App-Seite, Cloudflare Worker mit D1 |
 | `lib/plattform/`, `web/` | Browser: Speicher, Tab-Sperre, Service Worker, Manifest |
 | `lib/aussen/`, `android/`, `ios/` | Widget, Notification und Live Activity |
 | `tool/` | Web-Build, Abnahme mit Playwright, Beispieldaten |

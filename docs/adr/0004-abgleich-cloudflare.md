@@ -1,15 +1,23 @@
 # Abgleich zwischen Geräten über einen Cloudflare Worker mit D1
 
-**Offen:** Die Anmeldung (Cloudflare Access oder eigener Zugangscode) ist noch nicht entschieden und nicht gebaut. Alles zu Access unten ist ein Entwurf. Abgleich und Konfliktregeln hängen nicht davon ab. Bis dahin liefert der Worker nichts aus.
-
-Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle liefert ein **Cloudflare Worker** aus, die Daten liegen in **Cloudflare D1**, davor steht die Anmeldung mit **Cloudflare Access**. Vorerst nutzt sie nur die Eigentümerin. Das hebt „kein Sync“ aus der ursprünglichen Spec und ADR 0003 auf. Auf GitHub Pages, Android und iOS bleibt alles wie bisher, ohne Abgleich.
+Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle liefert ein **Cloudflare Worker** aus, die Daten liegen in **Cloudflare D1**. Angemeldet wird mit einem eigenen, zufälligen **Zugangscode**. Alles läuft im Gratis-Tarif ohne Zahlungsdaten. Vorerst nutzt sie nur die Eigentümerin. Das hebt „kein Sync“ aus der ursprünglichen Spec und ADR 0003 auf. Auf GitHub Pages, Android und iOS bleibt alles wie bisher, ohne Abgleich.
 
 ## Architektur
 
 - **Local-first:** Jede Aktion wirkt sofort auf dem Gerät und wird dort gespeichert. Der Abgleich läuft danach im Hintergrund, die Bedienung wartet nie auf ihn.
-- **Der Worker sieht jede Anfrage zuerst** (`run_worker_first: true`), auch die nach statischen Dateien, und prüft das Token von Access selbst: Signatur gegen die Schlüssel des Teams, `alg` RS256, `iss`, `aud`, `exp`, `nbf`. Fehlt die Konfiguration oder stimmt etwas nicht, liefert er nichts aus. Ist Access falsch eingestellt, ist die App also gesperrt, nicht offen.
-- **Benutzerkennung** ist die E-Mail-Adresse aus dem geprüften Token, klein geschrieben. Jeder Datensatz trägt sie, jede Abfrage filtert danach. Weitere Personen brauchen deshalb nur eine Regel in Access. (`sub` schied aus: Es ändert sich, wenn man eine Person in Access löscht und neu anlegt.)
+- **Der Worker sieht jede Anfrage zuerst** (`run_worker_first: true`), auch die nach statischen Dateien. Ohne gültige Sitzung liefert er nur die Anmeldeseite oder `{"fehler":"anmelden"}`. Fehlt der Code oder die Datenbank, bleibt alles gesperrt.
+- **Benutzerkennung** ist ein kurzer Name, den das Skript beim Anlegen des Codes vergibt (`haupt` für die Eigentümerin). Jeder Datensatz trägt sie, jede Abfrage filtert nach der Kennung aus der geprüften Sitzung, nie nach Angaben der Anfrage. Weitere Personen brauchen nur einen eigenen Code.
 - **Der Server versteht die Fachlogik nicht.** Er speichert Datensätze (`art`, `schluessel`, `inhalt` als JSON) mit fortlaufender Nummer. Zusammengeführt wird in der App, in reinem Dart, mit Tests.
+
+## Anmeldung
+
+- **Code:** 29 zufällige Zeichen aus einem Alphabet von 23 ohne verwechselbare Zeichen, das sind 131 Bit, dazu ein Prüfzeichen gegen Tippfehler. Ihn erzeugt `server/skripte/zugangscode.mjs` auf dem Rechner der Eigentümerin, er erscheint genau einmal. Selbst wählen kann man ihn nicht.
+- **In D1 steht nur SHA-256.** Langsames Hashing schützt schwache, selbst gewählte Passwörter. Bei 131 Bit Zufall lässt sich der Code auch aus dem Hash nicht erraten, und die 10 ms Rechenzeit im Gratis-Tarif reichten dafür nicht. Ein geheimer Zusatzschlüssel (HMAC) brächte aus demselben Grund nichts, wäre aber ein Geheimnis mehr. Der Vergleich ist eine Suche nach dem Hash: Laufzeitunterschiede verraten höchstens etwas über den Hash der eigenen Eingabe.
+- **Sitzung:** 256 Bit zufälliges Token je Anmeldung, in D1 nur als Hash, im Browser als Cookie `__Host-stoppapp` mit `HttpOnly`, `Secure`, `SameSite=Lax`. Sie gilt ein Jahr ab der letzten Benutzung, verlängert wird höchstens stündlich, um Schreibzugriffe zu sparen. `Lax` statt `Strict`, damit ein Link zur App nicht vor der Anmeldeseite endet. Lesende Anfragen ändern keine Daten.
+- **CSRF:** Schreibende Anfragen brauchen den richtigen `Origin`, `Sec-Fetch-Site: same-origin` (wenn vorhanden) und an der Schnittstelle zusätzlich einen eigenen Header und JSON. Das gilt auch für die Anmeldung selbst.
+- **Fehlversuche:** Falsch geformte Codes und Cookies erreichen die Datenbank nie. Dazu kommen höchstens zehn Versuche je Anschluss und Minute (Rate-Limiting-Binding, zählt je Cloudflare-Standort und nur ungefähr). Es gibt bewusst keine Sperre für alle: Damit könnten Fremde die Eigentümerin aussperren. Gegen Erraten schützt die Länge des Codes, nicht die Drossel.
+- **Bleibt offen:** Wer die Adresse kennt, kann mit 100.000 Anfragen das Tageskontingent des Workers verbrauchen. Dann ruht der Abgleich bis Mitternacht UTC, die App läuft weiter.
+- **Die Anmeldeseite** ist ein Formular ohne Script. Sie liegt unter `/anmelden` und erscheint ohne Sitzung auch unter `/`, dort mit Status 403. Der Service Worker nimmt nur Dateien mit passender Prüfsumme an, die Anmeldeseite landet also nie im Cache.
 
 ## Abgleichverfahren
 
@@ -40,10 +48,16 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 - **Zusammenführen auf dem Server:** zweite Fachlogik in TypeScript, enge CPU-Grenze im Gratis-Tarif.
 - **Zuordnungstabelle zwischen lokalen IDs und UUIDs:** mehr Code ohne Gewinn. Bei 100.000 Datensätzen liegt die Wahrscheinlichkeit einer doppelten Zufallszahl etwa bei eins zu einer Million.
 - **Fertige Dienste (Firebase, Supabase):** weiterer Anbieter, eigene Anmeldung in der App.
-- **`ctx.access` statt eigener Tokenprüfung:** bequemer, aber Gleichwertigkeit auf der workers.dev-Adresse ließ sich nicht prüfen.
+- **Cloudflare Access:** verlangt Zahlungsdaten.
+- **Selbst gewähltes Passwort:** bräuchte langsames Hashing und strenge Sperren, beides passt nicht zum Gratis-Tarif.
+- **Anmeldung per E-Mail-Link oder Passkey:** bräuchte einen Maildienst oder deutlich mehr Code.
+- **Token im Speicher von JavaScript:** wäre für eingeschleusten Code lesbar.
 
 ## Folgen
 
-- Mit Abgleich liegen die Messungen auch bei Cloudflare, nicht Ende-zu-Ende-verschlüsselt.
+- Mit Abgleich liegen die Messungen auch bei Cloudflare, nicht Ende-zu-Ende-verschlüsselt. Wer den Code kennt, kommt an alles.
+- Einen verlorenen Code kann niemand wiederherstellen, nur ersetzen.
+- Nach einer Wiederherstellung der Datenbank gälten auch alte Codes und Sitzungen wieder. `zugangscode.mjs nach-wiederherstellung` löscht sie und setzt die Epoche neu.
+- Veröffentlicht wird vom Rechner der Eigentümerin. In GitHub liegen keine Schlüssel für Cloudflare.
 - Löschmarken bleiben dauerhaft auf dem Server, ohne Inhalt.
 - Zeiten stammen weiter von den Geräten. Geht eine Uhr falsch, sind deren Messungen falsch, aber nichts geht verloren. Die App weist auf eine Abweichung hin.
