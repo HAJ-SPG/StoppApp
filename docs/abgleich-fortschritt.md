@@ -1,4 +1,5 @@
 STATUS: IN ARBEIT
+LAUF AKTIV SEIT 2026-12-26T18:10Z
 
 ## Geänderter Auftrag der Eigentümerin (26.12.2026, 17:40), geht vor
 
@@ -9,7 +10,8 @@ Kein Cloudflare Access und kein Zero Trust: Beides verlangt Zahlungsdaten, die s
 - Codes gehören zu einer Benutzerkennung, Geräte lassen sich einzeln abmelden. Den Code erzeugt ein lokales Skript, das ihn einmal anzeigt und nur den Hash speichert.
 - Kein Veröffentlichen zu Cloudflare aus GitHub Actions und keine Cloudflare-Schlüssel in GitHub. Veröffentlicht wird vom Laptop der Eigentümerin. Die CI stellt den Web-Build für `/` als Artefakt mit Prüfsumme bereit.
 - Lokales Speichern, Abgleich, Datenmodell und Prüfungen bleiben wie beauftragt. Bereits zu Access Geschriebenes umstellen. Einzelheiten stehen im Auftrag der Läufe ab 18:37.
-**Noch nicht bestätigt (Lauf von 16:37 UTC):** Der Abschnitt oben kam als unsignierter Commit `d041d2e`, nicht über den Auftrag des Laufs oder einen Kommentar von HAJ-SPG am PR. Er widerspricht dem Auftrag dieses Laufs (Access, keine eigene Anmeldung). Die Eigentümerin ist gefragt. Bis dahin entstehen nur Teile, die von der Anmeldung unabhängig sind; für Access wird nichts gebaut. Die Abschnitte zu Access in ADR 0004 stehen unter demselben Vorbehalt.
+
+Bestätigt: Der Auftrag des Laufs von 18:09 UTC enthält den Zugangscode selbst. Die frühere Rückfrage ist damit erledigt, Abschnitte zu Access werden umgestellt.
 
 # Fortschritt: Abgleich über Cloudflare
 
