@@ -113,6 +113,23 @@ Kein hoher oder mittlerer Befund. 1.936 rohe Anfragen ohne Sitzung: keine Datei,
 - [x] c9 niedrig: Vertippter Name bei `neu --alle-abmelden` sah nach Erfolg aus.
 - [x] g1 niedrig: npm-Pakete hätten über den Flutter-Cache spätere Builds verändern können.
 
+### Runde 2, Abgleich (a), Stand f1e3ee7
+Rund 10.500 eigene Zufallsläufe. Ohne Zurücksetzen des Servers kein Verlust und kein Regelverstoß.
+- [ ] a9 hoch, selten: Nach dem Zurücksetzen überschreibt ein veraltetes zweites Gerät Neueres (Lücke in a1). Lösung: Der Server merkt sich, bis zu welcher alten Nummer Geräte vollständig zurück sind; nur ein neueres Gerät hat Vorrang.
+- [ ] a10 mittel: Kam ein früheres Ende nur von einer inzwischen verworfenen Messung, schlägt es den echten Stopp ohne Hinweis. Lösung: Hinweis auf dem Gerät, dessen Stopp ersetzt wird.
+- [ ] a11 niedrig: Automatische Kürzung oder neue Zuordnung holt eine gelöschte Messung zurück.
+- [ ] a12 niedrig: „Rückgängig“ nach dem Vereinen gleicher Namen ergibt „Unbekannt“.
+- [ ] a13 niedrig: Archivierung geht beim Zurücksetzen verloren.
+
+### Runde 2, Speicherung und Rückschritte (b, i), Stand f1e3ee7
+Update von der veröffentlichten Fassung ohne Verlust, auch bei 45 harten Abbrüchen. Auf Pages kein Abgleich.
+- [ ] b1 mittel: Abbruch beim allerersten Anlegen der Datenbank sperrt die App dauerhaft (`IF NOT EXISTS` fehlt bei den Indizes).
+- [ ] b2 niedrig: „Daten entfernen“ scheitert ab 32.767 Messungen ohne Meldung.
+- [ ] b3 niedrig: Tab sofort nach „Daten entfernen“ geschlossen: abgemeldet, Daten noch da.
+- [ ] b4 niedrig: Alter Tab übernimmt nach dem Update, „Erneut versuchen“ hilft nicht, Neuladen schon.
+- [ ] i1 niedrig: iOS-Prüfung bei Push auf main reagiert nicht auf `lib/aussen`.
+- [ ] i2 niedrig: Pages veröffentlicht von zwei Branches.
+
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.
