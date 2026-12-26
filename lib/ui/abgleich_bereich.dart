@@ -148,6 +148,8 @@ class _GeraeteState extends State<_Geraete> {
       // Die alte Liste bleibt stehen.
     }
     if (!mounted) return;
+    // Das eigene zuerst, damit man es nicht verwechselt.
+    liste?.sort((a, b) => a.dieses == b.dieses ? b.zuletzt.compareTo(a.zuletzt) : (a.dieses ? -1 : 1));
     setState(() {
       _liste = liste ?? _liste;
       _fehler = liste == null;
@@ -187,24 +189,43 @@ class _GeraeteState extends State<_Geraete> {
     final _Geraete(:abgleich, :dienst) = widget;
     setState(() => _beschaeftigt = true);
     // Vorher noch übertragen, was geht. Dann stimmt auch die Warnung.
-    await abgleich.jetzt();
+    await abgleich.kurzWarten();
     if (!mounted) return;
     setState(() => _beschaeftigt = false);
+    final offen = abgleich.offeneAenderungen;
     final wahl = await showDialog<_Abmelden>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(ueberall ? 'Überall abmelden?' : 'Dieses Gerät abmelden?', style: ueberschrift(26)),
-        content: Text('${ueberall ? 'Auf jedem Gerät brauchst du dann wieder den Zugangscode. ' : ''}'
-            'Sollen die Daten auf diesem Gerät bleiben?'
-            '${abgleich.offeneAenderungen ? '\n\nAchtung: Auf diesem Gerät gibt es Änderungen, die noch nicht übertragen sind. '
-                'Wenn du die Daten entfernst, gehen sie verloren.' : ''}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
-          OutlinedButton(
-              onPressed: () => Navigator.pop(c, _Abmelden.entfernen), child: const Text('Abmelden und Daten entfernen')),
-          FilledButton(
-              onPressed: () => Navigator.pop(c, _Abmelden.behalten), child: const Text('Abmelden, Daten behalten')),
-        ],
+      // Die Knöpfe rollen mit, sonst bliebe bei großer Schrift kein Platz für die Frage.
+      builder: (c) => mitEscape(
+        c,
+        AlertDialog(
+          scrollable: true,
+          title: dialogTitel(context, ueberall ? 'Überall abmelden?' : 'Dieses Gerät abmelden?'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (ueberall) ...[
+              const Text('Auf jedem Gerät brauchst du dann wieder den Zugangscode.'),
+              const SizedBox(height: 12),
+            ],
+            const Text('Sollen die Daten auf diesem Gerät bleiben?'),
+            if (offen) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Achtung: Auf diesem Gerät gibt es Änderungen, die noch nicht übertragen sind. '
+                'Wenn du die Daten entfernst, gehen sie verloren.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(onPressed: () => Navigator.pop(c, _Abmelden.behalten), child: const Text('Daten behalten')),
+            const SizedBox(height: 10),
+            FilledButton(
+                style: gefahrKnopf(context.farben),
+                onPressed: () => Navigator.pop(c, _Abmelden.entfernen),
+                child: const Text('Daten entfernen')),
+            const SizedBox(height: 10),
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
+          ]),
+        ),
       ),
     );
     if (wahl == null || !mounted || !await _versuchen(abmelden)) return;
@@ -235,7 +256,9 @@ class _GeraeteState extends State<_Geraete> {
             child: TextUndKnopf(
               text: Text.rich(TextSpan(children: [
                 TextSpan(text: g.name, style: TextStyle(color: f.ink, fontWeight: FontWeight.w700)),
-                TextSpan(text: '\n${g.dieses ? 'Dieses Gerät' : 'Zuletzt benutzt: ${_zuletzt(g)}'}'),
+                TextSpan(
+                    text: '\n${g.dieses ? 'Dieses Gerät' : 'Zuletzt benutzt: ${_zuletzt(g)}'}, '
+                        'angemeldet am ${datumKurz(Tag.ausDatum(g.angelegt.toLocal()))}'),
               ]), style: leise),
               knopf: OutlinedButton(
                 onPressed: _beschaeftigt

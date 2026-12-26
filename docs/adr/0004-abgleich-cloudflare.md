@@ -17,7 +17,7 @@ Die StoppApp gleicht ihre Daten zwischen Geräten ab. App und Schnittstelle lief
 - **CSRF:** Schreibende Anfragen brauchen den richtigen `Origin`, `Sec-Fetch-Site: same-origin` (wenn vorhanden) und an der Schnittstelle zusätzlich einen eigenen Header und JSON. Das gilt auch für die Anmeldung selbst.
 - **Fehlversuche:** Falsch geformte Codes und Cookies erreichen die Datenbank nie. Dazu kommen höchstens zehn Versuche je Anschluss und Minute (Rate-Limiting-Binding, zählt je Cloudflare-Standort und nur ungefähr). Es gibt bewusst keine Sperre für alle: Damit könnten Fremde die Eigentümerin aussperren. Wer denselben Anschluss nutzt (WLAN, Mobilfunk), kann neue Anmeldungen dort kurz verzögern, angemeldete Geräte bleiben davon unberührt. Gegen Erraten schützt die Länge des Codes, nicht die Drossel.
 - **Bleibt offen:** Wer die Adresse kennt, kann mit 100.000 Anfragen das Tageskontingent des Workers verbrauchen. Dann ruht der Abgleich bis Mitternacht UTC, die App läuft weiter.
-- **Die Anmeldeseite** ist ein Formular ohne Script. Sie liegt unter `/anmelden` und erscheint ohne Sitzung auch unter `/`, dort mit Status 403. Der Service Worker nimmt nur Dateien mit passender Prüfsumme an, die Anmeldeseite landet also nie im Cache.
+- **Die Anmeldeseite** ist ein einfaches Formular und braucht kein Script. Ein kleines eigenes zeigt auf Wunsch den Code beim Abtippen. Sie liegt unter `/anmelden` und erscheint ohne Sitzung auch unter `/`, dort mit Status 403. Der Service Worker nimmt nur Dateien mit passender Prüfsumme an, die Anmeldeseite landet also nie im Cache.
 
 ## Abgleichverfahren
 

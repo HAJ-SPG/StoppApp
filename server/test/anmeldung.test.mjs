@@ -47,15 +47,17 @@ test('ohne Sitzung kommt nur die Anmeldeseite, keine Datei und keine Daten', asy
   }
 });
 
-test('Anmeldeseite: strenge Regeln, kein Script, nichts Fremdes', async () => {
+test('Anmeldeseite: strenge Regeln, nur das eigene Script, nichts Fremdes', async () => {
   const r = await holen('/');
   const text = await r.text();
   assert.equal(r.status, 403);
   assert.match(text, /autocomplete="current-password"/);
-  assert.doesNotMatch(text, /<script|https?:|\ssrc=|manifest/);
+  assert.doesNotMatch(text, /https?:|\ssrc=|manifest|\son\w+=/);
   const csp = r.headers.get('content-security-policy');
   assert.match(csp, /default-src 'none'.*form-action 'self'.*frame-ancestors 'none'/);
-  assert.doesNotMatch(csp, /script-src|unsafe/);
+  assert.doesNotMatch(csp, /unsafe|'self' [^;]*script/);
+  const nonce = /script-src 'nonce-([0-9a-f]{32})';/.exec(csp)[1];
+  assert.deepEqual(text.match(/<script[^>]*>/g), [`<script nonce="${nonce}">`]);
   assert.equal(r.headers.get('x-robots-tag'), 'noindex');
   assert.equal(r.headers.get('referrer-policy'), 'same-origin');
   assert.notEqual(csp, (await holen('/')).headers.get('content-security-policy'));
@@ -100,13 +102,23 @@ test('jeder Fehler sieht gleich aus', async () => {
     const r = await absenden(felder);
     assert.equal(r.status, 403);
     assert.equal(r.headers.get('set-cookie'), null);
-    texte.add((await r.text()).replace(/nonce="[0-9a-f]+"/, ''));
+    texte.add((await r.text()).replace(/nonce="[0-9a-f]+"/g, ''));
   }
   assert.equal((await absenden({ code: codeA }, { 'content-type': 'text/plain' })).status, 403);
   await db.prepare('DELETE FROM zugangscodes').run();
-  texte.add((await (await absenden({ code: codeA })).text()).replace(/nonce="[0-9a-f]+"/, ''));
+  texte.add((await (await absenden({ code: codeA })).text()).replace(/nonce="[0-9a-f]+"/g, ''));
   assert.equal(texte.size, 1);
   assert.equal((await sitzungen()).length, 2);
+});
+
+test('nach einem Fehler bleiben Gerätename und Rückweg, maskiert', async () => {
+  const text = await (await absenden({ code: 'x', geraet: '"><img src=x onerror=alert(1)>&', zurueck: '1' })).text();
+  assert.match(text, /value="&#34;&#62;&#60;img src=x onerror=alert\(1\)&#62;&#38;"/);
+  assert.doesNotMatch(text, /<img/);
+  assert.match(text, /Zurück zur App/);
+  assert.doesNotMatch(await (await absenden({ code: 'x' })).text(), /Zurück zur App/);
+  await absenden({ code: codeA, geraet: '👨‍👩‍👧 \u202egnp.exe' });
+  assert.ok((await sitzungen()).some((s) => s.name === '👨‍👩‍👧 gnp.exe'));
 });
 
 test('Anmelden nur von der eigenen Seite', async () => {
@@ -155,7 +167,7 @@ test('Geräte: nur eigene sehen und abmelden', async () => {
   await absenden({ code: codeA, geraet: 'Zweites' });
   const liste = (await (await a.anfrage('/api/geraete')).json()).geraete;
   assert.deepEqual(liste.map((g) => [g.name, g.dieses]).sort(), [['Gerät von anna', true], ['Zweites', false]]);
-  assert.deepEqual(Object.keys(liste[0]).sort(), ['dieses', 'kennung', 'name', 'zuletzt']);
+  assert.deepEqual(Object.keys(liste[0]).sort(), ['angelegt', 'dieses', 'kennung', 'name', 'zuletzt']);
   const fremd = (await (await b.anfrage('/api/geraete')).json()).geraete;
   assert.equal(fremd.length, 1);
   const abmelden = (g, d, headers = {}) => g.anfrage('/api/abmelden', { method: 'POST', body: JSON.stringify(d), headers: { 'content-type': 'application/json', ...headers } });

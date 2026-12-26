@@ -94,18 +94,25 @@ void fehlerZeigen(BuildContext context, String meldung) {
 }
 
 /// Im Dialog geht kein [WortText]: Er misst seinen Inhalt vorab.
-Widget _dialogTitel(BuildContext context, String titel) {
+Widget dialogTitel(BuildContext context, String titel) {
   final platz = math.min(560.0, MediaQuery.sizeOf(context).width - 80) - 48;
   return Text(titel, style: ueberschrift(wortGroesse(context, titel, 26, platz, ueberschrift)));
 }
+
+/// Schließt den Dialog [c] mit Escape. Im Browser macht Flutter das nicht von selbst.
+Widget mitEscape(BuildContext c, Widget dialog) => CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(c)},
+      child: dialog,
+    );
 
 Future<bool> bestaetigen(BuildContext context,
     {required String titel, String? text, required String knopf, bool gefaehrlich = false}) async {
   final f = context.farben;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: _dialogTitel(context, titel),
+    builder: (c) => mitEscape(c, AlertDialog(
+      scrollable: true,
+      title: dialogTitel(context, titel),
       content: text == null ? null : Text(text),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
@@ -115,7 +122,7 @@ Future<bool> bestaetigen(BuildContext context,
           child: Text(knopf),
         ),
       ],
-    ),
+    )),
   );
   return ok ?? false;
 }
@@ -145,7 +152,7 @@ Future<Aenderung?> textEingeben(BuildContext context,
       }
 
       return AlertDialog(
-        title: _dialogTitel(context, titel),
+        title: dialogTitel(context, titel),
         scrollable: true,
         content: NamensFeld(
           controller: ctrl,

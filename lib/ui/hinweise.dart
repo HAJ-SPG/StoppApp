@@ -6,6 +6,7 @@ import '../abgleich/abgleicher.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
+import 'einstellungen_screen.dart';
 import 'gemeinsam.dart';
 import 'theme.dart';
 
@@ -69,6 +70,15 @@ class MitHinweisleiste extends ConsumerWidget {
         farbe: f.bandLeise,
       );
     }
+    // Ohne diesen Hinweis merkte man nicht, dass nie etwas ankommt.
+    if (web != null && ref.watch(abgleichZustandProvider.select((z) => z.problem == AbgleichProblem.anderesKonto))) {
+      return _Streifen(
+        text: 'Kein Abgleich: Die Daten hier gehören zu einem anderen Zugangscode.',
+        knopf: 'Ansehen',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EinstellungenScreen())),
+        farbe: f.bandLeise,
+      );
+    }
     if (web == null || !neueVersion) return null;
     return _Streifen(
       text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
@@ -91,10 +101,10 @@ Future<void> neueVersionLaden(StoppDienst dienst, WebUmgebung web) async {
 /// Verlässt die App erst, wenn alles gespeichert und der Server erreichbar ist.
 /// Ohne Netz zeigte die installierte App sonst nur eine Fehlerseite ohne Zurück.
 Future<void> anmelden(BuildContext context, StoppDienst dienst, AbgleichDienst? abgleich, WebUmgebung web) async {
-  await abgleich?.jetzt();
-  final problem = abgleich?.zustand.problem;
-  if (problem == null) return;
-  if (problem != AbgleichProblem.anmelden) {
+  await abgleich?.kurzWarten();
+  final zustand = abgleich?.zustand;
+  if (zustand == null || (!zustand.laeuft && zustand.problem == null)) return;
+  if (zustand.laeuft || zustand.problem != AbgleichProblem.anmelden) {
     if (context.mounted) fehlerZeigen(context, 'Die Anmeldung ist gerade nicht erreichbar. Prüfe die Verbindung.');
     return;
   }

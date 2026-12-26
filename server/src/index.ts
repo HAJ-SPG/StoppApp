@@ -23,7 +23,7 @@ export default {
         return absichern(
           alsSeite && lesend
             // Kein 200 unter der Adresse der App, damit niemand die Seite für die App hält.
-            ? anmeldeseite(url.pathname === '/anmelden' ? 200 : 403, undefined, url.pathname === '/anmelden')
+            ? anmeldeseite(url.pathname === '/anmelden' ? 200 : 403, { zurueck: url.pathname === '/anmelden' })
             : fehler(403, 'anmelden'),
           'no-store',
         );
@@ -37,7 +37,7 @@ export default {
       const grenze = /limit|quota|overloaded/i.test(text);
       console.error(grenze ? 'Grenze erreicht' : 'Fehler');
       if (alsSeite) {
-        return absichern(anmeldeseite(503, 'Die Anmeldung geht gerade nicht. Versuche es später noch einmal.', true), 'no-store');
+        return absichern(anmeldeseite(503, { meldung: 'Die Anmeldung geht gerade nicht. Versuche es später noch einmal.', zurueck: true }), 'no-store');
       }
       return absichern(
         grenze ? fehler(503, 'spaeter', { 'retry-after': '1800' }) : fehler(500, 'fehler'),

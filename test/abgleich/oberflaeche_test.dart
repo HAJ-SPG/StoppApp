@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -42,7 +45,7 @@ class _Geraete implements GeraeteNetz {
     return [
       for (final e in namen.entries)
         AngemeldetesGeraet(
-            kennung: e.key, name: e.value, zuletzt: um(7, 0).subtract(const Duration(days: 3)), dieses: e.key == 'k1'),
+            kennung: e.key, name: e.value, angelegt: um(6, 0), zuletzt: um(7, 0).subtract(const Duration(days: 3)), dieses: e.key == 'k1'),
     ];
   }
 
@@ -65,6 +68,15 @@ void main() {
   setUpAll(() async {
     Intl.defaultLocale = 'de_AT';
     await initializeDateFormatting('de_AT');
+    // Die echten Schriften, sonst stimmen die Breiten nicht.
+    for (final (familie, datei) in const [
+      ('Bricolage Grotesque', 'BricolageGrotesque.ttf'),
+      ('Atkinson Hyperlegible', 'AtkinsonHyperlegible-Regular.ttf'),
+      ('IBM Plex Mono', 'IBMPlexMono-Medium.ttf'),
+    ]) {
+      final bytes = ByteData.sublistView(File('assets/fonts/$datei').readAsBytesSync());
+      await (FontLoader(familie)..addFont(Future.value(bytes))).load();
+    }
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
@@ -157,7 +169,9 @@ void main() {
     u.wiederDa!();
     await ruhe(tester);
     expect(server.nummer, nummer);
-    await einstellungen(tester);
+    expect(find.textContaining('Kein Abgleich'), findsOneWidget);
+    await tester.tap(find.text('Ansehen'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('gehören zu einem anderen Zugangscode'), findsOneWidget);
     await tester.tap(find.text('Daten hier entfernen'));
     await tester.pumpAndSettle();
@@ -211,7 +225,7 @@ void main() {
     await tester.tap(find.text('Abmelden').first);
     await ruhe(tester);
     expect(find.textContaining('noch nicht übertragen'), findsNothing);
-    await tester.tap(find.text('Abmelden, Daten behalten'));
+    await tester.tap(find.text('Daten behalten'));
     await ruhe(tester);
     expect(g.namen.keys, ['k2']);
     expect(d.daten.ereignisse, hasLength(1));
@@ -220,11 +234,35 @@ void main() {
     await ende(tester);
   });
 
+  testWidgets('Abmelden bei kleinem Bildschirm und doppelter Schrift: Frage und Knöpfe erreichbar, Escape schließt', (tester) async {
+    final (d, g, netz, _) = await mitGeraeten(tester);
+    netz.offline = true;
+    d.ereignisAnlegen('Yoga');
+    await tester.tap(find.text('Überall abmelden'));
+    tester.view.physicalSize = const Size(960, 1704);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await ruhe(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('Überall abmelden?')).top, greaterThan(0));
+    for (final t in ['Sollen die Daten auf diesem Gerät bleiben?', 'Daten behalten', 'Daten entfernen', 'Abbrechen']) {
+      await tester.ensureVisible(find.text(t));
+      await tester.pumpAndSettle();
+      final r = tester.getRect(find.text(t));
+      expect(r.left >= 0 && r.right <= 320 && r.top >= 0 && r.bottom <= 568, isTrue, reason: '$t: $r');
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Daten behalten'), findsNothing);
+    expect(g.namen, hasLength(2));
+    await ende(tester);
+  });
+
   testWidgets('überall abmelden und Daten entfernen: Server behält alles, nach der Anmeldung ist es wieder da', (tester) async {
     final (d, g, netz, server) = await mitGeraeten(tester);
     await tester.tap(find.text('Überall abmelden'));
     await ruhe(tester);
-    await tester.tap(find.text('Abmelden und Daten entfernen'));
+    await tester.tap(find.text('Daten entfernen'));
     await ruhe(tester);
     expect(g.namen, isEmpty);
     expect(d.daten.ereignisse, isEmpty);
@@ -244,7 +282,7 @@ void main() {
     await tester.tap(find.text('Abmelden').first);
     await ruhe(tester);
     expect(find.textContaining('noch nicht übertragen'), findsWidgets);
-    await tester.tap(find.text('Abmelden und Daten entfernen'));
+    await tester.tap(find.text('Daten entfernen'));
     await ruhe(tester);
     expect(find.textContaining('Das Abmelden hat nicht geklappt'), findsOneWidget);
     expect(d.daten.ereignisse, hasLength(2));

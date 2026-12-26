@@ -66,6 +66,7 @@ class ServerNetz implements AbgleichNetz, GeraeteNetz {
             AngemeldetesGeraet(
               kennung: g['kennung']! as String,
               name: g['name']! as String,
+              angelegt: DateTime.fromMillisecondsSinceEpoch(g['angelegt']! as int),
               zuletzt: DateTime.fromMillisecondsSinceEpoch(g['zuletzt']! as int),
               dieses: g['dieses']! as bool,
             ),
@@ -101,7 +102,8 @@ class ServerNetz implements AbgleichNetz, GeraeteNetz {
       (403, 'anmelden') => AbgleichProblem.anmelden,
       (400, _) || (413, _) => AbgleichProblem.abgelehnt,
       (426, _) => AbgleichProblem.veraltet,
-      (429, _) || (503, _) => AbgleichProblem.spaeter,
+      // Nur, wenn es der eigene Server sagt. Sonst ist es eine Störung und gleich wieder vorbei.
+      (_, 'spaeter') => AbgleichProblem.spaeter,
       _ => AbgleichProblem.fehler,
     };
     if (problem != null) throw AbgleichFehler(problem, 'Status ${a.status}');

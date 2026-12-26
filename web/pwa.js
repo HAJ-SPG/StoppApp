@@ -74,6 +74,14 @@
     };
     absatz.append(knopf);
     huelle.append(absatz);
+    // Hinter der Anmeldung kommt ohne sie auch keine neue Datei. sw.js liegt nie im Cache.
+    fetch('sw.js', { cache: 'no-store' }).then((r) => {
+      if (r.status !== 403) return;
+      const anmelden = document.createElement('button');
+      anmelden.textContent = 'Anmelden';
+      anmelden.onclick = () => { location.href = new URL('anmelden', document.baseURI).href; };
+      absatz.append(anmelden);
+    }).catch(() => {});
   }
   window.stoppappPwa.gescheitert = gescheitert;
   window.stoppappPwa.reparieren = reparieren;

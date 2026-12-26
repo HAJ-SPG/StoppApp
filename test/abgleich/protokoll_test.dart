@@ -27,6 +27,8 @@ void main() {
     expect(await problem(const RohAntwort(200, '<html>Anmelden</html>')), AbgleichProblem.fehler);
     expect(await problem(const RohAntwort(200, '{"nummer":"3"}')), AbgleichProblem.fehler);
     expect(await problem(const RohAntwort(503, '{"fehler":"spaeter"}')), AbgleichProblem.spaeter);
+    expect(await problem(const RohAntwort(503, '<html>Störung</html>')), AbgleichProblem.fehler);
+    expect(await problem(const RohAntwort(429, '')), AbgleichProblem.fehler);
     expect(await problem(const RohAntwort(426, '')), AbgleichProblem.veraltet);
     expect(await problem(const RohAntwort(409, '{"fehler":"stand"}'), senden: true), isNull);
     expect(await problem(const RohAntwort(409, '{"fehler":"konto"}'), senden: true), AbgleichProblem.anderesKonto);
@@ -38,7 +40,7 @@ void main() {
 
   test('angemeldete Geräte holen und abmelden', () async {
     final anfragen = <(String, String?)>[];
-    var antwort = const RohAntwort(200, '{"geraete":[{"kennung":"a1","name":"Handy","zuletzt":5,"dieses":true}]}');
+    var antwort = const RohAntwort(200, '{"geraete":[{"kennung":"a1","name":"Handy","angelegt":4,"zuletzt":5,"dieses":true}]}');
     final netz = ServerNetz((pfad, inhalt) async {
       anfragen.add((pfad, inhalt));
       return antwort;

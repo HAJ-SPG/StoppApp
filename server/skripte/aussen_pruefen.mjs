@@ -22,7 +22,7 @@ const holen = (pfad, o = {}) => fetch(adresse + pfad, { redirect: 'manual', cach
 for (const [pfad, status] of [['/', 403], ['/index.html', 403], ['/anmelden', 200]]) {
   const r = await holen(pfad);
   const text = await r.text();
-  pruefen(r.status === status && text.includes('name="code"') && !/<script|flutter/i.test(text), `${pfad}: nur die Anmeldeseite`);
+  pruefen(r.status === status && text.includes('name="code"') && !/\ssrc=|flutter/i.test(text), `${pfad}: nur die Anmeldeseite`);
   pruefen(/form-action 'self'/.test(r.headers.get('content-security-policy') ?? '') && r.headers.get('cache-control') === 'no-store'
     && r.headers.get('x-robots-tag') === 'noindex', `${pfad}: Sicherheitsheader`);
 }

@@ -92,6 +92,10 @@ class AbgleichDienst {
         if (_zustand.problem == null) _geaendert();
       });
 
+  /// Wie [jetzt], hält aber bei schlechtem Netz niemanden lange auf. Der
+  /// Abgleich läuft dann im Hintergrund weiter.
+  Future<void> kurzWarten() => jetzt().timeout(const Duration(seconds: 6), onTimeout: () {});
+
   Future<void> _abgleichen() async {
     if (_beendet) return;
     _setzen(AbgleichZustand(

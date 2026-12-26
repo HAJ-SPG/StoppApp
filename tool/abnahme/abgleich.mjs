@@ -129,7 +129,7 @@ try {
     }
     const seite = await (await fetch(adresse)).text();
     assert.match(seite, /Zugangscode/);
-    assert.doesNotMatch(seite, /flutter|<script/);
+    assert.doesNotMatch(seite, /flutter|\ssrc=/);
   });
   handy = await geraet('handy');
   await schritt('Anmeldung: falscher Code, dann der richtige klein und ohne Striche', async () => {
@@ -259,10 +259,24 @@ try {
     await ansehen(handy.p);
     await da(knopf(handy.p, 'Anmelden'));
   });
+  await schritt('Datei der App fehlt und keine Anmeldung: Es gibt einen Weg zur Anmeldung', async () => {
+    await handy.p.evaluate(async () => {
+      for (const n of await caches.keys()) await (await caches.open(n)).delete(new URL('main.dart.js', document.baseURI).href);
+    });
+    await handy.p.reload();
+    await klick(knopf(handy.p, 'Anmelden'));
+    await handy.p.waitForURL(`${adresse}anmelden`);
+    await handy.p.getByRole('button', { name: 'Code anzeigen' }).click();
+    await anmelden(handy.p);
+    await klick(knopf(handy.p, 'Einstellungen'));
+    await da(text(handy.p, 'Abgeglichen: gerade eben'));
+    await handy.p.reload();
+  });
   await schritt('neuer Code: der alte gilt nicht mehr, alle sind abgemeldet', async () => {
     const alt = codes.haupt;
     codes.haupt = code('haupt', '--alle-abmelden');
     delete beobachter.haupt;
+    await handy.p.reload();
     await klick(knopf(handy.p, 'Anmelden'));
     await handy.p.waitForURL(`${adresse}anmelden`);
     await anmelden(handy.p, alt);
@@ -277,6 +291,7 @@ try {
     await klick(knopf(pc.p, 'Anmelden'));
     await pc.p.waitForURL(`${adresse}anmelden`);
     await anmelden(pc.p, codes.andere);
+    await da(text(pc.p, 'Kein Abgleich'));
     await klick(knopf(pc.p, 'Einstellungen'));
     await da(text(pc.p, 'gehören zu einem anderen Zugangscode'));
     assert.equal((await saetze('andere')).length, 0);
@@ -301,7 +316,7 @@ try {
     const vorher = (await saetze()).length;
     assert.notDeepEqual(await reste(handy.p), []);
     await klick(handy.p.getByRole('button', { name: /abmelden$/ }).filter({ hasNotText: 'Überall' }));
-    await klick(knopf(handy.p, 'Abmelden und Daten entfernen'));
+    await klick(knopf(handy.p, 'Daten entfernen'));
     await da(text(handy.p, 'Anmeldung nötig'));
     await handy.p.reload();
     await da(knopf(handy.p, 'Erste Messung'));

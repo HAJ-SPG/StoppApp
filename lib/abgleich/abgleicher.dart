@@ -34,9 +34,10 @@ abstract class AbgleichNetz {
 
 /// Ein angemeldetes Gerät, genauer: eine Anmeldung.
 class AngemeldetesGeraet {
-  const AngemeldetesGeraet({required this.kennung, required this.name, required this.zuletzt, required this.dieses});
+  const AngemeldetesGeraet({required this.kennung, required this.name, required this.angelegt, required this.zuletzt, required this.dieses});
   final String kennung;
   final String name;
+  final DateTime angelegt;
 
   /// Zuletzt benutzt, auf etwa eine Stunde genau.
   final DateTime zuletzt;

@@ -74,6 +74,17 @@ Ohne Sitzung kam keine Datei und kein Datensatz heraus. Kein hoher Befund.
 - [x] c3 bis c6 niedrig: vertippter Benutzername, Strg+C, Drossel je Anschluss (im ADR), `Cross-Origin-Opener-Policy`.
 
 
+### Runde 1, PWA und Oberfläche (e, f), Stand c724775
+Kein hoher Befund.
+- [x] e1 mittel: Fehlte ohne Anmeldung eine Datei der App, gab es keinen Weg zur Anmeldung.
+- [x] e2 mittel: Eine einzelne Störung (503, 429) hielt den Abgleich 30 Minuten an.
+- [x] e3 mittel: Kein Hinweis, wenn man mit einem anderen Code angemeldet ist.
+- [x] e4 mittel: Dialog beim Abmelden bei großer Schrift.
+- [x] e5, e6 mittel: Code abtippen (anzeigen, Hinweis aufs Format), Rückweg nach falschem Code.
+- [x] e8 bis e12, e14 niedrig: Wartezeit bei hängender Verbindung, Escape, Abstände, Geräteliste, Emojis in Namen, schmale Anmeldeseite.
+- [ ] e7 niedrig, bleibt: Nach falschem Code zweimal „Zurück“ zeigt die Seite „Formular erneut senden“.
+- [ ] e13 niedrig, bleibt: Hartes Neuladen ohne Anmeldung zeigt die Anmeldeseite. Sie sagt jetzt, dass Messungen erhalten bleiben.
+
 ## Umgebungs-Tipps
 - `developers.cloudflare.com` ist aus der Sandbox gesperrt (auch WebFetch). Die Websuche mit `allowed_domains` liefert Auszüge daraus. Beschriftungen im Dashboard sind deshalb nur so weit geprüft, wie dort angegeben.
 - Zufallsläufe: `flutter test --dart-define=LAEUFE=6000 --dart-define=AB=0 test/abgleich/zufall_test.dart`, etwa 30 s.

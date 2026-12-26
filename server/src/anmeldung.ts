@@ -79,23 +79,28 @@ export async function anmelden(anfrage: Request, env: Umgebung): Promise<Respons
   // Je Anschluss, nie für alle zusammen: Sonst könnten Fremde die Anmeldung für alle sperren.
   const ip = anfrage.headers.get('cf-connecting-ip');
   if (env.DROSSEL && ip && !(await env.DROSSEL.limit({ key: anschluss(ip) })).success) {
-    return anmeldeseite(429, 'Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.');
+    return anmeldeseite(429, { meldung: 'Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.', zurueck: true });
   }
-  const falsch = () => anmeldeseite(403, 'Der Zugangscode stimmt nicht. Prüfe, ob du dich vertippt hast.');
+  let name = '';
+  let zurueck = false;
+  const falsch = () =>
+    anmeldeseite(403, { meldung: 'Der Zugangscode stimmt nicht. Prüfe, ob du dich vertippt hast.', zurueck, name });
   if (!/^application\/x-www-form-urlencoded\s*(;|$)/i.test(anfrage.headers.get('content-type') ?? '')) return falsch();
   const roh = await koerper(anfrage, 4096);
   if (roh === null) return falsch();
   const felder = new URLSearchParams(roh);
+  // Ohne Steuerzeichen und ohne Zeichen, die die Schreibrichtung umkehren.
+  name = [...(felder.get('geraet') ?? '').replace(/[\p{Cc}\s\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()].slice(0, NAME_ZEICHEN).join('');
+  zurueck = felder.has('zurueck');
   const code = codeLesen(felder.get('code'));
   if (code === null) return falsch();
-  const name = (felder.get('geraet') ?? '').replace(/[\p{C}\s]+/gu, ' ').trim();
   const token = zufall(32);
   const jetzt = Date.now();
   // In einer Anweisung, damit ein gerade ersetzter Code keine Sitzung mehr ergibt.
   const { meta } = await env.DB.prepare(
     'INSERT INTO sitzungen (hash, benutzer, kennung, name, angelegt, zuletzt, laeuft_ab) ' +
       'SELECT ?1, benutzer, ?2, ?3, ?4, ?4, ?5 FROM zugangscodes WHERE hash = ?6',
-  ).bind(await hash('sitzung', token), zufall(16), [...name].slice(0, NAME_ZEICHEN).join('') || geraetename(anfrage),
+  ).bind(await hash('sitzung', token), zufall(16), name || geraetename(anfrage),
     jetzt, jetzt + LAUFZEIT, await hash('code', code)).run();
   if (meta.changes === 0) return falsch();
   // Aufräumen: die Sitzung, die dieses Gerät vorher hatte, und abgelaufene.
@@ -108,8 +113,8 @@ export async function anmelden(anfrage: Request, env: Umgebung): Promise<Respons
 /** Angemeldete Geräte des Benutzers, zuletzt benutzte zuerst. */
 export async function geraete(sitzung: Sitzung, env: Umgebung): Promise<Response> {
   const { results } = await env.DB.prepare(
-    'SELECT kennung, name, zuletzt FROM sitzungen WHERE benutzer = ?1 AND laeuft_ab > ?2 ORDER BY zuletzt DESC LIMIT 100',
-  ).bind(sitzung.benutzer, Date.now()).all<{ kennung: string; name: string; zuletzt: number }>();
+    'SELECT kennung, name, angelegt, zuletzt FROM sitzungen WHERE benutzer = ?1 AND laeuft_ab > ?2 ORDER BY zuletzt DESC LIMIT 100',
+  ).bind(sitzung.benutzer, Date.now()).all<{ kennung: string; name: string; angelegt: number; zuletzt: number }>();
   return json({ geraete: results.map((g) => ({ ...g, dieses: g.kennung === sitzung.kennung })) });
 }
 
