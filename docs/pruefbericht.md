@@ -59,12 +59,13 @@ Lizenz, Regeln für die Branches, Dependabot, E-Mail-Einstellung für Commits (�
 
 # Abgleich über Cloudflare
 
-Prüfrunden vom 26.12.2026 mit unabhängigen Prüfern in getrennten Kopien: Abgleich, lokale Speicherung und Migration, Anmeldung, Schnittstelle, PWA hinter der Anmeldung, Oberfläche, Repo und Lieferkette, Anleitungen, Rückschritte auf den anderen Plattformen. Alle Einzelbefunde mit Status stehen in [`abgleich-fortschritt.md`](abgleich-fortschritt.md).
+Vier Prüfrunden vom 26. und 27.12.2026 mit unabhängigen Prüfern in getrennten Kopien: Abgleich, lokale Speicherung und Migration, Anmeldung, Schnittstelle, PWA hinter der Anmeldung, Oberfläche, Repo und Lieferkette, Anleitungen, Rückschritte auf den anderen Plattformen. Alle Einzelbefunde mit Status stehen in [`abgleich-fortschritt.md`](abgleich-fortschritt.md).
 
 ## Wie geprüft wurde
 
 - **Abgleich:** Zehntausende Zufallsläufe mit zwei und drei Geräten, offline, mit verlorenen und doppelten Antworten, falschen Uhren, Rückgängig und zurückgesetztem Server. Am Ende waren immer alle Geräte gleich, keine nicht gelöschte Messung fehlte.
-- **Anmeldung:** 1.936 rohe Anfragen ohne Sitzung auf alle Dateien und seltsame Pfade. Nichts kam heraus. Zwei Benutzer sahen und änderten nie Daten des anderen.
+- **Zurücksetzen des Servers:** Die dritte Runde zeigte Lücken, die Lösung wurde deshalb ersetzt (Fassung je Datensatz, ADR 0004) und in der vierten eigens geprüft.
+- **Anmeldung:** Zweimal rund 2.000 rohe Anfragen ohne Sitzung auf alle Dateien und seltsame Pfade. Nichts kam heraus. Zwei Benutzer sahen und änderten nie Daten des anderen.
 - **Migration:** Update von der veröffentlichten Fassung im echten Browser, auch mit zwei Tabs, 60.000 Messungen und 45 harten Abbrüchen. Nichts ging verloren.
 - **Bei jedem Push:** Tests der App und des Workers, Abnahme im Browser mit zwei Geräten gegen den lokalen Worker (`tool/abnahme/abgleich.mjs`).
 
@@ -89,6 +90,8 @@ Prüfrunden vom 26.12.2026 mit unabhängigen Prüfern in getrennten Kopien: Abgl
 
 ## Offen, Schweregrad niedrig
 
+- Wird der Server zweimal hintereinander zurückgesetzt, während Geräte noch nicht Übertragenes haben, kann sehr selten ein älterer Wert einer Einstellung gelten. Messungen gehen dabei nicht verloren.
+- Kam ein früheres Ende von einer Messung, die nie übertragen und wieder verworfen wurde, erscheint der Hinweis nur auf einem der Geräte.
 - Stoppt ein Gerät offline, während ein anderes „Begonnen vor …“ wählt, läuft die Messung weiter.
 - Löscht ein Gerät eine Kette, die ein anderes gerade für einzelne Tage gewählt hat, verschwindet diese Wahl.
 - Stoppen zwei Geräte dieselbe Messung und geht eine Uhr falsch, kann das falsche Ende gelten. Die App weist auf falsche Uhren hin.
