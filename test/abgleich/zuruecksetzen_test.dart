@@ -241,6 +241,98 @@ void main() {
     expect(a.daten.wochenregel[1], y);
   });
 
+  Messung mess(StoppDienst a) {
+    a.starten();
+    uhr.stellen(um(7, 10));
+    a.stoppen();
+    return a.daten.messungen.values.single;
+  }
+  void stopp(StoppDienst d, Messung m, int min) =>
+      d.messungBearbeiten(id: m.id, ereignisId: m.ereignisId, start: m.start, stopp: um(7, min));
+
+  for (final b2 in [false, true]) {
+    test('Wiederherstellung zurückgenommen: Messung bleibt gelöscht, B ${b2 ? 'auch' : 'nicht'} dazwischen', () async {
+      final (a, sa, _) = g(beispielDaten());
+      final (b, sb, _) = g();
+      final m = mess(a);
+      await alle([sa, sb]);
+      final alt = server.sichern();
+      a.messungLoeschen(m.id);
+      await alle([sa, sb]);
+      final neu = server.sichern();
+      alt();
+      await sa.abgleichen();
+      if (b2) await sb.abgleichen();
+      expect(a.daten.messungen, hasLength(1));
+      neu();
+      await alle([sa, sb, sa]);
+      expect([a.daten.messungen.length, b.daten.messungen.length], [0, 0]);
+    });
+  }
+  test('Wiederherstellung zurückgenommen: Wochenregel, Tagesausnahme, Kette, Ereignis gelöscht bleiben gelöscht', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final k = a.daten.ketten.keys.first;
+    final tag = freitag.plusTage(3);
+    montag(a, k);
+    a.ketteFuerTageSetzen([tag], k);
+    final e = (a..ereignisAnlegen('Weg')).daten.ereignisse.values.firstWhere((e) => e.name == 'Weg').id;
+    a.ketteAnlegen('WegK', 1);
+    final wk = a.daten.ketten.values.firstWhere((x) => x.name == 'WegK').id;
+    await sa.abgleichen();
+    final alt = server.sichern();
+    montag(a, null);
+    a.ereignisEntfernen(e);
+    a.ketteLoeschen(wk);
+    a.ketteLoeschen(k);
+    await sa.abgleichen();
+    final soll = a.daten;
+    final neu = server.sichern();
+    alt();
+    await sa.abgleichen();
+    neu();
+    await sa.abgleichen();
+    expect([for (final s in unterschiede(soll, a.daten)) s.toJson()], isEmpty);
+  });
+  test('Gelöschtes kam zurück und wurde anderswo bearbeitet: Das bleibt auch nach dem zweiten Zurücksetzen', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final (b, sb, _) = g();
+    final m = mess(a);
+    await alle([sa, sb]);
+    final alt = server.sichern();
+    stopp(a, m, 9);
+    await sa.abgleichen();
+    a.messungLoeschen(m.id);
+    await sa.abgleichen();
+    alt();
+    await alle([sa, sb]);
+    stopp(b, m, 5);
+    await sb.abgleichen();
+    alt();
+    await alle([sa, sb, sa]);
+    expect([a.daten.messungen[m.id]!.stopp!.minute, b.daten.messungen[m.id]!.stopp!.minute], [5, 5]);
+  });
+  test('Gelöschte laufende Messung kam zurück und wurde anderswo gestoppt: Der Stopp bleibt', () async {
+    final (a, sa, _) = g(beispielDaten());
+    final (b, sb, _) = g();
+    a.starten();
+    await alle([sa, sb]);
+    final id = a.daten.messungen.keys.single;
+    final alt = server.sichern();
+    uhr.stellen(um(7, 10));
+    a.stoppen();
+    await sa.abgleichen();
+    a.messungLoeschen(id);
+    await sa.abgleichen();
+    alt();
+    await alle([sa, sb]);
+    uhr.stellen(um(7, 20));
+    b.stoppen();
+    await sb.abgleichen();
+    alt();
+    await alle([sa, sb, sa]);
+    expect([a.daten.laufendeMessung, b.daten.laufendeMessung], [null, null]);
+  });
+
   test('Zufall: Der neueste Stand kommt vollständig zurück', () async {
     for (var saat = 0; saat < 150; saat++) {
       server = TestServer();

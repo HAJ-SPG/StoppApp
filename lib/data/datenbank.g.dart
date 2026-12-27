@@ -3068,8 +3068,25 @@ class $AbgleichFassungenTable extends AbgleichFassungen
       'CHECK ("fehlt" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _geloeschtMeta = const VerificationMeta(
+    'geloescht',
+  );
   @override
-  List<GeneratedColumn> get $columns => [art, schluessel, fassung, fehlt];
+  late final GeneratedColumn<int> geloescht = GeneratedColumn<int>(
+    'geloescht',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    art,
+    schluessel,
+    fassung,
+    fehlt,
+    geloescht,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3114,6 +3131,12 @@ class $AbgleichFassungenTable extends AbgleichFassungen
     } else if (isInserting) {
       context.missing(_fehltMeta);
     }
+    if (data.containsKey('geloescht')) {
+      context.handle(
+        _geloeschtMeta,
+        geloescht.isAcceptableOrUnknown(data['geloescht']!, _geloeschtMeta),
+      );
+    }
     return context;
   }
 
@@ -3139,6 +3162,10 @@ class $AbgleichFassungenTable extends AbgleichFassungen
         DriftSqlType.bool,
         data['${effectivePrefix}fehlt'],
       )!,
+      geloescht: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}geloescht'],
+      ),
     );
   }
 
@@ -3156,11 +3183,15 @@ class AbgleichFassungZeile extends DataClass
 
   /// Der Server hat sie seit einem Zurücksetzen nicht mehr.
   final bool fehlt;
+
+  /// Fassung einer Löschung, die der Server vergessen hat.
+  final int? geloescht;
   const AbgleichFassungZeile({
     required this.art,
     required this.schluessel,
     required this.fassung,
     required this.fehlt,
+    this.geloescht,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3169,6 +3200,9 @@ class AbgleichFassungZeile extends DataClass
     map['schluessel'] = Variable<String>(schluessel);
     map['fassung'] = Variable<int>(fassung);
     map['fehlt'] = Variable<bool>(fehlt);
+    if (!nullToAbsent || geloescht != null) {
+      map['geloescht'] = Variable<int>(geloescht);
+    }
     return map;
   }
 
@@ -3178,6 +3212,9 @@ class AbgleichFassungZeile extends DataClass
       schluessel: Value(schluessel),
       fassung: Value(fassung),
       fehlt: Value(fehlt),
+      geloescht: geloescht == null && nullToAbsent
+          ? const Value.absent()
+          : Value(geloescht),
     );
   }
 
@@ -3191,6 +3228,7 @@ class AbgleichFassungZeile extends DataClass
       schluessel: serializer.fromJson<String>(json['schluessel']),
       fassung: serializer.fromJson<int>(json['fassung']),
       fehlt: serializer.fromJson<bool>(json['fehlt']),
+      geloescht: serializer.fromJson<int?>(json['geloescht']),
     );
   }
   @override
@@ -3201,6 +3239,7 @@ class AbgleichFassungZeile extends DataClass
       'schluessel': serializer.toJson<String>(schluessel),
       'fassung': serializer.toJson<int>(fassung),
       'fehlt': serializer.toJson<bool>(fehlt),
+      'geloescht': serializer.toJson<int?>(geloescht),
     };
   }
 
@@ -3209,11 +3248,13 @@ class AbgleichFassungZeile extends DataClass
     String? schluessel,
     int? fassung,
     bool? fehlt,
+    Value<int?> geloescht = const Value.absent(),
   }) => AbgleichFassungZeile(
     art: art ?? this.art,
     schluessel: schluessel ?? this.schluessel,
     fassung: fassung ?? this.fassung,
     fehlt: fehlt ?? this.fehlt,
+    geloescht: geloescht.present ? geloescht.value : this.geloescht,
   );
   AbgleichFassungZeile copyWithCompanion(AbgleichFassungenCompanion data) {
     return AbgleichFassungZeile(
@@ -3223,6 +3264,7 @@ class AbgleichFassungZeile extends DataClass
           : this.schluessel,
       fassung: data.fassung.present ? data.fassung.value : this.fassung,
       fehlt: data.fehlt.present ? data.fehlt.value : this.fehlt,
+      geloescht: data.geloescht.present ? data.geloescht.value : this.geloescht,
     );
   }
 
@@ -3232,13 +3274,14 @@ class AbgleichFassungZeile extends DataClass
           ..write('art: $art, ')
           ..write('schluessel: $schluessel, ')
           ..write('fassung: $fassung, ')
-          ..write('fehlt: $fehlt')
+          ..write('fehlt: $fehlt, ')
+          ..write('geloescht: $geloescht')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(art, schluessel, fassung, fehlt);
+  int get hashCode => Object.hash(art, schluessel, fassung, fehlt, geloescht);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3246,7 +3289,8 @@ class AbgleichFassungZeile extends DataClass
           other.art == this.art &&
           other.schluessel == this.schluessel &&
           other.fassung == this.fassung &&
-          other.fehlt == this.fehlt);
+          other.fehlt == this.fehlt &&
+          other.geloescht == this.geloescht);
 }
 
 class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
@@ -3254,12 +3298,14 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
   final Value<String> schluessel;
   final Value<int> fassung;
   final Value<bool> fehlt;
+  final Value<int?> geloescht;
   final Value<int> rowid;
   const AbgleichFassungenCompanion({
     this.art = const Value.absent(),
     this.schluessel = const Value.absent(),
     this.fassung = const Value.absent(),
     this.fehlt = const Value.absent(),
+    this.geloescht = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AbgleichFassungenCompanion.insert({
@@ -3267,6 +3313,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
     required String schluessel,
     required int fassung,
     required bool fehlt,
+    this.geloescht = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : art = Value(art),
        schluessel = Value(schluessel),
@@ -3277,6 +3324,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
     Expression<String>? schluessel,
     Expression<int>? fassung,
     Expression<bool>? fehlt,
+    Expression<int>? geloescht,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3284,6 +3332,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
       if (schluessel != null) 'schluessel': schluessel,
       if (fassung != null) 'fassung': fassung,
       if (fehlt != null) 'fehlt': fehlt,
+      if (geloescht != null) 'geloescht': geloescht,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3293,6 +3342,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
     Value<String>? schluessel,
     Value<int>? fassung,
     Value<bool>? fehlt,
+    Value<int?>? geloescht,
     Value<int>? rowid,
   }) {
     return AbgleichFassungenCompanion(
@@ -3300,6 +3350,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
       schluessel: schluessel ?? this.schluessel,
       fassung: fassung ?? this.fassung,
       fehlt: fehlt ?? this.fehlt,
+      geloescht: geloescht ?? this.geloescht,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3319,6 +3370,9 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
     if (fehlt.present) {
       map['fehlt'] = Variable<bool>(fehlt.value);
     }
+    if (geloescht.present) {
+      map['geloescht'] = Variable<int>(geloescht.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3332,6 +3386,7 @@ class AbgleichFassungenCompanion extends UpdateCompanion<AbgleichFassungZeile> {
           ..write('schluessel: $schluessel, ')
           ..write('fassung: $fassung, ')
           ..write('fehlt: $fehlt, ')
+          ..write('geloescht: $geloescht, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5699,6 +5754,7 @@ typedef $$AbgleichFassungenTableCreateCompanionBuilder =
       required String schluessel,
       required int fassung,
       required bool fehlt,
+      Value<int?> geloescht,
       Value<int> rowid,
     });
 typedef $$AbgleichFassungenTableUpdateCompanionBuilder =
@@ -5707,6 +5763,7 @@ typedef $$AbgleichFassungenTableUpdateCompanionBuilder =
       Value<String> schluessel,
       Value<int> fassung,
       Value<bool> fehlt,
+      Value<int?> geloescht,
       Value<int> rowid,
     });
 
@@ -5736,6 +5793,11 @@ class $$AbgleichFassungenTableFilterComposer
 
   ColumnFilters<bool> get fehlt => $composableBuilder(
     column: $table.fehlt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get geloescht => $composableBuilder(
+    column: $table.geloescht,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5768,6 +5830,11 @@ class $$AbgleichFassungenTableOrderingComposer
     column: $table.fehlt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get geloescht => $composableBuilder(
+    column: $table.geloescht,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AbgleichFassungenTableAnnotationComposer
@@ -5792,6 +5859,9 @@ class $$AbgleichFassungenTableAnnotationComposer
 
   GeneratedColumn<bool> get fehlt =>
       $composableBuilder(column: $table.fehlt, builder: (column) => column);
+
+  GeneratedColumn<int> get geloescht =>
+      $composableBuilder(column: $table.geloescht, builder: (column) => column);
 }
 
 class $$AbgleichFassungenTableTableManager
@@ -5838,12 +5908,14 @@ class $$AbgleichFassungenTableTableManager
                 Value<String> schluessel = const Value.absent(),
                 Value<int> fassung = const Value.absent(),
                 Value<bool> fehlt = const Value.absent(),
+                Value<int?> geloescht = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AbgleichFassungenCompanion(
                 art: art,
                 schluessel: schluessel,
                 fassung: fassung,
                 fehlt: fehlt,
+                geloescht: geloescht,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5852,12 +5924,14 @@ class $$AbgleichFassungenTableTableManager
                 required String schluessel,
                 required int fassung,
                 required bool fehlt,
+                Value<int?> geloescht = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AbgleichFassungenCompanion.insert(
                 art: art,
                 schluessel: schluessel,
                 fassung: fassung,
                 fehlt: fehlt,
+                geloescht: geloescht,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

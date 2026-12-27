@@ -139,7 +139,8 @@ void main() {
         unterwegs: Sendung(
             kennung: 'x', saetze: [for (final x in unterschiede(const Datenbestand(), s.daten)) x.mitFassung(3)]),
         fassungen: {(Art.tagesausnahme, '$freitag'): 4, (Art.ereignis, '$weg'): 2},
-        fehlt: {(Art.ereignis, '$weg')}));
+        fehlt: {(Art.ereignis, '$weg')},
+        geloescht: {(Art.ereignis, '$weg'): 5}));
     final basis = s.daten.abgleich!.basis;
     s.starten();
     uhr.vor(const Duration(minutes: 5));
@@ -161,6 +162,7 @@ void main() {
       expect(a.unterwegs?.saetze.map((x) => x.fassung).toSet(), s.daten.abgleich!.unterwegs?.saetze.map((x) => x.fassung).toSet());
       expect(a.fassungen, s.daten.abgleich!.fassungen);
       expect(a.fehlt, s.daten.abgleich!.fehlt);
+      expect(a.geloescht, s.daten.abgleich!.geloescht);
     }
 
     await pruefen();

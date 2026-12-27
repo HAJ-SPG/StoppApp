@@ -31,6 +31,7 @@ class AbgleichStand {
     this.basis = const Datenbestand(),
     this.fassungen = const {},
     this.fehlt = const {},
+    this.geloescht = const {},
     this.unterwegs,
   });
 
@@ -54,13 +55,21 @@ class AbgleichStand {
   /// Datensätze, die der Server in dieser Fassung nicht mehr hat. Dieses Gerät
   /// überträgt sie wieder.
   final Set<(Art, String)> fehlt;
+
+  /// Fassung einer Löschung, die der Server durch ein Zurücksetzen vergessen hat.
+  /// Die nächste Änderung des zurückgekehrten Datensatzes zählt von dort weiter.
+  final Map<(Art, String), int> geloescht;
   final Sendung? unterwegs;
 
   /// Was der Server noch bekommen soll, um denselben Stand wie [daten] zu haben.
   List<Satz> offen(Datenbestand daten) {
     final geaendert = {for (final s in unterschiede(basis, daten)) s.kennung};
     Satz mit(Satz s) =>
-        s.mitFassung(math.max(1, (fassungen[s.kennung] ?? 0) + (geaendert.contains(s.kennung) ? 1 : 0)));
+        s.mitFassung(math.max(
+            1,
+            geaendert.contains(s.kennung)
+                ? math.max(fassungen[s.kennung] ?? 0, geloescht[s.kennung] ?? 0) + 1
+                : fassungen[s.kennung] ?? 0));
     if (fehlt.isEmpty) return [for (final s in unterschiede(basis, daten)) mit(s)];
     // Vom Stand aus, den der Server wirklich hat: So stimmt auch die Reihenfolge.
     final liste = unterschiede(
@@ -89,6 +98,7 @@ class AbgleichStand {
     final neu = <Satz>[];
     final f = Map.of(fassungen);
     final rest = Set.of(fehlt);
+    final grab = Map.of(geloescht);
     for (final s in saetze) {
       final k = s.kennung;
       final hier = f[k] ?? 0;
@@ -109,12 +119,11 @@ class AbgleichStand {
         }
       }
       neu.add(s);
-      // Kommt Gelöschtes aus der Sicherung zurück, zählt die nächste Änderung
-      // trotzdem von der Löschung aus weiter.
-      f[k] = math.max(hier, s.fassung);
+      if (s.fassung < hier) grab[k] = math.max(hier, grab[k] ?? 0);
+      f[k] = s.fassung;
       rest.remove(k);
     }
-    return kopie(basis: mitSaetzen(basis, neu), fassungen: f, fehlt: rest);
+    return kopie(basis: mitSaetzen(basis, neu), fassungen: f, fehlt: rest, geloescht: grab.isEmpty ? null : grab);
   }
 
   /// Der Server hat plötzlich einen anderen Stand als den bekannten. Bis er
@@ -136,6 +145,7 @@ class AbgleichStand {
     Datenbestand? basis,
     Map<(Art, String), int>? fassungen,
     Set<(Art, String)>? fehlt,
+    Map<(Art, String), int>? geloescht,
     Sendung? unterwegs,
     bool angekommen = false,
   }) =>
@@ -147,6 +157,7 @@ class AbgleichStand {
         basis: basis ?? this.basis,
         fassungen: fassungen ?? this.fassungen,
         fehlt: fehlt ?? this.fehlt,
+        geloescht: geloescht ?? this.geloescht,
         unterwegs: angekommen ? null : (unterwegs ?? this.unterwegs),
       );
 }

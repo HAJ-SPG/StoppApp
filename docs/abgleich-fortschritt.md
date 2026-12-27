@@ -161,8 +161,9 @@ Alle fünf behoben durch die Fassung je Datensatz (ADR 0004, `test/abgleich/zuru
 
 ### Runde 4, Umbau zum Zurücksetzen (a), Stand a018e7e
 4.700 eigene Zufallsläufe, 176 im Gleichschritt mit dem echten Worker: Geräte immer gleich, keine Messung fehlte. 30.000 Messungen gehen ohne Probleme. Kein hoher Befund.
-- [x] a20 mittel, selten: Gelöscht und wieder angelegt, nach dem Zurücksetzen gewann der alte Wert. Das Gerät zählt die Fassung jetzt auch über Löschungen weiter.
-- [ ] Kontrolle von a20 durch einen frischen Prüfer
+- [x] a20 mittel, selten: Gelöscht und wieder angelegt, nach dem Zurücksetzen gewann der alte Wert. Das Gerät merkt sich die Fassung einer Löschung.
+- [x] a21 mittel: Der erste Fix zu a20 ließ Gelöschtes wieder auftauchen, wenn man eine Wiederherstellung zurücknimmt, und konnte bei zwei Zurücksetzungen neuere Arbeit überschreiben. Der zurückgekehrte Datensatz behält jetzt seine echte Fassung, die der Löschung steht getrennt daneben.
+- [ ] Kontrolle von a21
 
 ## Umgebungs-Tipps
 - Die CI war bei 40012ef rot, weil elf Anmeldungen der Abnahme in dieselbe Uhrminute fielen und die Drossel griff. `abgleich.mjs` wartet das jetzt ab.

@@ -203,6 +203,9 @@ class DriftSpeicher implements d.Speicher {
           for (final f in fassungen)
             if (f.fehlt) (d.Art.values.byName(f.art), f.schluessel),
         },
+        geloescht: {
+          for (final f in fassungen) (d.Art.values.byName(f.art), f.schluessel): ?f.geloescht,
+        },
       ),
     );
   }
@@ -415,7 +418,10 @@ class DriftSpeicher implements d.Speicher {
   }
 
   void _fassungenSchreiben(Batch b, d.AbgleichStand? alt, d.AbgleichStand? neu) {
-    if (identical(alt?.fassungen, neu?.fassungen) && identical(alt?.fehlt, neu?.fehlt)) return;
+    if (identical(alt?.fassungen, neu?.fassungen) && identical(alt?.fehlt, neu?.fehlt) &&
+        identical(alt?.geloescht, neu?.geloescht)) {
+      return;
+    }
     if (neu == null || neu.fassungen.isEmpty) return b.deleteAll(db.abgleichFassungen);
     for (final (art, k) in alt?.fassungen.keys ?? const <(d.Art, String)>[]) {
       if (neu.fassungen.containsKey((art, k))) continue;
@@ -423,9 +429,12 @@ class DriftSpeicher implements d.Speicher {
     }
     final geaendert = [
       for (final MapEntry(:key, :value) in neu.fassungen.entries)
-        if (alt?.fassungen[key] != value || alt!.fehlt.contains(key) != neu.fehlt.contains(key))
+        if (alt?.fassungen[key] != value ||
+            alt!.fehlt.contains(key) != neu.fehlt.contains(key) ||
+            alt.geloescht[key] != neu.geloescht[key])
           AbgleichFassungenCompanion.insert(
-              art: key.$1.name, schluessel: key.$2, fassung: value, fehlt: neu.fehlt.contains(key)),
+              art: key.$1.name, schluessel: key.$2, fassung: value, fehlt: neu.fehlt.contains(key),
+              geloescht: Value(neu.geloescht[key])),
     ];
     if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichFassungen, geaendert);
   }

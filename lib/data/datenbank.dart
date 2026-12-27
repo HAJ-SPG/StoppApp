@@ -119,6 +119,9 @@ class AbgleichFassungen extends Table {
 
   /// Der Server hat sie seit einem Zurücksetzen nicht mehr.
   BoolColumn get fehlt => boolean()();
+
+  /// Fassung einer Löschung, die der Server vergessen hat.
+  IntColumn get geloescht => integer().nullable()();
   @override
   Set<Column> get primaryKey => {art, schluessel};
 }
