@@ -27,11 +27,11 @@ async function pruefsumme(daten) {
 /// die alte Datei liefern.
 async function laden(pfad, summe) {
   for (const cache of ['no-cache', 'reload']) {
-    const antwort = await fetch(new Request(url(pfad), { cache }));
+    // Eine Umleitung führt zu einer Anmeldeseite, nie zu einer Datei der App.
+    const antwort = await fetch(new Request(url(pfad), { cache, redirect: 'error' }));
     if (!antwort.ok) throw new Error(pfad + ': ' + antwort.status);
     const daten = await antwort.arrayBuffer();
     if (await pruefsumme(daten) !== summe) continue;
-    // Neu verpackt: Eine umgeleitete Antwort darf keine Seitenaufrufe beantworten.
     return new Response(daten, {
       headers: { 'content-type': antwort.headers.get('content-type') || 'application/octet-stream' },
     });
@@ -130,18 +130,37 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(antworten(pfad, r));
 });
 
+/// Die Seite aus dem Cache darf sich so wenig in fremde Seiten einbetten lassen
+/// wie die vom Server. Im Meta-Tag wirkt „frame-ancestors“ nicht.
+function alsSeite(antwort) {
+  return new Response(antwort.body, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': "frame-ancestors 'none'",
+      'x-frame-options': 'DENY',
+      'cross-origin-opener-policy': 'same-origin',
+    },
+  });
+}
+
 async function antworten(pfad, anfrage) {
+  const { antwort, ausNetz } = await finden(pfad, anfrage);
+  return pfad === 'index.html' && !ausNetz ? alsSeite(antwort) : antwort;
+}
+
+async function finden(pfad, anfrage) {
   const cache = await caches.open(CACHE);
   const treffer = await cache.match(url(pfad));
   // Sind die Seite selbst oder pwa.js beschädigt, läuft auch die Reparatur nicht.
   // Beide sind klein, deshalb hier bei jedem Aufruf nachrechnen.
   if (treffer && (!['index.html', 'pwa.js'].includes(pfad)
-      || await pruefsumme(await treffer.clone().arrayBuffer()) === DATEIEN.kern[pfad])) return treffer;
+      || await pruefsumme(await treffer.clone().arrayBuffer()) === DATEIEN.kern[pfad])) return { antwort: treffer };
   try {
     const antwort = await laden(pfad, DATEIEN.kern[pfad] ?? DATEIEN.zusatz[pfad]);
     await cache.put(url(pfad), antwort.clone());
-    return antwort;
+    return { antwort };
   } catch (_) {
-    return fetch(anfrage);
+    // Zum Beispiel die Anmeldeseite, unverändert.
+    return { antwort: await fetch(anfrage), ausNetz: true };
   }
 }

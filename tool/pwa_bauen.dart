@@ -1,5 +1,7 @@
 // Baut die PWA nach build/web. Aufruf im Wurzelverzeichnis:
 //   dart run tool/pwa_bauen.dart [--base-href /StoppApp/]
+// Für Cloudflare, mit Abgleich:
+//   dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
 //
 // Nach „flutter build web“ werden ungenutzte Dateien entfernt und die Liste
 // aller Dateien samt Prüfsummen in den Service Worker geschrieben.

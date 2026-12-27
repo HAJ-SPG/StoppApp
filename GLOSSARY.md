@@ -24,6 +24,26 @@ _Avoid_: Eintrag, Session, Stoppung
 Alle Messungen eines Datums in zeitlicher Reihenfolge, einschließlich nachträglich bearbeiteter oder nachgetragener.
 _Avoid_: Verlauf, Log, Tagebuch
 
+## Abgleich
+
+**Abgleich**:
+Das Übertragen und Zusammenführen der Daten zwischen Geräten über den Server. Läuft im Hintergrund, die Bedienung wartet nie darauf.
+_Avoid_: Sync, Synchronisierung, Backup
+
+**Basis**:
+Der zuletzt abgeglichene Stand, den sich ein Gerät merkt. Was davon abweicht, sind seine noch nicht übertragenen Änderungen.
+
+**Zugangscode**:
+Der lange, zufällige Code, mit dem man ein Gerät einmal anmeldet. Er gehört zu genau einer Person und lässt sich nur ersetzen, nicht wieder anzeigen.
+_Avoid_: Passwort, PIN, Token
+
+**Anmeldung** (auch **angemeldetes Gerät**):
+Dass ein Gerät abgleichen darf. Sie hält ein Jahr ab der letzten Benutzung oder bis man es abmeldet.
+_Avoid_: Session, Login, Konto
+
+**Löschmarke**:
+Ein Datensatz ohne Inhalt auf dem Server. Er sagt den anderen Geräten, dass etwas gelöscht wurde.
+
 ## Planung
 
 **Wochenregel**:

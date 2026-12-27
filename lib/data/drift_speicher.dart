@@ -88,6 +88,15 @@ class DriftSpeicher implements d.Speicher {
     final db = _db;
     db.schreibt?.call(true);
     await _schreiben(stand, neu);
+    if (stand.abgleich != null && stand.abgleich?.geraet != neu.abgleich?.geraet) {
+      // Das Gerät wurde geleert. SQLite ließe die alten Inhalte in der Datei lesbar liegen.
+      try {
+        await db.customStatement('PRAGMA secure_delete = ON');
+        await db.customStatement('VACUUM');
+      } catch (_) {
+        // Zum Beispiel kein Platz. Gelöscht ist trotzdem.
+      }
+    }
     // Nach einem Fehler gibt erst das Schließen frei.
     db.schreibt?.call(false);
     pruefen();
@@ -109,6 +118,9 @@ class DriftSpeicher implements d.Speicher {
     final laeufe = await db.select(db.tageslaeufe).get();
     final uebersprungen = await db.select(db.uebersprungen).get();
     final einstellungen = await db.select(db.einstellungen).get();
+    final abgleich = await db.select(db.abgleich).get();
+    final offen = await db.select(db.abgleichOffen).get();
+    final fassungen = await db.select(db.abgleichFassungen).get();
 
     final schritteJeKette = <int, List<int>>{};
     for (final s in schritte) {
@@ -121,7 +133,7 @@ class DriftSpeicher implements d.Speicher {
     final tw = einstellungen.where((e) => e.schluessel == _tageswechselSchluessel).firstOrNull;
     final gespeichert = tw == null ? null : int.tryParse(tw.wert);
 
-    return d.Datenbestand(
+    return _mitAbgleich(d.Datenbestand(
       ereignisse: {for (final e in ereignisse) e.id: d.Ereignis(id: e.id, name: e.name, archiviert: e.archiviert)},
       ketten: {
         for (final k in ketten)
@@ -166,7 +178,65 @@ class DriftSpeicher implements d.Speicher {
             ? gespeichert
             : d.standardTageswechsel,
       ),
+    ), {for (final a in abgleich) a.schluessel: a.wert}, offen, fassungen);
+  }
+
+  /// Die Basis ist der aktuelle Stand, zurückgerechnet um die offenen Datensätze.
+  static d.Datenbestand _mitAbgleich(d.Datenbestand daten, Map<String, String> werte,
+      List<AbgleichOffenZeile> offen, List<AbgleichFassungZeile> fassungen) {
+    final geraet = werte['geraet'];
+    if (geraet == null) return daten;
+    final unterwegs = werte['unterwegs'];
+    return daten.kopie(
+      abgleich: d.AbgleichStand(
+        geraet: geraet,
+        konto: werte['konto'],
+        epoche: werte['epoche'],
+        nummer: int.parse(werte['nummer'] ?? '0'),
+        basis: d.mitSaetzen(daten, [
+          for (final o in offen)
+            d.Satz.lesen(d.Art.values.byName(o.art), o.schluessel, o.basis == null ? null : jsonDecode(o.basis!)),
+        ]),
+        unterwegs: unterwegs == null ? null : _sendung(unterwegs),
+        fassungen: {for (final f in fassungen) (d.Art.values.byName(f.art), f.schluessel): f.fassung},
+        fehlt: {
+          for (final f in fassungen)
+            if (f.fehlt) (d.Art.values.byName(f.art), f.schluessel),
+        },
+        geloescht: {
+          for (final f in fassungen) (d.Art.values.byName(f.art), f.schluessel): ?f.geloescht,
+        },
+      ),
     );
+  }
+
+  /// Eine unlesbare Sendung darf den Start nicht verhindern. Ihre Änderungen
+  /// stehen auch im Bestand und werden neu gesendet.
+  static d.Sendung? _sendung(String text) {
+    try {
+      return d.Sendung.fromJson(jsonDecode(text) as Map<String, Object?>);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Map<String, String> _abgleichWerte(d.AbgleichStand? s) => s == null
+      ? const {}
+      : {
+          'geraet': s.geraet,
+          'konto': ?s.konto,
+          'epoche': ?s.epoche,
+          'nummer': '${s.nummer}',
+          if (s.unterwegs case final u?) 'unterwegs': jsonEncode(u.toJson()),
+        };
+
+  /// Offene Datensätze mit ihrem Inhalt in der Basis.
+  static Map<(d.Art, String), String?> _offeneSaetze(d.Datenbestand daten) {
+    final basis = daten.abgleich?.basis;
+    if (basis == null) return const {};
+    return {
+      for (final s in d.unterschiede(daten, basis)) s.kennung: s.wert == null ? null : jsonEncode(s.inhalt),
+    };
   }
 
   /// Schlüssel, die in [neu] fehlen oder sich geändert haben.
@@ -180,6 +250,13 @@ class DriftSpeicher implements d.Speicher {
         if (alt[e.key] != e.value || !alt.containsKey(e.key)) e.value,
     ];
     return (weg, geaendert);
+  }
+
+  /// SQLite nimmt höchstens 32.766 Werte je Anweisung an.
+  static Iterable<List<T>> _bloecke<T>(List<T> liste) sync* {
+    for (var i = 0; i < liste.length; i += 1000) {
+      yield liste.sublist(i, i + 1000 < liste.length ? i + 1000 : liste.length);
+    }
   }
 
   /// In einem Paket: Im Browser wäre jede Anweisung eine eigene Nachricht an
@@ -208,29 +285,29 @@ class DriftSpeicher implements d.Speicher {
     ];
 
     // 1. Löschen (Reihenfolge wegen Fremdschlüsseln und eindeutiger Namen)
-    if (messungWeg.isNotEmpty) {
-      b.deleteWhere(db.messungen, (m) => m.id.isIn(messungWeg));
+    for (final ids in _bloecke(messungWeg)) {
+      b.deleteWhere(db.messungen, (m) => m.id.isIn(ids));
     }
-    final ketteSchritteNeu = [...ketteWeg, ...ketteNeu.map((k) => k.id)];
-    if (ketteSchritteNeu.isNotEmpty) {
-      b.deleteWhere(db.schritte, (s) => s.ketteId.isIn(ketteSchritteNeu));
+    for (final ids in _bloecke([...ketteWeg, ...ketteNeu.map((k) => k.id)])) {
+      b.deleteWhere(db.schritte, (s) => s.ketteId.isIn(ids));
     }
-    final laufTageWeg = [...laufWeg, ...laufNeu.map((l) => l.tag)].map((t) => t.toString()).toList();
-    if (laufTageWeg.isNotEmpty) {
-      b.deleteWhere(db.uebersprungen, (u) => u.tag.isIn(laufTageWeg));
-      b.deleteWhere(db.tageslaeufe, (l) => l.tag.isIn(laufWeg.map((t) => t.toString())));
+    for (final tage in _bloecke([for (final t in [...laufWeg, ...laufNeu.map((l) => l.tag)]) '$t'])) {
+      b.deleteWhere(db.uebersprungen, (u) => u.tag.isIn(tage));
+    }
+    for (final tage in _bloecke([for (final t in laufWeg) '$t'])) {
+      b.deleteWhere(db.tageslaeufe, (l) => l.tag.isIn(tage));
     }
     if (regelWeg.isNotEmpty) {
       b.deleteWhere(db.wochenregel, (r) => r.wochentag.isIn(regelWeg));
     }
-    if (ausnahmeWeg.isNotEmpty) {
-      b.deleteWhere(db.tagesausnahmen, (a) => a.tag.isIn(ausnahmeWeg.map((t) => t.toString())));
+    for (final tage in _bloecke([for (final t in ausnahmeWeg) '$t'])) {
+      b.deleteWhere(db.tagesausnahmen, (a) => a.tag.isIn(tage));
     }
-    if (ketteWeg.isNotEmpty) {
-      b.deleteWhere(db.ketten, (k) => k.id.isIn(ketteWeg));
+    for (final ids in _bloecke(ketteWeg)) {
+      b.deleteWhere(db.ketten, (k) => k.id.isIn(ids));
     }
-    if (ereignisWeg.isNotEmpty) {
-      b.deleteWhere(db.ereignisse, (e) => e.id.isIn(ereignisWeg));
+    for (final ids in _bloecke(ereignisWeg)) {
+      b.deleteWhere(db.ereignisse, (e) => e.id.isIn(ids));
     }
 
     // Umbenannte bekommen kurz einen freien Namen, damit zwei Einträge ihre
@@ -307,5 +384,58 @@ class DriftSpeicher implements d.Speicher {
         ),
       ]);
     }
+    _abgleichSchreiben(b, alt, neu);
   });
+
+  /// In derselben Transaktion wie die Daten: Sonst hielte das Gerät nach einem
+  /// Abbruch Fremdes für eigene Änderungen oder umgekehrt.
+  void _abgleichSchreiben(Batch b, d.Datenbestand alt, d.Datenbestand neu) {
+    if (alt.abgleich == null && neu.abgleich == null) return;
+    final werteAlt = _abgleichWerte(alt.abgleich), werteNeu = _abgleichWerte(neu.abgleich);
+    for (final k in werteAlt.keys) {
+      if (!werteNeu.containsKey(k)) b.deleteWhere(db.abgleich, (a) => a.schluessel.equals(k));
+    }
+    for (final e in werteNeu.entries) {
+      if (werteAlt[e.key] == e.value) continue;
+      b.insertAllOnConflictUpdate(db.abgleich, [AbgleichCompanion.insert(schluessel: e.key, wert: e.value)]);
+    }
+    _fassungenSchreiben(b, alt.abgleich, neu.abgleich);
+    final offenAlt = _offeneSaetze(alt), offenNeu = _offeneSaetze(neu);
+    if (offenNeu.isEmpty) {
+      if (offenAlt.isNotEmpty) b.deleteAll(db.abgleichOffen);
+      return;
+    }
+    for (final (art, k) in offenAlt.keys) {
+      if (offenNeu.containsKey((art, k))) continue;
+      b.deleteWhere(db.abgleichOffen, (o) => o.art.equals(art.name) & o.schluessel.equals(k));
+    }
+    final geaendert = [
+      for (final e in offenNeu.entries)
+        if (!offenAlt.containsKey(e.key) || offenAlt[e.key] != e.value)
+          AbgleichOffenCompanion.insert(art: e.key.$1.name, schluessel: e.key.$2, basis: Value(e.value)),
+    ];
+    if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichOffen, geaendert);
+  }
+
+  void _fassungenSchreiben(Batch b, d.AbgleichStand? alt, d.AbgleichStand? neu) {
+    if (identical(alt?.fassungen, neu?.fassungen) && identical(alt?.fehlt, neu?.fehlt) &&
+        identical(alt?.geloescht, neu?.geloescht)) {
+      return;
+    }
+    if (neu == null || neu.fassungen.isEmpty) return b.deleteAll(db.abgleichFassungen);
+    for (final (art, k) in alt?.fassungen.keys ?? const <(d.Art, String)>[]) {
+      if (neu.fassungen.containsKey((art, k))) continue;
+      b.deleteWhere(db.abgleichFassungen, (f) => f.art.equals(art.name) & f.schluessel.equals(k));
+    }
+    final geaendert = [
+      for (final MapEntry(:key, :value) in neu.fassungen.entries)
+        if (alt?.fassungen[key] != value ||
+            alt!.fehlt.contains(key) != neu.fehlt.contains(key) ||
+            alt.geloescht[key] != neu.geloescht[key])
+          AbgleichFassungenCompanion.insert(
+              art: key.$1.name, schluessel: key.$2, fassung: value, fehlt: neu.fehlt.contains(key),
+              geloescht: Value(neu.geloescht[key])),
+    ];
+    if (geaendert.isNotEmpty) b.insertAllOnConflictUpdate(db.abgleichFassungen, geaendert);
+  }
 }

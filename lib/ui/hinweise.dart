@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../abgleich/abgleich_dienst.dart';
+import '../abgleich/abgleicher.dart';
 import '../domain/domain.dart';
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
+import 'einstellungen_screen.dart';
 import 'gemeinsam.dart';
 import 'theme.dart';
 
@@ -17,9 +22,9 @@ class MitHinweisleiste extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final web = ref.watch(webUmgebungProvider);
     if (web == null) return _aufbau(context, _streifen(context, ref, web, false));
-    return ValueListenableBuilder(
-      valueListenable: web.neueVersion,
-      builder: (context, neu, _) => _aufbau(context, _streifen(context, ref, web, neu)),
+    return ListenableBuilder(
+      listenable: Listenable.merge([web.neueVersion, ref.watch(abgleichHinweiseProvider)]),
+      builder: (context, _) => _aufbau(context, _streifen(context, ref, web, web.neueVersion.value)),
     );
   }
 
@@ -47,6 +52,35 @@ class MitHinweisleiste extends ConsumerWidget {
         farbe: f.bandLeise,
       );
     }
+    final gekuerzt = ref.watch(abgleichHinweiseProvider);
+    if (gekuerzt.value.isNotEmpty) {
+      return _Streifen(
+        text: gekuerzt.value.length <= 2
+            ? gekuerzt.value.join(' ')
+            : 'Beim Abgleich wurden ${gekuerzt.value.length} Messungen angepasst, damit sie zusammenpassen. '
+                'Zuletzt: ${gekuerzt.value.last}',
+        knopf: 'Verstanden',
+        onTap: () => gekuerzt.value = const [],
+        farbe: f.bandLeise,
+      );
+    }
+    if (web != null && ref.watch(abgleichZustandProvider.select((z) => z.problem == AbgleichProblem.anmelden))) {
+      return _Streifen(
+        text: 'Zum Abgleichen bitte wieder anmelden. Hier geht alles weiter wie gewohnt.',
+        knopf: 'Anmelden',
+        onTap: () => anmelden(context, dienst, ref.read(abgleichProvider), web),
+        farbe: f.bandLeise,
+      );
+    }
+    // Ohne diesen Hinweis merkte man nicht, dass nie etwas ankommt.
+    if (web != null && ref.watch(abgleichZustandProvider.select((z) => z.problem == AbgleichProblem.anderesKonto))) {
+      return _Streifen(
+        text: 'Kein Abgleich: Die Daten hier gehören zu einem anderen Zugangscode.',
+        knopf: 'Ansehen',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EinstellungenScreen())),
+        farbe: f.bandLeise,
+      );
+    }
     if (web == null || !neueVersion) return null;
     return _Streifen(
       text: 'Eine neue Version ist bereit. Eine laufende Messung läuft weiter.',
@@ -66,12 +100,27 @@ Future<void> neueVersionLaden(StoppDienst dienst, WebUmgebung web) async {
   web.neueVersionLaden();
 }
 
+/// Verlässt die App erst, wenn alles gespeichert und der Server erreichbar ist.
+/// Ohne Netz zeigte die installierte App sonst nur eine Fehlerseite ohne Zurück.
+Future<void> anmelden(BuildContext context, StoppDienst dienst, AbgleichDienst? abgleich, WebUmgebung web) async {
+  await abgleich?.kurzWarten();
+  final zustand = abgleich?.zustand;
+  if (zustand == null || (!zustand.laeuft && zustand.problem == null)) return;
+  if (zustand.laeuft || zustand.problem != AbgleichProblem.anmelden) {
+    if (context.mounted) fehlerZeigen(context, 'Die Anmeldung ist gerade nicht erreichbar. Prüfe die Verbindung.');
+    return;
+  }
+  await dienst.gespeichert;
+  if (!dienst.allesGespeichert) await dienst.erneutSpeichern();
+  if (dienst.allesGespeichert) web.anmelden();
+}
+
 class _Streifen extends StatelessWidget {
   const _Streifen({required this.text, required this.farbe, this.knopf, this.onTap});
   final String text;
   final Color farbe;
   final String? knopf;
-  final VoidCallback? onTap;
+  final FutureOr<void> Function()? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -87,12 +136,19 @@ class _Streifen extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: TextUndKnopf(
                   text: Text(text, style: TextStyle(color: context.farben.ink, fontSize: 14)),
-                  knopf: knopf == null ? null : TextButton(
+                  knopf: knopf == null ? null : WarteKnopf(
+                    // Sonst übernähme der nächste Hinweis den Zustand des vorigen.
+                    key: ValueKey(knopf),
+                    aufgabe: onTap!,
+                    knopf: (los) => TextButton(
                       style: TextButton.styleFrom(
-                          foregroundColor: context.farben.ink, minimumSize: const Size(48, 48)),
-                      onPressed: onTap,
-                      child: Text(knopf!),
+                          foregroundColor: context.farben.ink,
+                          disabledForegroundColor: context.farben.ink,
+                          minimumSize: const Size(48, 48)),
+                      onPressed: los,
+                      child: Text(los == null ? 'Moment …' : knopf!),
                     ),
+                  ),
                 ),
               ),
             ),

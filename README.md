@@ -68,9 +68,19 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 ## Deine Daten
 
 - Messungen bleiben **nur im Browser dieses Geräts**. Es gibt kein Konto, keine Werbung und keine Auswertung durch andere. Beim Laden der Seite sieht der Anbieter GitHub wie bei jeder Website technische Daten wie die IP-Adresse, aber nie deine Messungen.
-- Es gibt **keinen Abgleich** zwischen Geräten oder Browsern. Handy und Computer führen getrennte Daten.
+- Es gibt unter dieser Adresse **keinen Abgleich** zwischen Geräten oder Browsern. Handy und Computer führen getrennte Daten.
 - Es gibt **keinen Export und keine Sicherung**. Wer die Websitedaten löscht, die App samt Daten entfernt oder das Gerät verliert, verliert alle Messungen.
 - Safari kann Daten von Websites löschen, die man länger als sieben Tage nicht besucht. Deshalb am iPhone und in Safari am Mac die App installieren. In einem privaten Fenster wird nichts dauerhaft gespeichert.
+
+### Fassung mit Abgleich
+
+Aus demselben Code lässt sich eine zweite Fassung bauen, die Geräte untereinander abgleicht. Sie läuft im eigenen Cloudflare-Konto und ist nur mit einem Zugangscode erreichbar. Dort gilt:
+
+- Die Messungen liegen **zusätzlich bei Cloudflare**, in einer Datenbank, für die der Speicherort EU gewählt ist. Sie sind auf dem Weg und auf den Datenträgern verschlüsselt, aber **nicht Ende-zu-Ende**: Cloudflare und wer Zugriff auf das Konto hat, könnten sie lesen.
+- Wer den **Zugangscode** kennt, sieht und ändert alles. Er gehört in einen Passwortmanager und in keinen Chat.
+- Jedes Gerät behält eine vollständige Kopie und funktioniert auch offline.
+
+Einrichten: [Anleitung für Cloudflare](https://github.com/HAJ-SPG/StoppApp/blob/claude/abgleich/docs/cloudflare-einrichtung.md).
 
 ## Häufige Fragen
 
@@ -84,7 +94,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen, ebenso eine geänderte Wochenregel. Nur für heute wechselst du die Kette oben auf „Heute“ über ihren Namen.
 
-**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen. Gelöscht ist nichts. Prüfe die Verbindung, schließe andere Tabs der StoppApp und tippe auf „Erneut versuchen“. Hilft das nicht, ist vielleicht auf dem Gerät kein Platz mehr frei.
+**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen. Gelöscht ist nichts. Prüfe die Verbindung, schließe andere Tabs der StoppApp und tippe auf „Erneut versuchen“ oder lade die Seite neu. Hilft das nicht, ist vielleicht auf dem Gerät kein Platz mehr frei.
 
 **Warum sehe ich Kästchen statt Buchstaben?** Die App bringt ihre Schriften selbst mit: lateinische, kyrillische und griechische Buchstaben, Emojis und Symbole. Andere, etwa arabische oder chinesische, fehlen noch. Gespeichert werden sie richtig.
 
@@ -96,7 +106,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 Flutter-App (Dart) für Web, Android und iOS. Riverpod für den Zustand, SQLite über drift, im Browser als WebAssembly.
 
-**Voraussetzungen:** Flutter 3.47.9. Der App-Code liegt auf dem Branch [`claude/pwa`](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa).
+**Voraussetzungen:** Flutter 3.47.9. Der App-Code liegt auf dem Branch [`claude/pwa`](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa), der Abgleich (`lib/abgleich/`, `server/`) bis zum Zusammenführen auf [`claude/abgleich`](https://github.com/HAJ-SPG/StoppApp/tree/claude/abgleich).
 
 ```sh
 git clone -b claude/pwa https://github.com/HAJ-SPG/StoppApp.git
@@ -115,6 +125,7 @@ Für Offline-Betrieb und Installation immer `tool/pwa_bauen.dart` verwenden, nic
 | `lib/data/` | Datenbank (drift) |
 | `lib/state/` | Riverpod-Provider |
 | `lib/ui/` | Oberfläche |
+| `lib/abgleich/`, `server/` | Abgleich zwischen Geräten: App-Seite, Cloudflare Worker mit D1 |
 | `lib/plattform/`, `web/` | Browser: Speicher, Tab-Sperre, Service Worker, Manifest |
 | `lib/aussen/`, `android/`, `ios/` | Widget, Notification und Live Activity |
 | `tool/` | Web-Build, Abnahme mit Playwright, Beispieldaten |

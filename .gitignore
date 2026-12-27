@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Worker
+server/node_modules/
+.wrangler/
+.dev.vars*
+.env*
+server/wrangler.lokal.jsonc
+datenbank-id*

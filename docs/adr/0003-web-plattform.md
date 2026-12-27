@@ -21,4 +21,4 @@ Die StoppApp läuft zusätzlich als **installierbare Web-App (PWA)**, gebaut aus
 
 - Browserdaten kann man in den Browser-Einstellungen löschen. Safari löscht Daten nicht installierter Seiten nach 7 Tagen ohne Besuch, deshalb rät die App am iPhone, zuerst zu installieren. Die installierte App hat dort einen eigenen Speicher.
 - Ändert sich drift oder sqlite3 in `pubspec.lock`, muss `sh tool/web_datenbank.sh` laufen, sonst passen `sqlite3.wasm` und `drift_worker.js` nicht zusammen.
-- Android, iPhone und Web haben je ihren eigenen Datenbestand, es gibt weiter keinen Sync.
+- Android, iPhone und Web haben je ihren eigenen Datenbestand, es gibt keinen Abgleich (geändert durch ADR 0004, nur für die Fassung bei Cloudflare).

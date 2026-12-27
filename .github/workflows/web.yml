@@ -1,12 +1,21 @@
 # Baut die PWA und prüft sie im echten Browser. Das Ergebnis liegt unter
-# „Actions“ → Lauf → „Artifacts“ → stoppapp-pwa. Veröffentlicht wird in pages.yml.
+# „Actions“ → Lauf → „Artifacts“: stoppapp-pwa für GitHub Pages, stoppapp-cloudflare
+# mit Abgleich. pages.yml veröffentlicht auf GitHub Pages. Zu Cloudflare veröffentlicht
+# nur die Eigentümerin von ihrem Rechner aus (docs/cloudflare-einrichtung.md).
 name: Web
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: [main]
   pull_request:
+    # Reine Doku-Änderungen kosten sonst Minuten, ohne etwas zu prüfen.
+    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
+
+concurrency:
+  # Ein neuer Push macht den laufenden Lauf desselben Branches überflüssig.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,18 +32,45 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Genau der Commit des Branches, nicht dessen Zusammenführung mit dem Ziel: Die
+          # Anleitung vergleicht ihn vor dem Veröffentlichen mit dem Stand am Laptop.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: 3.47.9
-          cache: true
+          cache: false # npm-Pakete in diesem Job könnten ihn für spätere Läufe verändern
 
       - name: Abhängigkeiten
         run: flutter pub get --enforce-lockfile
 
+      # Beide Fassungen bauen und hochladen, bevor npm etwas nachlädt: Das soll sie nicht
+      # verändern können. Benutzt werden sie erst, wenn der ganze Lauf grün ist.
+      - name: PWA mit Abgleich bauen
+        run: |
+          dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+          summe="$(node server/skripte/fingerabdruck.mjs build/web)"
+          echo "Prüfsumme von stoppapp-cloudflare: \`$summe\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stoppapp-cloudflare
+          path: build/web
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+      - run: mv build/web build/cloudflare
+
       - name: PWA bauen
         run: dart run tool/pwa_bauen.dart --base-href "$BASIS"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stoppapp-pwa
+          path: build/web
+          retention-days: 3
 
       - name: Playwright
         run: |
@@ -48,8 +84,15 @@ jobs:
           node tool/abnahme/update.mjs & b=$!
           wait $a; wait $b
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: stoppapp-pwa
-          path: build/web
-          retention-days: 30
+      - name: Worker prüfen
+        working-directory: server
+        run: |
+          npm ci --ignore-scripts
+          npm run typen
+          npm test
+
+      - name: Abnahme des Abgleichs mit zwei Geräten
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          rm -r build/web && mv build/cloudflare build/web
+          node tool/abnahme/abgleich.mjs

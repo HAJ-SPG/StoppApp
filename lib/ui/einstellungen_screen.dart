@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../plattform/umgebung.dart';
 import '../state/providers.dart';
+import 'abgleich_bereich.dart';
 import 'band.dart';
 import 'gemeinsam.dart';
 import 'hinweise.dart';
@@ -33,7 +34,7 @@ class EinstellungenScreen extends ConsumerWidget {
         child: SeitenListe(
           kopf: const [Skala(), SizedBox(height: 20)],
           inhalt: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Abschnitt(
+            Abschnitt(
               titel: 'Tageswechsel',
               text: 'Ein Tag läuft vom Tageswechsel bis zum nächsten. '
                   'Eine Änderung gilt ab sofort für neue Messungen; bestehende behalten ihren Tag.',
@@ -62,8 +63,9 @@ class EinstellungenScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            const AbgleichBereich(),
             if (web != null) AppInstallieren(web: web),
-            _Abschnitt(titel: 'Info', text: 'StoppApp · Version ${version.value ?? '…'}'),
+            Abschnitt(titel: 'Info', text: 'StoppApp · Version ${version.value ?? '…'}'),
             if (web != null)
               ValueListenableBuilder(
                 valueListenable: web.neueVersion,
@@ -84,8 +86,8 @@ class EinstellungenScreen extends ConsumerWidget {
   }
 }
 
-class _Abschnitt extends StatelessWidget {
-  const _Abschnitt({required this.titel, required this.text, this.child});
+class Abschnitt extends StatelessWidget {
+  const Abschnitt({super.key, required this.titel, required this.text, this.child});
   final String titel;
   final String text;
   final Widget? child;
@@ -127,7 +129,7 @@ class AppInstallieren extends StatelessWidget {
         builder: (context, weg, _) {
           final text = anleitung(weg);
           if (text == null) return const SizedBox.shrink();
-          return _Abschnitt(
+          return Abschnitt(
             titel: 'App installieren',
             text: text,
             child: weg == InstallWeg.knopf
