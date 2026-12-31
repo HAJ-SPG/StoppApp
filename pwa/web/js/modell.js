@@ -134,13 +134,15 @@ export function ausJson(j) {
   soll(typeof i === 'object' && i !== undefined);
   return satz(art, s, lesen(art, k, i), fassung);
 }
+/** 0 bis 5 sind die festen Farben, darüber steht eine eigene als 0x1000000 + RRGGBB. */
+const farbe = (x) => (x > 5 ? zahl(x, 0x1000000, 0x1ffffff) : zahl(x, 0, 5));
 function lesen(art, k, i) {
   switch (art) {
     case 'einstellung': return zahl(i.wert, 0, 360);
     case 'wochenregel': return id(i.wert);
     case 'ereignis': soll(typeof i.archiviert === 'boolean'); return { id: k, name: text(i.name), archiviert: i.archiviert };
     case 'kette': return {
-      id: k, name: text(i.name), farbe: zahl(i.farbe, 0, 5), sortierung: zahl(i.sortierung, -G, G), schritte: liste(i.schritte, id),
+      id: k, name: text(i.name), farbe: farbe(i.farbe), sortierung: zahl(i.sortierung, -G, G), schritte: liste(i.schritte, id),
     };
     case 'tagesausnahme': return { ketteId: oderNull(i.kette, id) };
     case 'tageslauf': return {

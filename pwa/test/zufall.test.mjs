@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Abgleicher } from '../js/abgleich.js';
-import { Dienst } from '../js/dienst.js';
-import { FachFehler, LEER } from '../js/modell.js';
-import { plusTage } from '../js/zeit.js';
+import { Abgleicher } from '../web/js/abgleich.js';
+import { Dienst } from '../web/js/dienst.js';
+import { FachFehler, LEER } from '../web/js/modell.js';
+import { plusTage } from '../web/js/zeit.js';
 import { TestNetz, TestServer, abweichung, beispiel, fuerAbgleich, min, uhr, um, verstoesse } from './hilfen.mjs';
 
 /** Wiederholbarer Zufall (mulberry32). */

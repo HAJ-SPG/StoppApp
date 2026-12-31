@@ -122,6 +122,7 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
     { art: 'ereignis', schluessel: '1', inhalt: { name: 'x'.repeat(1001), archiviert: false } },
     { art: 'einstellung', schluessel: 'tageswechsel', inhalt: null },
     { art: 'kette', schluessel: '1', inhalt: { name: 'x', farbe: 0, sortierung: 0, schritte: Array(30000).fill(4503599627370495) } },
+    ...[-1, 6, 0xffffff, 0x2000000, 1.5, '0', null].map((farbe) => ({ art: 'kette', schluessel: '1', inhalt: { name: 'x', farbe, sortierung: 0, schritte: [] } })),
     { art: 'tageslauf', schluessel: '2026-02-30', inhalt: null }, { art: 'ereignis', schluessel: '9999999999999999', inhalt: null },
     messung({ tag: '2026-13-01' }), messung({ stopp: 10 }), messung({ start: 1.5 }), messung({ start: '10' }), messung({ tag: '26.12.2026' }),
     ...[undefined, null, 0, 1.5, '1', 2 ** 53].map((fassung) => ({ ...ereignis(1, 'x'), fassung })),
@@ -138,6 +139,13 @@ test('Feldprüfung: nichts Ungültiges kommt in die Datenbank', async () => {
   assert.equal((await a.anfrage('/api/abgleich?seit=-1')).status, 400);
   assert.equal((await a.anfrage('/api/abgleich')).status, 400);
   assert.equal((await a.senden({ epoche, nummer: 0, saetze: [messung({ start: -86400000, stopp: -86000000 })] })).status, 200);
+});
+
+test('feste und eigene Kettenfarben', async () => {
+  const a = geraet(mf, B);
+  const { epoche, nummer } = await a.holen();
+  const saetze = [0, 5, 0x1000000, 0x1ffffff].map((farbe, i) => ({ art: 'kette', schluessel: `${i + 1}`, inhalt: { name: 'x', farbe, sortierung: 0, schritte: [] }, fassung: 1 }));
+  assert.equal((await a.senden({ epoche, nummer, saetze })).status, 200);
 });
 
 test('zu große Anfragen, auch ohne Längenangabe', async () => {

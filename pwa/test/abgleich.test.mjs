@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
-import { Abgleicher, AbgleichFehler } from '../js/abgleich.js';
-import { Dienst } from '../js/dienst.js';
+import { Abgleicher, AbgleichFehler } from '../web/js/abgleich.js';
+import { Dienst } from '../web/js/dienst.js';
 import {
   LEER, aktive, alsJson, ausJson, ereignisName, kettenSortiert, laufende, messungenAm, mitSaetzen, satz, satzWert, unterschiede,
-} from '../js/modell.js';
-import { plusTage, uhrzeitText } from '../js/zeit.js';
+} from '../web/js/modell.js';
+import { plusTage, uhrzeitText } from '../web/js/zeit.js';
 import { FREITAG, TestNetz, TestServer, abweichung, beispiel, fuerAbgleich, min, uhr, um, verstoesse } from './hilfen.mjs';
 
 const { equal, deepEqual, ok } = assert;

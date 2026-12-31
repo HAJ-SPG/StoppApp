@@ -1,8 +1,8 @@
-import { Dienst } from '../js/dienst.js';
-import { LEER, alsJson, ausJson, idsErsetzen, kennung, klein, messungenAm, unterschiede, zufallsId, zufallsKennung } from '../js/modell.js';
-import { standNeu } from '../js/stand.js';
-import { AbgleichFehler } from '../js/abgleich.js';
-import { MIN } from '../js/zeit.js';
+import { Dienst } from '../web/js/dienst.js';
+import { LEER, alsJson, ausJson, idsErsetzen, kennung, klein, messungenAm, unterschiede, zufallsId, zufallsKennung } from '../web/js/modell.js';
+import { standNeu } from '../web/js/stand.js';
+import { AbgleichFehler } from '../web/js/abgleich.js';
+import { MIN } from '../web/js/zeit.js';
 
 export const FREITAG = '2026-11-06';
 export const um = (h, m, tag = FREITAG) => new Date(`${tag}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime();

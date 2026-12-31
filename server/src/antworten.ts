@@ -9,9 +9,9 @@ export function json(daten: unknown, status = 200, kopf: Record<string, string> 
 export const fehler = (status: number, grund: string, kopf?: Record<string, string>): Response =>
   json({ fehler: grund }, status, kopf);
 
-/** Wie in tool/pwa_bauen.dart, als Header gilt sie auch für Worker und Einbettung. */
+/** Wie in tool/pwa_bauen.mjs, als Header gilt sie auch für Worker und Einbettung. */
 const RICHTLINIE =
-  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'nonce-stoppapp'; " +
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; " +
   "img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; " +
   "form-action 'none'; frame-ancestors 'none'";
 

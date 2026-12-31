@@ -39,11 +39,14 @@ const text: Pruefung = (x) => typeof x === 'string' && x.length > 0 && x.length 
 const oderNull = (p: Pruefung): Pruefung => (x) => x === null || p(x);
 const liste = (p: Pruefung): Pruefung => (x) => Array.isArray(x) && x.every(p);
 
+/** 0 bis 5 sind die festen Farben, darüber steht eine eigene als 0x1000000 + RRGGBB. */
+const farbe: Pruefung = (x) => zahl(0, 5)(x) || zahl(0x1000000, 0x1ffffff)(x);
+
 /** Erlaubte Felder je Art, alle müssen da sein. */
 const FELDER: Record<string, Record<string, Pruefung>> = {
   einstellung: { wert: zahl(0, 360) },
   ereignis: { name: text, archiviert: (x) => typeof x === 'boolean' },
-  kette: { name: text, farbe: zahl(0, 5), sortierung: zahl(-G, G), schritte: liste(id) },
+  kette: { name: text, farbe, sortierung: zahl(-G, G), schritte: liste(id) },
   wochenregel: { wert: id },
   tagesausnahme: { kette: oderNull(id) },
   tageslauf: {

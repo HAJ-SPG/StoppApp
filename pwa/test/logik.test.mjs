@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nameNormal } from '../js/dienst.js';
-import { FachFehler, LEER, MITWACHSEND, aktive, ereignisName, kettenSortiert, laufende, messungenAm, unterschiede } from '../js/modell.js';
-import { kalenderKette, tageskette } from '../js/tageslauf.js';
+import { nameNormal } from '../web/js/dienst.js';
+import { FachFehler, LEER, MITWACHSEND, aktive, ereignisName, kettenSortiert, laufende, messungenAm, unterschiede } from '../web/js/modell.js';
+import { kalenderKette, tageskette } from '../web/js/tageslauf.js';
 import {
   ereignisSuche, ereignisVerwendung, gefiltert, histogramm, kalenderwoche, kennzahlen, kettenVerwendung, kettennamen, ketteWirdVerwendet, meinTag, nachWochentag,
   tageMit, tagesProtokoll, uebersicht, uhrzeitAus, uhrzeiten, verlauf, wochentageText, zeitraum, zeitraumVerschieben,
-} from '../js/auswertung.js';
-import { dauerText, istTag, laufzeitText, plusTage, tagFuer, tageZwischen, tagesBeginn, tagesEnde, uhrzeitBearbeiten, uhrzeitImTag, wochentag } from '../js/zeit.js';
+} from '../web/js/auswertung.js';
+import { dauerText, istTag, laufzeitText, plusTage, tagFuer, tageZwischen, tagesBeginn, tagesEnde, uhrzeitBearbeiten, uhrzeitImTag, wochentag } from '../web/js/zeit.js';
 import { FREITAG, beispiel, min, neuerDienst, uhr, um, verstoesse } from './hilfen.mjs';
 
 const { equal, deepEqual, ok, throws } = assert;
