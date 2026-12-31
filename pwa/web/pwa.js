@@ -125,36 +125,11 @@
   document.addEventListener('visibilitychange', nachsehen);
   setInterval(nachsehen, 600000);
 
-  // Beim Laden wartet die App auf dieses Versprechen.
-  // Liegt schon eine neue Fassung bereit, wird sie jetzt übernommen: Es ist noch
-  // nichts offen, was gestört werden könnte.
-  window.stoppappPwa.bereit = (async () => {
-    const r = await sw.getRegistration();
-    // Nach hartem Neuladen steuert kein Service Worker die Seite, es gibt ihn aber.
-    if (r && r.active) gesteuert = true;
-    if (!r || !r.waiting || !r.active) return;
-    // Anderen Tabs nicht die Dateien unter den Füßen wegziehen.
-    if (!(await alleine(r.active))) return;
-    await new Promise((fertig) => {
-      const uebernommen = () => { clearTimeout(ende); location.reload(); };
-      const ende = setTimeout(() => {
-        // Ab jetzt läuft die App, dann nicht mehr ungefragt neu laden.
-        sw.removeEventListener('controllerchange', uebernommen);
-        fertig();
-      }, 3000);
-      sw.addEventListener('controllerchange', uebernommen, { once: true });
-      r.waiting.postMessage('aktivieren');
-    });
-  })().catch(() => {});
-
-  function alleine(aktiver) {
-    return new Promise((fertig) => {
-      const kanal = new MessageChannel();
-      const ende = setTimeout(() => fertig(false), 1000);
-      kanal.port1.onmessage = (e) => { clearTimeout(ende); fertig(e.data <= 1); };
-      aktiver.postMessage('fenster', [kanal.port2]);
-    });
-  }
+  // Eine wartende Fassung wird hier nicht übernommen. Der Browser schöbe das hinaus, bis die alte
+  // nichts mehr zu tun hat: Der Start dauerte Sekunden, und ein Neuladen in dieser Zeit bliebe
+  // hängen. Der Wechsel kommt mit „Neu laden“ oder von selbst, sobald die App geschlossen war.
+  // Nach hartem Neuladen steuert kein Service Worker die Seite, es gibt ihn aber.
+  sw.getRegistration().then((r) => { if (r && r.active) gesteuert = true; }).catch(() => {});
 
   window.addEventListener('load', async () => {
     try {

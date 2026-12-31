@@ -104,12 +104,6 @@ self.addEventListener('message', (e) => {
   if (e.data === 'nachpruefen') {
     e.waitUntil(nachpruefen().catch(() => {}).then(() => e.ports[0].postMessage('fertig')));
   }
-  if (e.data === 'fenster') {
-    const port = e.ports[0];
-    // Andere Seiten unter derselben Herkunft zählen nicht.
-    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((c) => port.postMessage(c.filter((f) => f.url.startsWith(self.registration.scope)).length)));
-  }
 });
 
 self.addEventListener('fetch', (e) => {

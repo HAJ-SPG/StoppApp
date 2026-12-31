@@ -91,7 +91,7 @@ async function zeitKorrigieren() {
 // ---------------------------------------------------------------- Ansicht
 
 export function heute(breite, hoehe) {
-  const z = app.dienst.zustand, beide = breite >= 680, fokus = app.ansicht === 'fokus';
+  const z = app.dienst.zustand, beide = breite >= 680 && hoehe >= 420, fokus = app.ansicht === 'fokus';
   return h('div', { class: `heute${beide ? ' beide' : ''}` }, kopf(z, beide, breite),
     (beide || fokus) && fokusAnsicht(z, beide ? breite * 6 / 11 : breite, hoehe - 64, beide),
     (beide || !fokus) && zeitleiste(z, !beide));
@@ -134,8 +134,8 @@ function aktionen(z, d) {
 
 function fokusAnsicht(z, breite, hoehe, beide) {
   const d = app.dienst.daten, [vor, name] = titel(z, d), rand = beide ? 32 : 20, innen = breite - 2 * rand;
-  const flach = hoehe < 380 && innen >= 420;
-  const g = Math.round(Math.max(flach ? 140 : 168, Math.min(flach ? 300 : 340, flach ? Math.min(hoehe - 24, innen * 0.42) : Math.min(innen * 0.72, hoehe * 0.44))));
+  const flach = hoehe < 400 && innen >= 420;
+  const g = Math.round(Math.max(flach ? 140 : 168, Math.min(flach ? 300 : 340, flach ? Math.min(hoehe - 150, innen * 0.42) : Math.min(innen * 0.72, hoehe * 0.44))));
   const max = name.length > 28 ? 38 : name.length > 16 ? 48 : 64;
   // Hochwischen führt zur Zeitleiste.
   let y0 = null;

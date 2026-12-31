@@ -188,7 +188,6 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => app.abgleich?.wiederDa());
 document.fonts?.ready.then(() => { schriftGeladen(); zeichne(); });
 
-await pwa?.bereit;
 // Beim Neuladen gibt die alte Seite die Daten manchmal erst einen Augenblick später frei.
 const frei = new AbortController(), geduld = setTimeout(() => frei.abort(), 800), meine = await sperren({ signal: frei.signal });
 clearTimeout(geduld);

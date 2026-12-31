@@ -257,7 +257,8 @@ try {
       await da(knopf(p, /^Stopp, Kaffee/));
       await p.reload();
       await da(knopf(p, /^Stopp, Kaffee/));
-      assert.ok(await p.evaluate(() => document.fonts.check('700 16px Atkinson') && document.fonts.check('700 16px Bricolage')));
+      // Auch die Schriften kommen aus dem Cache.
+      assert.ok(await p.evaluate(async () => (await Promise.all(['700 16px Atkinson', '700 16px Bricolage'].map((f) => document.fonts.load(f)))).every((l) => l.length > 0)));
     });
   }
   if (chrom) {

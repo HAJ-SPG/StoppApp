@@ -41,7 +41,11 @@ c.on('weberror', (e) => meldungen.push('Ausnahme: ' + e.error().message));
 c.on('requestfailed', (r) => meldungen.push(`Anfrage: ${r.url()} ${r.failure()?.errorText}`));
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
 const version = (q) => q.evaluate(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1]);
-const nachsehen = (q) => q.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+const nachsehen = (q) => q.evaluate(async () => { 
+  const r = await navigator.serviceWorker.getRegistration();
+  await r.update();
+  while (r.installing) await new Promise((f) => setTimeout(f, 50));
+});
 const ok = (t) => console.log('ok ', t);
 let code = 0;
 try {
@@ -89,17 +93,18 @@ try {
   server.ordner = fassung('1.0.4');
   await nachsehen(p);
   await da(p.getByRole('button', { name: 'Neu laden' }));
+  // Neu laden allein wechselt nicht und dauert auch nicht länger.
+  const t = Date.now();
   await p.reload();
-  await p.waitForFunction(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1] === '1.0.4');
   await da(p.getByRole('button', { name: /Stopp/ }));
-  await p.waitForTimeout(500);
-  // Dauert die Übernahme auf einem langsamen Rechner über 3 s, startet die App
-  // noch mit der alten Fassung und bietet „Neu laden“ an. Dann erst beim nächsten Mal.
-  if (await p.getByRole('button', { name: 'Neu laden' }).count()) {
-    await p.reload();
-    await da(p.getByRole('button', { name: /Stopp/ }));
-    await p.waitForTimeout(500);
-  }
+  assert.ok(Date.now() - t < 2500, `Neu laden dauerte ${Date.now() - t} ms`);
+  assert.equal(await version(p), '1.0.3');
+  // Schließen und wieder öffnen.
+  await p.goto('about:blank');
+  await p.waitForTimeout(1500);
+  await p.goto(server.url);
+  await da(p.getByRole('button', { name: /Stopp/ }));
+  assert.equal(await version(p), '1.0.4');
   assert.equal(await p.getByRole('button', { name: 'Neu laden' }).count(), 0);
   ok('beim nächsten Öffnen kommt die neue Fassung von selbst');
 
@@ -142,7 +147,7 @@ try {
     await p.reload();
     await da(p.getByRole('button', { name: /Stopp/ }));
   }
-  assert.equal(await version(p), '1.0.7');
+  assert.equal(await version(p), '1.0.6');
   await c.setOffline(false);
   ok('„Neu laden“, während schon die übernächste Fassung lädt: beide bleiben vollständig, auch offline');
 
