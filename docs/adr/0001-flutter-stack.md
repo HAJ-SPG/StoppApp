@@ -1,5 +1,7 @@
 # Flutter als App-Stack, native Teile nur für Widget und Live Activity
 
+**Ersetzt durch [ADR 0005](0005-reine-pwa.md).**
+
 Die StoppApp wird mit **Flutter (Dart)** gebaut, für **iOS 17+ und Android 10+**. Der gesamte App-Rumpf ist gemeinsamer Dart-Code: Haupt-Screen, Kalender, Editor, Statistik und Datenbank. Nativ geschrieben werden nur das Homescreen-Widget (SwiftUI + AppIntent bzw. `RemoteViews` in Kotlin; ursprünglich war Glance vorgesehen) und die iOS-Live-Activity (Swift-Extension mit ActivityKit + `LiveActivityIntent`). Grund: Widget und Notification mit Stopp-Button sind Kernfunktionen der Version 1. Flutter ist die einzige Option, die sie auf beiden Plattformen mit ausgereiften Bausteinen abdeckt. iOS 17 ist die Untergrenze, weil ein Widget-Button nur ab dort direkt stoppen kann, ohne die App zu öffnen.
 
 ## Considered Options

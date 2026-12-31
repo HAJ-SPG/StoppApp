@@ -1,6 +1,6 @@
 // Abnahme des Abgleichs: der echte Worker mit D1 auf diesem Rechner, zwei Geräte
 // (getrennte Browserprofile), Anmeldung mit echtem Zugangscode. Vorher bauen:
-//   dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+//   node tool/pwa_bauen.mjs --abgleich
 //   (cd server && npm ci)
 //   node tool/abnahme/abgleich.mjs
 import { createRequire } from 'node:module';
@@ -29,7 +29,7 @@ const codes = { haupt: code('haupt'), andere: code('andere') };
 let worker;
 async function workerStarten() {
   worker = spawn('node', [wrangler, 'dev', '--local', '--port', `${port}`, '--inspector-port', '0', ...optionen],
-    { env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    { env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
   let ausgabe = '';
   worker.stdout.on('data', (d) => { ausgabe += d; });
   worker.stderr.on('data', (d) => { ausgabe += d; });
@@ -39,13 +39,14 @@ async function workerStarten() {
   }
   throw new Error('Worker startet nicht:\n' + ausgabe);
 }
-const workerStoppen = () => new Promise((f) => { worker.once('exit', f); process.kill(-worker.pid, 'SIGTERM'); });
+const workerStoppen = () => new Promise((f) => { worker.once('exit', f); 
+  if (process.platform === 'win32') execFileSync('taskkill', ['/T', '/F', '/PID', `${worker.pid}`], { stdio: 'ignore' }); else process.kill(-worker.pid, 'SIGTERM');
+});
 
 const fehler = [];
 async function geraet(name) {
   const c = await chromium.launchPersistentContext(path.join(tmp, name), {
     viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
-    args: ['--enable-unsafe-swiftshader'],
   });
   const p = c.pages()[0] ?? await c.newPage();
   p.on('pageerror', (e) => fehler.push(`${name}: ${e.message}`));
@@ -59,15 +60,11 @@ async function anmelden(p, eingabe = codes.haupt, name = '') {
   await p.getByRole('button', { name: 'Anmelden' }).click();
 }
 const knopf = (p, name) => p.getByRole('button', { name });
-/// Text oder Beschriftung: Flutter fasst Texte im Semantik-Baum oft zusammen.
-const text = (p, t) => p.getByText(t).or(p.locator(`[aria-label*="${t}"]`));
+const text = (p, t) => p.getByText(t);
+const auswahl = (p, t) => p.getByRole('dialog').getByText(t, { exact: true });
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
 const weg = (l) => l.first().waitFor({ state: 'detached', timeout: 30000 });
-async function klick(l) {
-  await da(l);
-  await new Promise((f) => setTimeout(f, 400));
-  await l.first().click();
-}
+const klick = (l) => l.first().click();
 /// Der andere Tab bemerkt Neues spätestens nach einer Minute oder sobald man ihn ansieht.
 const ansehen = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')));
 const beobachter = {};
@@ -105,9 +102,8 @@ const reste = (p) => p.evaluate(async () => {
     for (const ablage of db.objectStoreNames) {
       const alles = await new Promise((ok, nein) => { const r = db.transaction(ablage).objectStore(ablage).getAll(); r.onsuccess = () => ok(r.result); r.onerror = nein; });
       for (const wert of alles) {
-        const puffer = wert instanceof ArrayBuffer ? wert : wert?.buffer instanceof ArrayBuffer ? wert.buffer : wert instanceof Blob ? await wert.arrayBuffer() : null;
-        const text = puffer && new TextDecoder('latin1').decode(puffer);
-        for (const wort of ['Lesen', 'Yoga']) if (text?.includes(wort)) gefunden.add(wort);
+        const text = JSON.stringify(wert);
+        for (const wort of ['Lesen', 'Yoga']) if (text.includes(wort)) gefunden.add(wort);
       }
     }
     db.close();
@@ -131,14 +127,14 @@ let handy, pc, ergebnis = 0;
 try {
   await workerStarten();
   await schritt('ohne Anmeldung kommt keine Datei', async () => {
-    for (const pfad of ['main.dart.js', 'sw.js', 'manifest.json', 'icons/icon-192.png', 'api/abgleich?seit=0']) {
+    for (const pfad of ['js/app.js', 'stil.css', 'sw.js', 'manifest.json', 'icons/icon-192.png', 'api/abgleich?seit=0']) {
       const r = await fetch(adresse + pfad);
       assert.equal(r.status, 403, pfad);
       assert.equal(await r.text(), '{"fehler":"anmelden"}', pfad);
     }
     const seite = await (await fetch(adresse)).text();
     assert.match(seite, /Zugangscode/);
-    assert.doesNotMatch(seite, /flutter|\ssrc=/);
+    assert.doesNotMatch(seite, /\ssrc=/);
   });
   handy = await geraet('handy');
   await schritt('Anmeldung: falscher Code, dann der richtige klein und ohne Striche', async () => {
@@ -210,7 +206,7 @@ try {
     await handy.p.reload();
     await da(knopf(handy.p, 'Anmelden'));
     await klick(knopf(handy.p, 'Nächste Messung'));
-    await klick(handy.p.getByText('Yoga'));
+    await klick(auswahl(handy.p, 'Yoga'));
     await da(knopf(handy.p, /Stopp/));
     assert.equal((await messungen()).length, 2);
     // Der Service Worker darf die Ablehnung nicht als Datei der App ablegen.
@@ -240,10 +236,31 @@ try {
     await klick(knopf(pc.p, /Stopp/));
     await warten(async () => (await messungen()).every((m) => m.inhalt.stopp !== null), 'Stopp fehlt');
   });
+  await schritt('eigene Kettenfarbe kommt am anderen Gerät an', async () => {
+    const nav = (p, t) => klick(p.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: t }));
+    await nav(pc.p, 'Ketten');
+    await klick(knopf(pc.p, 'Neue Kette'));
+    await pc.p.getByLabel('Name').fill('Bunt');
+    await pc.p.getByLabel('Eigene Farbe').first().fill('#3f7f86');
+    await klick(knopf(pc.p, 'Speichern'));
+    await warten(async () => (await saetze()).some((s) => s.art === 'kette' && s.inhalt?.farbe === 0x13f7f86), 'Farbe kommt nicht an');
+    await ansehen(handy.p);
+    await nav(handy.p, 'Ketten');
+    await da(knopf(handy.p, /^Bunt/));
+    assert.equal(await handy.p.locator('.kette .bandreihe').first().evaluate((e) => getComputedStyle(e).getPropertyValue('--k')), '#3f7f86');
+    await klick(knopf(pc.p, 'Mehr'));
+    await klick(knopf(pc.p, 'Kette löschen'));
+    await klick(pc.p.getByRole('dialog').getByRole('button', { name: 'Löschen', exact: true }));
+    await warten(async () => !(await saetze()).some((x) => x.art === 'kette' && x.inhalt), 'Löschen kommt nicht an');
+    await nav(handy.p, 'Heute');
+    await nav(pc.p, 'Heute');
+    await ansehen(handy.p);
+    await da(knopf(handy.p, 'Nächste Messung'));
+  });
   await schritt('Server weg und wieder da', async () => {
     await workerStoppen();
     await klick(knopf(pc.p, 'Nächste Messung'));
-    await klick(pc.p.getByText('Lesen'));
+    await klick(auswahl(pc.p, 'Lesen'));
     await da(knopf(pc.p, /Stopp/));
     await workerStarten();
     await ansehen(pc.p);
@@ -279,7 +296,7 @@ try {
   });
   await schritt('Datei der App fehlt und keine Anmeldung: Es gibt einen Weg zur Anmeldung', async () => {
     await handy.p.evaluate(async () => {
-      for (const n of await caches.keys()) await (await caches.open(n)).delete(new URL('main.dart.js', document.baseURI).href);
+      for (const n of await caches.keys()) await (await caches.open(n)).delete(new URL('js/app.js', document.baseURI).href);
     });
     await handy.p.reload();
     await klick(knopf(handy.p, 'Anmelden'));
@@ -337,6 +354,7 @@ try {
     await klick(knopf(handy.p, 'Daten entfernen'));
     await da(text(handy.p, 'Anmeldung nötig'));
     await handy.p.reload();
+    await klick(knopf(handy.p, 'Zurück'));
     await da(knopf(handy.p, 'Erste Messung'));
     assert.equal((await handy.c.cookies()).length, 0);
     assert.deepEqual(await reste(handy.p), [], 'Entferntes ist noch lesbar');

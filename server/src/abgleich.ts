@@ -33,7 +33,7 @@ const zahl = (von: number, bis: number): Pruefung => (x) =>
   typeof x === 'number' && Number.isSafeInteger(x) && x >= von && x <= bis;
 const G = Number.MAX_SAFE_INTEGER;
 const id = zahl(1, G);
-/** Jahr 1 bis 9999, wie in lib/domain/datensatz.dart. */
+/** Jahr 1 bis 9999, wie in pwa/web/js/modell.js. */
 const zeit = zahl(-62135596800000, 253402300799999);
 const text: Pruefung = (x) => typeof x === 'string' && x.length > 0 && x.length <= 1000;
 const oderNull = (p: Pruefung): Pruefung => (x) => x === null || p(x);

@@ -61,7 +61,7 @@ function monat(d) {
   return h('div', { class: 'monat' }, h('header', null, symbolKnopf('links', 'Voriger Monat', () => blaettern(-1)), h('h2', { 'aria-live': 'polite' }, monatJahr(erster)), symbolKnopf('rechts', 'Nächster Monat', () => blaettern(1))),
     h('div', { class: 'tage' }, WOCHENTAG_KURZ.map((w) => h('span', { class: 'wt', 'aria-hidden': 'true' }, w)), tage.map((t) => {
       const { kette, quelle } = kalenderKette(d, t, heute), ausnahme = quelle === 'ausnahme', summe = t <= heute ? s.get(t) ?? 0 : 0, an = gewaehlt.has(t);
-      const klassen = ['tag', kette ? (ausnahme && t.startsWith(k.monat) ? 'voll' : 'hell') : 'ohne', !t.startsWith(k.monat) && 'fremd', t === heute && 'heute', ausnahme && kette && 'ausnahme'].filter(Boolean).join(' ');
+      const klassen = ['tag', kette ? (ausnahme && t.startsWith(k.monat) ? 'fest' : 'hell') : 'ohne', !t.startsWith(k.monat) && 'fremd', t === heute && 'heute', ausnahme && kette && 'ausnahme'].filter(Boolean).join(' ');
       return h('button', {
         class: klassen, style: kette ? kf(kette.farbe) : null, 'aria-pressed': String(an), onclick: () => antippen(t),
         'aria-label': [datumLang(t), t === heute && 'heute', kette?.name ?? 'keine Kette', ausnahme && 'Tagesausnahme', summe > 0 && `${dauerText(summe)} gemessen`].filter(Boolean).join(', '),
@@ -69,7 +69,7 @@ function monat(d) {
     })));
 }
 
-const legende = (d) => h('ul', { class: 'legende' }, h('li', null, h('i', { class: 'feld', style: kf(0) }), 'Wochenregel'), h('li', null, h('i', { class: 'feld voll', style: kf(0) }), 'Tagesausnahme'), h('li', null, h('i', { class: 'feld heute' }), 'Heute'),
+const legende = (d) => h('ul', { class: 'legende' }, h('li', null, h('i', { class: 'feld', style: kf(0) }), 'Wochenregel'), h('li', null, h('i', { class: 'feld fest', style: kf(0) }), 'Tagesausnahme'), h('li', null, h('i', { class: 'feld heute' }), 'Heute'),
   kettenSortiert(d).map((k) => h('li', { key: k.id }, punkt(k.farbe), h('span', null, k.name))));
 
 async function wochenregel() {

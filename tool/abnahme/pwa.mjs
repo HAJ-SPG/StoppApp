@@ -1,6 +1,6 @@
-// Abnahme des Release-Builds im echten Browser. Vorher bauen:
-//   dart run tool/pwa_bauen.dart --base-href /StoppApp/
-//   node tool/abnahme/pwa.mjs
+// Abnahme der fertigen App im echten Browser. Vorher bauen:
+//   node tool/pwa_bauen.mjs
+//   node tool/abnahme/pwa.mjs [webkit|firefox]
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,406 +8,277 @@ import os from 'node:os';
 import path from 'node:path';
 import { serverStarten } from './server.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const build = path.resolve('build/web');
-const basis = '/StoppApp/';
-const server = await serverStarten({ ordner: build, basis });
-const herkunft = new URL(server.url).origin;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
-const fehler = [];
-const fremd = [];
-
-async function browserStarten(profil) {
-  const c = await chromium.launchPersistentContext(path.join(tmp, profil), {
-    viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
-    // Rechner ohne Grafikkarte (CI) zeichnen in Software, sonst warnt Chromium.
-    args: ['--enable-unsafe-swiftshader'],
-  });
+const art = process.argv[2] ?? 'chromium', chrom = art === 'chromium';
+const browser = createRequire(import.meta.url)('playwright')[art];
+const server = await serverStarten({ ordner: path.resolve('build/web'), basis: '/StoppApp/' });
+const herkunft = new URL(server.url).origin, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
+const fehler = [], fremd = [];
+const oeffnen = async (profil) => {
+  const c = await browser.launchPersistentContext(path.join(tmp, profil), { viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna', hasTouch: art !== 'firefox' });
+  const beobachten = (p) => {
+    p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) fehler.push(`${m.type()}: ${m.text()}`); });
+    p.on('pageerror', (e) => fehler.push(`Ausnahme: ${e.message}`));
+  };
   c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
   c.on('page', beobachten);
   c.pages().forEach(beobachten);
   return c;
-}
-function beobachten(p) {
-  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message')) fehler.push(`${m.type()}: ${m.text()}`); });
-  p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
-}
+};
 const knopf = (p, name) => p.getByRole('button', { name });
-const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
-// Kurz nach einem Sheet oder Seitenwechsel nimmt die App keine Klicks an (KlickPause).
-async function klick(l) {
-  await da(l);
-  await new Promise((f) => setTimeout(f, 400));
-  await l.click();
-}
-/// Hält den gemeinsamen Datenbank-Worker an, als rechnete er so lange.
-async function workerAnhalten(kontext, ms) {
-  const cdp = await kontext.newCDPSession(kontext.pages()[0]);
-  const wurzel = await kontext.browser()?.newBrowserCDPSession() ?? cdp;
-  const { targetInfos } = await wurzel.send('Target.getTargets');
-  const ziele = targetInfos.filter((t) => t.type === 'shared_worker');
-  assert.ok(ziele.length > 0, 'kein gemeinsamer Worker');
-  for (const t of ziele) {
-    const { sessionId } = await wurzel.send('Target.attachToTarget', { targetId: t.targetId, flatten: false });
-    await wurzel.send('Target.sendMessageToTarget', {
-      sessionId,
-      message: JSON.stringify({ id: 1, method: 'Runtime.evaluate',
-        params: { expression: `{ const e = Date.now() + ${ms}; while (Date.now() < e); }` } }),
-    });
-  }
-}
+const da = (l) => l.first().waitFor({ state: 'visible', timeout: 15000 });
+const nav = (p, t) => p.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: t }).click();
+const dialog = (p) => p.getByRole('dialog');
+/** Der Datenbestand der laufenden App. */
+const daten = (p) => p.evaluate(async () => {
+  const { app } = await import(new URL('js/zustand.js', document.baseURI).href), d = app.dienst.daten;
+  await app.dienst.gespeichert;
+  return { ketten: [...d.ketten.values()], ereignisse: [...d.ereignisse.values()], messungen: [...d.messungen.values()], tageswechsel: d.tageswechsel };
+});
 async function schritt(name, f) {
   const t = Date.now();
   await f();
   console.log(`ok  ${name} (${Date.now() - t} ms)`);
 }
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-let c = await browserStarten('a');
-let p = c.pages()[0] ?? await c.newPage();
-let code = 0;
+let c = await oeffnen('haupt'), p = c.pages()[0] ?? await c.newPage(), code = 0;
 try {
-  await schritt('erster Start ohne Kette', async () => {
+  await schritt('erster Start, alle Dateien im Cache', async () => {
     await p.goto(server.url);
     await da(knopf(p, 'Erste Messung'));
-  });
-  await schritt('Service Worker aktiv, alle Dateien im Cache', async () => {
+    assert.equal(await p.locator('#start').count(), 0);
+    if (art === 'webkit') return;
     await p.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
-    const n = await p.evaluate(async () => {
-      const namen = await caches.keys();
-      return [namen.length, (await (await caches.open(namen[0])).keys()).length];
+    const n = await p.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).length);
+    assert.equal(n, fs.readdirSync('build/web', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.txt')).length + 1);
+  });
+  if (chrom) {
+    await schritt('Manifest gültig, installierbar', async () => {
+      const cdp = await c.newCDPSession(p);
+      assert.deepEqual((await cdp.send('Page.getAppManifest')).errors, []);
+      assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
     });
-    assert.equal(n[0], 1);
-    assert.ok(n[1] > 20, `nur ${n[1]} Dateien`);
-  });
-  await schritt('Manifest gültig', async () => {
-    const m = await p.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
-    assert.equal(m.lang, 'de');
-    assert.equal(m.display, 'standalone');
-    assert.equal(new URL(m.start_url, server.url + 'manifest.json').href, server.url);
-    assert.equal(new URL(m.scope, server.url + 'manifest.json').href, server.url);
-    for (const i of m.icons) assert.ok(fs.existsSync(path.join(build, i.src)), i.src);
-    const cdp = await c.newCDPSession(p);
-    const { errors } = await cdp.send('Page.getAppManifest');
-    assert.deepEqual(errors, []);
-    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-    assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
-  });
-  await schritt('Messung über Einschieben starten', async () => {
-    await klick(knopf(p, 'Erste Messung'));
-    await da(p.getByRole('textbox'));
-    await klick(p.getByRole('textbox'));
-    await p.keyboard.type('Lesen 🥣☕✈');
-    await klick(p.getByText('als neues Ereignis anlegen'));
-    await da(knopf(p, /Stopp/));
-  });
-  await schritt('Hinweis fängt Tipps ab und verschwindet nach etwa 5 s', async () => {
-    await klick(knopf(p, 'Zeitleiste'));
-    await klick(knopf(p, 'Zeit korrigieren'));
-    await klick(p.getByRole('button', { name: '5 Min', exact: true }).last());
-    const hinweis = p.getByText('Start korrigiert');
-    await da(hinweis);
-    const seit = Date.now();
-    await p.waitForTimeout(600);
-    const box = await hinweis.first().boundingBox();
-    await p.mouse.click(box.x + box.width / 4, box.y + box.height / 2);
-    await p.waitForTimeout(300);
-    await da(knopf(p, /stoppen/));
-    await hinweis.first().waitFor({ state: 'detached', timeout: 9000 });
-    assert.ok(Date.now() - seit < 8000, 'Hinweis bleibt zu lange');
-    await klick(knopf(p, 'Fokus'));
-  });
-  await schritt('neu laden: läuft noch', async () => {
+  }
+  await schritt('erste Messung mit neuem Ereignis, Doppelklick stoppt nicht gleich', async () => {
+    await knopf(p, 'Erste Messung').click();
+    assert.equal(await p.evaluate(() => document.activeElement.tagName), 'INPUT');
+    await p.keyboard.type('Lesen');
+    await p.keyboard.press('Enter');
+    await da(knopf(p, /^Stopp, Lesen/));
+    await daten(p);
     await p.reload();
-    await da(knopf(p, /Stopp/));
-    await da(p.getByText('Lesen'));
+    await da(knopf(p, /^Stopp, Lesen/));
+    await knopf(p, /^Stopp, Lesen/).click();
+    await da(p.getByText('GEMESSEN'));
+    const { messungen: [m] } = await daten(p);
+    assert.ok(m.stopp > m.start);
+  });
+  await schritt('Kette anlegen: leerer und doppelter Name, eigene Farbe', async () => {
+    await nav(p, 'Ketten');
+    await knopf(p, 'Neue Kette').click();
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await da(p.locator('#feldfehler:not(:empty)'));
+    assert.equal(await p.evaluate(() => document.activeElement.name), 'name');
+    await p.keyboard.type('Morgen');
+    await p.locator('input[type=color]').fill('#ffe45c');
+    await p.keyboard.press('Escape');
+    assert.equal((await daten(p)).ketten.length, 0);
+    await knopf(p, 'Neue Kette').click();
+    await p.keyboard.type('Morgen');
+    await p.locator('input[type=color]').fill('#ffe45c');
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await da(p.getByText('Kette angelegt'));
+    assert.equal((await daten(p)).ketten[0].farbe, 0x1ffe45c);
+    // Helle Farbe, also dunkle Schrift.
+    assert.equal(await p.locator('.punkt.riesig').evaluate((e) => getComputedStyle(e).getPropertyValue('--auf-k')), '#171b1f');
+  });
+  await schritt('Schritte hinzufügen, ziehen, per Menü verschieben, entfernen, rückgängig', async () => {
+    const reihe = async () => { const d = await daten(p); return d.ketten[0].schritte.map((i) => d.ereignisse.find((e) => e.id === i).name[0]).join(''); };
+    for (const n of ['Aufstehen', 'Brot', 'Kaffee']) {
+      await knopf(p, 'Schritt hinzufügen').click();
+      await p.keyboard.type(n);
+      await p.keyboard.press('Enter');
+      await dialog(p).waitFor({ state: 'detached' });
+    }
+    assert.equal(await reihe(), 'ABK');
+    const griff = p.locator('.griff'), a = await griff.nth(0).boundingBox(), z = await griff.nth(2).boundingBox();
+    await p.mouse.move(a.x + 30, a.y + 30);
+    await p.mouse.down();
+    await p.mouse.move(a.x + 30, a.y + 60, { steps: 4 });
+    await p.mouse.move(z.x + 30, z.y + 40, { steps: 8 });
+    await p.mouse.up();
+    assert.equal(await reihe(), 'BKA');
+    await griff.nth(2).click();
+    await dialog(p).getByRole('button', { name: 'Ganz nach oben' }).click();
+    assert.equal(await reihe(), 'ABK');
+    await griff.nth(0).focus();
+    await p.keyboard.press('Enter');
+    await dialog(p).getByRole('button', { name: 'Nach unten', exact: true }).click();
+    assert.equal(await reihe(), 'BAK');
+    await knopf(p, 'Schritt 1, Brot, entfernen').click();
+    assert.equal(await reihe(), 'AK');
+    await knopf(p, 'Rückgängig').click();
+    assert.equal(await reihe(), 'BAK');
+  });
+  await schritt('Drei-Punkte-Menü: nur Duplizieren und Löschen, Name und Farbe beim Stift', async () => {
+    await knopf(p, 'Mehr').click();
+    assert.deepEqual(await dialog(p).getByRole('button').allTextContents(), ['Duplizieren', 'Kette löschen']);
+    await dialog(p).getByRole('button', { name: 'Duplizieren' }).click();
+    await da(p.getByText('Kette dupliziert'));
+    await knopf(p, 'Name und Farbe ändern').click();
+    await dialog(p).getByLabel('Name').fill('Abend');
+    await dialog(p).getByLabel('Grün').check({ force: true });
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    const k = (await daten(p)).ketten.find((x) => x.name === 'Abend');
+    assert.equal(k.farbe, 3);
+    assert.equal(k.schritte.length, 3);
+    await knopf(p, 'Mehr').click();
+    await dialog(p).getByRole('button', { name: 'Kette löschen' }).click();
+    await dialog(p).getByRole('button', { name: 'Löschen', exact: true }).click();
+    await da(p.getByRole('heading', { name: 'Ketten' }));
+    assert.equal((await daten(p)).ketten.length, 1);
+  });
+  await schritt('Wochenregel, Kette für heute, ganzer Tageslauf', async () => {
+    await nav(p, 'Kalender');
+    await knopf(p, 'Wochenregel').click();
+    for (const s of await dialog(p).getByRole('combobox').all()) await s.selectOption({ label: 'Morgen' });
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await dialog(p).waitFor({ state: 'detached' });
+    await nav(p, 'Heute');
+    await knopf(p, 'Start, Brot').click();
+    await da(knopf(p, /^Stopp, Brot/));
+    // Doppelklick: Der zweite Klick darf nicht gleich stoppen.
+    await knopf(p, /^Stopp, Brot/).click();
+    assert.equal((await daten(p)).messungen.filter((m) => m.stopp === null).length, 1);
+    await p.waitForTimeout(520);
+    await knopf(p, /^Stopp, Brot/).click();
+    await da(knopf(p, 'Start, Aufstehen'));
+    await knopf(p, 'Überspringen').click();
+    await da(knopf(p, 'Start, Kaffee'));
+    await knopf(p, 'Nächstes wählen').click();
+    await dialog(p).getByRole('button', { name: /Aufstehen/ }).click();
+    await da(knopf(p, 'Start, Aufstehen'));
+    await p.waitForTimeout(520);
+    await knopf(p, 'Start, Aufstehen').click();
+    await knopf(p, 'Zeit korrigieren').click();
+    await dialog(p).getByRole('button', { name: '15 Min' }).last().click();
+    await da(p.getByText('Start korrigiert'));
+    const l = (await daten(p)).messungen.find((m) => m.stopp === null);
+    assert.ok(Date.now() - l.start > 14 * 60000 || Date.now() - l.start < 60000);
+  });
+  await schritt('nachtragen, bearbeiten, löschen', async () => {
+    await nav(p, 'Kalender');
+    // Der erste Tag des Vormonats ist sicher vorbei.
+    await knopf(p, 'Voriger Monat').click();
+    await p.locator('.tag:not(.fremd)').first().click();
+    await knopf(p, 'Messung nachtragen').click();
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await da(p.getByText('Bitte ein Ereignis wählen.'));
+    await dialog(p).getByRole('button', { name: 'Ereignis wählen' }).click();
+    await p.getByRole('dialog').last().getByText('Lesen').click();
+    await p.getByLabel('Start').fill('07:15');
+    await p.getByLabel('Stopp').fill('07:55');
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await da(p.getByText('07:15–07:55'));
+    await p.getByText('07:15–07:55').click();
+    await p.getByLabel('Stopp').fill('07:00');
+    await dialog(p).getByRole('button', { name: 'Speichern' }).click();
+    await da(p.locator('dialog .fehlertext:not(:empty)'));
+    await dialog(p).getByRole('button', { name: 'Löschen' }).click();
+    await p.waitForTimeout(620);
+    await dialog(p).getByRole('button', { name: 'Wirklich löschen?' }).click();
+    await p.getByText('07:15–07:55').waitFor({ state: 'detached' });
+    await knopf(p, 'Rückgängig').click();
+    await da(p.getByText('07:15–07:55'));
+  });
+  await schritt('Mehrfachauswahl im Kalender', async () => {
+    await knopf(p, 'Nächster Monat').click();
+    await knopf(p, 'Nächster Monat').click();
+    await knopf(p, 'Von–bis').click();
+    await p.locator('.tag:not(.fremd)').nth(2).click();
+    await p.locator('.tag:not(.fremd)').nth(6).click();
+    await da(p.getByText('5 Tage'));
+    await knopf(p, 'Kette …').click();
+    await dialog(p).getByText('Keine Kette').click();
+    await da(p.getByText('5 Tage: Keine Kette'));
+    assert.equal(await p.locator('.tag.ohne:not(.fremd)').count(), 5);
+  });
+  await schritt('Statistik mit Diagrammen, Zurück-Taste, Rollposition', async () => {
+    await nav(p, 'Statistik');
+    await knopf(p, 'Jahr').click();
+    await p.getByRole('button', { name: /^Lesen, Durchschnitt/ }).click();
+    await da(p.getByRole('heading', { name: 'Nach Wochentag' }));
+    assert.equal(await p.locator('.diagramm').count(), 4);
+    assert.ok(await p.locator('.diagramm').evaluateAll((l) => l.every((d) => d.scrollWidth <= d.clientWidth + 1)));
+    await p.goBack();
+    await da(p.getByRole('heading', { name: 'Statistik' }));
+    await knopf(p, 'Mein Tag').click();
+    await da(p.getByText(/gemessen pro Tag/));
+  });
+  await schritt('Hinweis verschwindet nach etwa 5 s', async () => {
+    await knopf(p, 'Heute').first().click();
+    await p.getByLabel('Einstellungen').click();
+    await p.getByLabel('Tageswechsel').selectOption('300');
+    await da(p.getByText('Tageswechsel 05:00'));
+    await p.mouse.move(5, 5);
+    await p.locator('#hinweis').waitFor({ state: 'hidden', timeout: 7000 });
+    assert.equal((await daten(p)).tageswechsel, 300);
+    await p.getByLabel('Zurück').click();
+    await da(knopf(p, /^Stopp/));
   });
   await schritt('zweiter Tab wird erkannt und übernimmt', async () => {
     const q = await c.newPage();
     await q.goto(server.url);
-    await da(q.getByText('Schon woanders offen'));
-    await klick(knopf(q, 'Hier weitermachen'));
-    await da(knopf(q, /Stopp/));
-    await da(p.getByText('Schon woanders offen'));
+    await da(q.getByText('in einem anderen Tab'));
+    await knopf(q, 'Hier weitermachen').click();
+    await da(knopf(q, /^Stopp/));
+    await da(p.getByText('in einem anderen Tab'));
+    await knopf(q, /^Stopp/).click();
+    await da(knopf(q, 'Start, Kaffee'));
+    await knopf(p, 'Hier weitermachen').click();
+    await da(knopf(p, 'Start, Kaffee'));
+    await da(q.getByText('in einem anderen Tab'));
     await q.close();
-    await da(knopf(p, /Stopp/)); // rückt von selbst nach
   });
-  await schritt('stoppen, neu laden, noch da', async () => {
-    await klick(knopf(p, /Stopp/));
-    await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await p.reload();
-    await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await klick(p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first());
-    await da(p.getByText(/Lesen/));
-  });
-  await schritt('Browser-Neustart: Daten noch da', async () => {
+  await schritt('Browser-Neustart: alles noch da', async () => {
+    const vorher = await daten(p);
     await c.close();
-    c = await browserStarten('a');
+    c = await oeffnen('haupt');
     p = c.pages()[0] ?? await c.newPage();
     await p.goto(server.url);
-    await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await klick(p.getByRole('tab', { name: /Kalender/ }).or(knopf(p, /Kalender/)).first());
-    await da(p.getByText(/Lesen/));
+    await da(knopf(p, 'Start, Kaffee'));
+    assert.deepEqual(await daten(p), vorher);
   });
-  // Eigene Profile, deshalb gleichzeitig.
-  await Promise.all([
-    schritt('stummer Datenbank-Worker: ein frischer springt ein', async () => {
-      const q = await browserStarten('b');
-      try {
-        const s = q.pages()[0] ?? await q.newPage();
-        // Wie manchmal nach einem Fassungswechsel: Der gemeinsame Worker antwortet nie.
-        await s.addInitScript(() => {
-          const Echt = window.SharedWorker;
-          window.SharedWorker = function (url, name) {
-            return String(url).includes('?') ? new Echt(url, name) : { port: new MessageChannel().port1 };
-          };
-        });
-        await s.goto(server.url);
-        await da(knopf(s, 'Erste Messung'));
-      } finally {
-        await q.close();
-      }
-    }),
-    schritt('Übernahme von einem Tab, dessen Datenbank-Worker hängt: nichts geht verloren', async () => {
-      const q = await browserStarten('c');
-      try {
-        const eins = q.pages()[0] ?? await q.newPage();
-        await eins.goto(server.url);
-        await klick(knopf(eins, 'Erste Messung'));
-        await da(eins.getByRole('textbox'));
-        await klick(eins.getByRole('textbox'));
-        await eins.keyboard.type('Lesen');
-        await klick(eins.getByText('als neues Ereignis anlegen'));
-        await da(knopf(eins, /Stopp/));
-        await eins.waitForTimeout(1000);
-        await workerAnhalten(q, 10000);
-        await klick(knopf(eins, /Stopp/)); // wartet jetzt im Worker
-        const zwei = await q.newPage();
-        await zwei.goto(server.url);
-        await da(zwei.getByText('Schon woanders offen'));
-        await klick(knopf(zwei, 'Hier weitermachen'));
-        // Der alte Tab sagt, dass seine letzte Änderung vielleicht fehlt. Alles
-        // Gespeicherte ist da, und es bleibt bei einem einzigen Worker.
-        await da(eins.getByText(/vielleicht nicht gespeichert/));
-        await da(knopf(zwei, /Stopp|Nächste Messung/));
-        assert.equal(await zwei.evaluate(async () => (await navigator.locks.query()).held
-          .filter((l) => l.name.startsWith('stoppapp-worker:')).length), 1, 'Datenbank-Worker');
-        if (await knopf(zwei, /Stopp/).count()) await klick(knopf(zwei, /Stopp/).first());
-        await da(knopf(zwei, 'Nächste Messung'));
-        await zwei.waitForTimeout(500);
-        await eins.close();
-        await zwei.reload();
-        await da(knopf(zwei, 'Nächste Messung'));
-        await da(zwei.getByText(/Lesen/));
-      } finally {
-        await q.close();
-      }
-    }),
-    schritt('ohne gemeinsamen Worker (Android): hängt er beim Schreiben, überschreibt er später nichts', async () => {
-      const k = await browser.newContext({ locale: 'de-AT' });
-      const s = await k.newPage();
-      await s.addInitScript(() => { delete window.SharedWorker; });
-      await s.goto(server.url);
-      const messen = async (name, start) => {
-        await klick(knopf(s, start));
-        await da(s.getByRole('textbox'));
-        await klick(s.getByRole('textbox'));
-        await s.keyboard.type(name);
-        await klick(s.getByText('als neues Ereignis anlegen'));
-        await da(knopf(s, /Stopp/));
-        await s.waitForTimeout(800);
-      };
-      await messen('Eins', 'Erste Messung');
-      // Bleibt beim nächsten Schreiben 20 s stehen und schriebe danach weiter.
-      for (const w of s.workers()) {
-        await w.evaluate(() => {
-          const echt = IDBDatabase.prototype.transaction;
-          let schon = false;
-          IDBDatabase.prototype.transaction = function (was, modus, ...rest) {
-            if (modus === 'readwrite' && !schon) {
-              schon = true;
-              const ende = Date.now() + 20000;
-              while (Date.now() < ende);
-            }
-            return echt.call(this, was, modus, ...rest);
-          };
-        });
-      }
-      const seit = Date.now();
-      await klick(knopf(s, /Stopp/));
-      await klick(knopf(s, 'Erneut speichern'));
-      await knopf(s, 'Erneut speichern').waitFor({ state: 'detached', timeout: 15000 });
-      await messen('Zwei', 'Nächste Messung');
-      await s.waitForTimeout(Math.max(1000, 22000 - (Date.now() - seit)));
-      await s.reload();
-      await da(knopf(s, /Stopp, Zwei/));
-      await k.close();
-    }),
-    schritt('ohne gemeinsamen Worker: hängt er beim allerersten Anlegen, überschreibt er den anderen Tab später nicht', async () => {
-      const k = await browser.newContext({ locale: 'de-AT', serviceWorkers: 'block' });
-      const inhalt = fs.readFileSync(path.join(build, 'drift_worker.js'), 'utf8');
-      let erster = true;
-      // Der Worker des ersten Tabs bleibt beim dritten Schreiben 22 s stehen.
-      await k.route('**/drift_worker.js*', (r) => {
-        const vorspann = erster ? `{const echt = IDBDatabase.prototype.transaction; let n = 0;
-          IDBDatabase.prototype.transaction = function (was, modus, ...rest) {
-            if (modus === 'readwrite' && ++n === 3) { const ende = Date.now() + 22000; while (Date.now() < ende); }
-            return echt.call(this, was, modus, ...rest);
-          };}` : '';
-        erster = false;
-        r.fulfill({ contentType: 'text/javascript', body: vorspann + inhalt });
-      });
-      const oeffnen = async () => {
-        const s = await k.newPage();
-        await s.addInitScript(() => { delete window.SharedWorker; });
-        await s.goto(server.url);
-        return s;
-      };
-      const seit = Date.now();
-      const a = await oeffnen();
-      await a.waitForTimeout(2500);
-      assert.equal(await knopf(a, 'Erste Messung').count(), 0, 'der erste Tab sollte hängen');
-      const b = await oeffnen();
-      await klick(knopf(b, 'Hier weitermachen'));
-      await klick(knopf(b, 'Erste Messung'));
-      await klick(b.getByRole('textbox'));
-      await b.keyboard.type('Eins');
-      await klick(b.getByText('als neues Ereignis anlegen'));
-      await da(knopf(b, /Stopp/));
-      await b.waitForTimeout(Math.max(1000, 26000 - (Date.now() - seit)));
-      await a.close();
-      await b.reload();
-      await da(knopf(b, /Stopp, Eins/));
-      assert.ok(!(await b.evaluate(() => navigator.locks.query())).held.some((l) => l.name === 'stoppapp-schreibt'), 'Schreibwache wieder frei');
-      await k.close();
-    }),
-    schritt('beschädigte Dateien im Cache: Meldung, „Neu laden“ heilt', async () => {
-      const k = await browser.newContext({ locale: 'de-AT' });
-      const s = await k.newPage();
-      await s.goto(server.url);
-      await da(knopf(s, 'Erste Messung'));
-      await s.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
-      for (const [datei, wieder] of [['main.dart.js', 'Neu laden'], ['canvaskit/canvaskit.wasm', 'Neu laden'], ['sqlite3.wasm', 'Erneut versuchen']]) {
-        await s.evaluate(async (d) => {
-          const [name] = await caches.keys();
-          await (await caches.open(name)).put(new URL(d, location.href).href, new Response('{kaputt'));
-        }, datei);
-        await s.reload();
-        await klick(knopf(s, wieder));
-        await da(knopf(s, 'Erste Messung'));
-      }
-      // Ohne index.html gäbe es auch keine Meldung, die Seite kommt gleich neu.
-      await s.evaluate(async () => {
-        const [name] = await caches.keys();
-        await (await caches.open(name)).put(new URL('index.html', location.href).href,
-          new Response('{kaputt', { headers: { 'content-type': 'text/html' } }));
-      });
-      await s.reload();
-      await da(knopf(s, 'Erste Messung'));
-      await s.evaluate(async () => {
-        const [name] = await caches.keys();
-        await (await caches.open(name)).put(new URL('pwa.js', location.href).href, new Response('{kaputt'));
-      });
-      await s.reload();
-      await da(knopf(s, 'Erste Messung'));
-      assert.ok(await s.evaluate(() => !!window.stoppappPwa), 'pwa.js kommt neu');
-      await k.close();
-    }),
-    schritt('ungültiger Name: Das Feld bekommt den Fokus wirklich zurück, gehaltene Eingabetaste schickt nichts ab', async () => {
-      const k = await browser.newContext({ serviceWorkers: 'block', locale: 'de-AT', hasTouch: true });
-      const s = await k.newPage();
-      await s.goto(server.url);
-      await klick(knopf(s, /Ketten/));
-      const leer = s.getByText('Der Name darf nicht leer sein.');
-      const feld = s.getByRole('textbox');
-      const oeffnen = [
-        [/Neue Kette/, 'Speichern'],
-        [/Neues Ereignis/, 'Anlegen'],
-      ];
-      for (const [neu, speichern] of oeffnen) {
-        if (speichern === 'Anlegen') await klick(s.getByRole('tab', { name: /Ereignisse/ }).or(knopf(s, /Ereignisse/)));
-        const arten = { finger: (l) => l.tap(), maus: (l) => l.click(), vorleser: (l) => l.evaluate((e) => { e.focus(); e.click(); }) };
-        for (const [art, druecken] of Object.entries(arten)) {
-          await klick(knopf(s, neu));
-          await da(feld);
-          await s.waitForTimeout(700);
-          await druecken(knopf(s, speichern).first());
-          await da(leer);
-          await s.waitForTimeout(700);
-          await s.keyboard.type('Abc');
-          await s.waitForTimeout(200);
-          assert.equal(await feld.inputValue(), 'Abc', `${speichern}, ${art}`);
-          await s.keyboard.press('Escape');
-          await feld.waitFor({ state: 'detached' });
-          await s.waitForTimeout(400);
-        }
-        await knopf(s, neu).first().focus();
-        for (let i = 0; i < 12; i++) { await s.keyboard.down('Enter'); await s.waitForTimeout(i ? 40 : 500); }
-        await s.keyboard.up('Enter');
-        await da(feld);
-        assert.equal(await leer.count(), 0, `${speichern}: gehaltene Eingabetaste`);
-        await s.keyboard.press('Enter');
-        await da(leer);
-        await s.keyboard.type('Xyz');
-        assert.equal(await feld.inputValue(), 'Xyz');
-        await s.keyboard.press('Escape');
-        await feld.waitFor({ state: 'detached' });
-      }
-      await k.close();
-    }),
-    schritt('unbrauchbare Sprachangabe des Browsers', async () => {
-      const k = await browser.newContext({ serviceWorkers: 'block' });
-      const s = await k.newPage();
-      await s.addInitScript(() => {
-        for (const [n, value] of [['language', 'en-US@posix'], ['languages', ['en-US@posix']]]) {
-          Object.defineProperty(navigator, n, { value, configurable: true });
-        }
-      });
-      await s.goto(server.url);
-      await da(knopf(s, 'Erste Messung'));
-      await k.close();
-    }),
-    ...['flutter_bootstrap.js', 'main.dart.js', 'canvaskit.wasm'].map((datei) =>
-      schritt(`abgebrochenes erstes Laden (${datei}): Meldung, „Neu laden“ hilft`, async () => {
-        const k = await browser.newContext({ serviceWorkers: 'block', locale: 'de-AT' });
-        const s = await k.newPage();
-        const verlauf = [];
-        s.on('console', (m) => verlauf.push(m.text().slice(0, 200)));
-        s.on('pageerror', (e) => verlauf.push('Ausnahme: ' + e.message));
-        s.on('response', (r) => verlauf.push(`${r.status()} ${r.url().split('/').pop()}`));
-        s.on('requestfailed', (r) => verlauf.push(`gescheitert ${r.url()} ${r.failure()?.errorText}`));
-        await s.route('**/' + datei, (r) => r.abort());
-        await s.goto(server.url);
-        await da(knopf(s, 'Neu laden'));
-        await s.unroute('**/' + datei);
-        await klick(knopf(s, 'Neu laden'));
-        await da(knopf(s, 'Erste Messung')).catch(async (e) => {
-          console.error(datei, verlauf, await s.evaluate(async () => [document.body.innerHTML.slice(0, 600),
-            JSON.stringify(await navigator.locks.query())]).catch(String));
-          throw e;
-        });
-        await k.close();
-      })),
-  ]);
-  await schritt('offline neu laden', async () => {
-    await c.setOffline(true);
-    await server.schliessen();
-    await p.reload();
-    await da(p.getByRole('button', { name: 'Nächste Messung' }));
-    await c.setOffline(false);
-  });
-  assert.deepEqual(fremd, [], 'fremde Server');
-  assert.deepEqual(fehler, [], 'Konsole');
-  console.log('Abnahme bestanden, keine Konsolenmeldungen, keine fremden Server.');
+  if (art !== 'webkit') {
+    await schritt('offline neu laden und messen', async () => {
+      await p.evaluate(() => navigator.serviceWorker.ready);
+      await server.schliessen();
+      await p.reload();
+      await knopf(p, 'Start, Kaffee').click();
+      await da(knopf(p, /^Stopp, Kaffee/));
+      await p.reload();
+      await da(knopf(p, /^Stopp, Kaffee/));
+      assert.ok(await p.evaluate(() => document.fonts.check('700 16px Atkinson') && document.fonts.check('700 16px Bricolage')));
+    });
+  }
+  if (chrom) {
+    await schritt('beschädigte Datei im Cache: Meldung statt leerer Seite', async () => {
+      const vorher = fehler.length;
+      await p.evaluate(async () => { const n = (await caches.keys())[0]; await (await caches.open(n)).put(new URL('js/heute.js', document.baseURI).href, new Response('kaputt(', { headers: { 'content-type': 'text/javascript' } })); });
+      await p.reload();
+      await da(p.getByText('konnte nicht geladen werden'));
+      await da(knopf(p, 'Neu laden'));
+      fehler.length = vorher;
+    });
+  }
+  assert.deepEqual(fremd, [], 'Anfragen an fremde Server');
+  assert.deepEqual(fehler.filter((f) => !/Failed to load resource|ERR_CONNECTION|NetworkError|Service Worker/.test(f)), []);
 } catch (e) {
   code = 1;
-  console.error('FEHLGESCHLAGEN:', e.message);
-  console.error('Konsole:', fehler, 'Fremd:', fremd);
-  await p.screenshot({ path: path.join(tmp, 'fehler.png') }).catch(() => {});
-  console.error('Bild:', path.join(tmp, 'fehler.png'));
+  console.error('FEHLGESCHLAGEN:', e, fehler);
+  await p.screenshot({ path: path.join(os.tmpdir(), `pwa-${art}.png`) }).catch(() => {});
 } finally {
   await c.close();
-  await browser.close();
   await server.schliessen().catch(() => {});
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 process.exit(code);

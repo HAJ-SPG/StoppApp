@@ -19,10 +19,6 @@ const wurzel = document.getElementById('app'), pwa = window.stoppappPwa;
 
 // ---------------------------------------------------------------- Zeichnen
 
-/** Das Logo, in den Farben des App-Symbols. */
-const logo = () => h('svg', { class: 'logo', viewBox: '0 0 70 52', 'aria-hidden': 'true' }, h('path', { class: 'gelb', d: 'M40 34.5h28v15H40z' }), h('path', { d: 'M54 35v5M60 35v7' }),
-  h('path', { class: 'haken', d: 'M66 31h4v21h-4z' }), h('path', { class: 'gelb', d: 'M51 51H26A25 25 0 1 1 51 26z' }), h('circle', { cx: 26, cy: 26, r: 9 }));
-
 let breite = 0, hoehe = 0, offen = null, beobachtet = null;
 const rollt = new Map();
 const beobachter = new ResizeObserver(([e]) => {
@@ -40,19 +36,21 @@ function inhalt([a, id]) {
 }
 
 function zeichnen() {
-  if (!app.dienst) return;
+  if (!app.dienst || app.dienst.geschlossen) return;
   const s = seite(), name = s.join('/'), unter = s.length > 1 || s[0] === 'einstellungen', i = BEREICHE.findIndex(([b]) => b === s[0]);
   const alt = document.getElementById('haupt'), wechsel = offen !== name;
   if (wechsel && offen !== null) rollt.set(offen, alt?.scrollTop ?? 0);
   abgleichen(wurzel, h('div', { key: 'oben', class: 'streifenplatz' }, streifen()),
     h('main', { key: 'haupt', id: 'haupt', class: unter ? 'unter' : '', tabindex: '-1' }, h('div', { key: name, class: 'inhalt' }, inhalt(s))),
-    !unter && h('nav', { key: 'nav', class: 'navigation', 'aria-label': 'Bereiche' }, logo(), skala('gross'), h('div', { style: { '--i': i } }, h('i', { class: 'marke' }),
+    !unter && h('nav', { key: 'nav', class: 'navigation', 'aria-label': 'Bereiche' }, h('img', { class: 'logo', src: 'icons/icon-192.png', alt: '', width: 56, height: 56 }), skala('gross'), h('div', { style: { '--i': i } }, h('i', { class: 'marke' }),
       BEREICHE.map(([b, t]) => h('button', { 'aria-current': b === s[0] ? 'page' : null, onclick: () => geheZu(b) }, t)))));
   const haupt = document.getElementById('haupt');
   // Die Seiten richten sich nach dem Platz, den sie bekommen.
   if (haupt.clientWidth !== breite || haupt.clientHeight !== hoehe) { breite = haupt.clientWidth; hoehe = haupt.clientHeight; zeichnen(); return; }
   if (beobachtet !== haupt) { beobachtet = haupt; beobachter.disconnect(); beobachter.observe(haupt); }
   if (!wechsel) return;
+  // Auf „Heute“ liegen unten die Knöpfe, dort erscheint der Hinweis oben.
+  document.body.classList.toggle('hinweis-oben', s[0] === 'heute');
   // Zurück aus einer Unterseite steht die Liste wieder dort, wo sie war.
   haupt.scrollTop = offen?.startsWith(`${name}/`) || offen === 'einstellungen' ? rollt.get(name) ?? 0 : 0;
   if (offen !== null && (unter || offen.includes('/') || offen === 'einstellungen')) haupt.focus({ preventScroll: true });
@@ -191,4 +189,7 @@ window.addEventListener('online', () => app.abgleich?.wiederDa());
 document.fonts?.ready.then(() => { schriftGeladen(); zeichne(); });
 
 await pwa?.bereit;
-if (await sperren({ ifAvailable: true })) starten(); else andererTab();
+// Beim Neuladen gibt die alte Seite die Daten manchmal erst einen Augenblick später frei.
+const frei = new AbortController(), geduld = setTimeout(() => frei.abort(), 800), meine = await sperren({ signal: frei.signal });
+clearTimeout(geduld);
+if (meine) starten(); else andererTab();

@@ -22,12 +22,12 @@ const holen = (pfad, o = {}) => fetch(adresse + pfad, { redirect: 'manual', cach
 for (const [pfad, status] of [['/', 403], ['/index.html', 403], ['/anmelden', 200]]) {
   const r = await holen(pfad);
   const text = await r.text();
-  pruefen(r.status === status && text.includes('name="code"') && !/\ssrc=|flutter/i.test(text), `${pfad}: nur die Anmeldeseite`);
+  pruefen(r.status === status && text.includes('name="code"') && !/\ssrc=/i.test(text), `${pfad}: nur die Anmeldeseite`);
   pruefen(/form-action 'self'/.test(r.headers.get('content-security-policy') ?? '') && r.headers.get('cache-control') === 'no-store'
     && r.headers.get('x-robots-tag') === 'noindex', `${pfad}: Sicherheitsheader`);
 }
-for (const pfad of ['/main.dart.js', '/sw.js', '/manifest.json', '/pwa.js', '/flutter_bootstrap.js', '/sqlite3.wasm', '/icons/icon-192.png',
-  '/assets/AssetManifest.bin.json', '/api/abgleich?seit=0', '/api/geraete', '/robots.txt', '/%2e%2e/main.dart.js', '//main.dart.js']) {
+for (const pfad of ['/js/app.js', '/sw.js', '/manifest.json', '/pwa.js', '/stil.css', '/js/fassung.js', '/icons/icon-192.png',
+  '/schriften/atkinson.woff2', '/api/abgleich?seit=0', '/api/geraete', '/robots.txt', '/%2e%2e/js/app.js', '//js/app.js']) {
   for (const o of [{}, { method: 'HEAD' }, { headers: { range: 'bytes=0-99', cookie: `__Host-stoppapp=${'0'.repeat(64)}`, 'x-stoppapp': '1' } }]) {
     const r = await holen(pfad, o);
     const text = await r.text();

@@ -2,7 +2,9 @@
 
 Lies zuerst `SPEC.md`, `GLOSSARY.md` und `docs/adr/`. Begriffe aus dem Glossar konsequent verwenden, auch im Code (z. B. `Messung`, `Ereigniskette`, `Tageslauf`).
 
-## Bau-Runde v1 (über Nacht, ohne Menschen)
+**Stand seit 31.12.2026:** Die App ist eine reine PWA ohne Flutter (`docs/adr/0005-reine-pwa.md`, `docs/pwa.md`). Der folgende Abschnitt beschreibt die abgeschlossene erste Bau-Runde und gilt nicht mehr.
+
+## Bau-Runde v1 (abgeschlossen)
 
 - Arbeite auf Branch `build/v1`. Committe nach jedem Meilenstein und pushe sofort, damit nichts verloren geht. Öffne früh einen Draft-PR nach `main` und halte seine Beschreibung aktuell.
 - Flutter installieren, falls nicht vorhanden: `git clone https://github.com/flutter/flutter.git -b stable --depth 1 ~/flutter` und `export PATH="$HOME/flutter/bin:$PATH"`. Klappt das nicht, schreibe trotzdem den Code und vermerke es.

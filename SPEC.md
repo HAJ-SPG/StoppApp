@@ -191,18 +191,20 @@ Zwei Tabs: **Ketten** und **Ereignisse**.
 - Leitmotiv **Maßband**, beschrieben in [`docs/design.md`](docs/design.md). Es ersetzt das Aussehen der Prototypen; deren Verhalten gilt weiter.
   - Gelb für bereit und gemessen, Rot für läuft und Stopp, dazu immer Beschriftung und Form.
   - Schriften: Bricolage Grotesque (Überschriften, Namen, große Zeiten), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen in Listen).
-- **Dark Mode** folgt dem System. Die Farben stehen in `lib/ui/theme.dart`.
-- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) mit je einer hellen Variante für „Wochenregel“ im Kalender.
+- **Dark Mode** folgt dem System. Die Farben stehen in `pwa/web/stil.css`. Sie sind gedämpft, auch im Logo.
+- **Kettenfarben**: 6 feste Farben (Blau, Ocker, Violett, Grün, Beere, Schiefer) oder eine beliebige eigene, gewählt beim Anlegen und über den Stift. Das Drei-Punkte-Menü der Kette enthält nur „Duplizieren“ und „Kette löschen“. Jede Farbe hat eine helle Variante für „Wochenregel“ im Kalender.
 - Ereignisse haben in v1 keine Farben und keine Icons.
 
-## 9. Datenmodell (drift / SQLite)
+## 9. Datenmodell
 
-Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenbank.md)). Zeiten werden als UTC-Millisekunden gespeichert, Datumswerte (`tag`) als `YYYY-MM-DD` im Sinne des Tageswechsels.
+Die Tabellen beschreiben die Fachbegriffe. Gespeichert werden sie seit [ADR 0005](docs/adr/0005-reine-pwa.md) als Datensätze in IndexedDB (`pwa/web/js/modell.js`).
+
+Zeiten werden als UTC-Millisekunden gespeichert, Datumswerte (`tag`) als `YYYY-MM-DD` im Sinne des Tageswechsels.
 
 | Tabelle | Felder | Hinweise |
 |---|---|---|
 | `ereignisse` | `id`, `name` (eindeutig, ohne Groß/Klein), `archiviert` (bool) | |
-| `ketten` | `id`, `name` (eindeutig, ohne Groß/Klein), `farbe` (0–5), `sortierung` | |
+| `ketten` | `id`, `name` (eindeutig, ohne Groß/Klein), `farbe` (0–5 oder `0x1000000 + RRGGBB`), `sortierung` | |
 | `schritte` | `id`, `kette_id` → ketten (cascade), `position`, `ereignis_id` → ereignisse | Positionen lückenlos ab 0 |
 | `wochenregel` | `wochentag` (1=Mo … 7=So, PK), `kette_id` (nullable) | null = keine Kette |
 | `tagesausnahmen` | `tag` (PK), `kette_id` (nullable) | null = „Keine Kette“ als Ausnahme |
@@ -220,18 +222,17 @@ Nur die App öffnet die Datenbank ([ADR 0002](docs/adr/0002-app-besitzt-datenban
 - **Schrittstatus** wird abgeleitet: *erledigt* = Messung mit `schritt_position`, *läuft* = laufende Messung mit `schritt_position`, *übersprungen* = Eintrag in `uebersprungen` (ohne Messung), sonst *offen*. Der nächste Schritt ist `naechster`, falls offen oder übersprungen, sonst der erste offene Schritt.
 - **Eingeschobene** Messungen haben `schritt_position = null`. Nachgetragene ebenfalls, außer sie erledigen einen übersprungenen Schritt (Abschnitt 4).
 - **IDs** vergibt die Fachlogik (höchste ID + 1), damit Rückgängig nach dem Löschen dieselben IDs wiederherstellt. Mit Abgleich sind es Zufallszahlen zwischen 2^32 und 2^52, weil zwei Geräte sonst dieselben vergäben.
-- **Migrationen**: drift `schemaVersion` mit schrittweisen Migrationen. Version 2 ergänzt `abgleich` (`schluessel`, `wert`) und `abgleich_offen` (`art`, `schluessel`, `basis`), beide leer ohne Abgleich.
-- **Widget-Schnappschuss und Warteschlange** (ADR 0002): siehe Abschnitt 11. Die Fachlogik meldet nach jeder Änderung „Zustand geändert“, daran hängt das Schreiben des Schnappschusses.
 
 ## 10. Architektur
 
-- Flutter (Dart), iOS 17+ / Android 10+ / aktuelle Browser, Riverpod, drift ([ADR 0001](docs/adr/0001-flutter-stack.md), [ADR 0003](docs/adr/0003-web-plattform.md)).
-- Die **Fachlogik** liegt in reinem Dart ohne Flutter-Abhängigkeit, mit Unit-Tests: Tageskette auflösen, Tag aus Zeitpunkt + Tageswechsel, Tageslauf und Schrittstatus, Start/Stopp/Überspringen/Einschieben/Nächstes wählen, Korrekturen, Überschneidungsprüfung, Kette löschen mit Ersatz, Ereignis archivieren/löschen, Statistik (Ø, Median, Min, Max, Summe, Buckets, Histogramm, Wochentage, Tagesverteilung).
+- HTML, CSS und JavaScript ohne Framework, aktuelle Browser, IndexedDB ([ADR 0005](docs/adr/0005-reine-pwa.md)).
+- Die **Fachlogik** liegt in `pwa/web/js/` ohne Bezug zur Oberfläche, mit Tests in `pwa/test/`: Tageskette auflösen, Tag aus Zeitpunkt + Tageswechsel, Tageslauf und Schrittstatus, Start/Stopp/Überspringen/Einschieben/Nächstes wählen, Korrekturen, Überschneidungsprüfung, Kette löschen mit Ersatz, Ereignis archivieren/löschen, Statistik (Ø, Median, Min, Max, Summe, Buckets, Histogramm, Wochentage, Tagesverteilung).
 - **Uhr** über eine injizierbare Zeitquelle, damit Tests feste Zeiten nutzen.
-- **Bundle-ID** / applicationId: `com.hajspg.stoppapp`. Sie bleibt stabil, weil iOS-Installationen mit kostenloser Apple-ID daran hängen.
 - **Locale** `de_AT` für Datum und Uhrzeit.
 
-## 11. Außerhalb der App: Widget, Live Activity, Notification
+## 11. Außerhalb der App: Widget, Live Activity, Notification (entfallen)
+
+**Entfallen mit [ADR 0005](docs/adr/0005-reine-pwa.md).** Der Abschnitt beschreibt die frühere Handy-App.
 
 Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issues/10), in [#12](https://github.com/HAJ-SPG/StoppApp/issues/12) von B auf A geändert). Außerhalb der App gibt es nur **Start** und **Stopp** des Standardschritts. Überspringen, Einschieben, Nächstes wählen und Kette wählen gehen nur in der App; wo nötig, öffnet ein Tipp die App an der passenden Stelle.
 
@@ -266,11 +267,11 @@ Variante **A · Nur der Knopf** ([#10](https://github.com/HAJ-SPG/StoppApp/issue
 
 ## 13. Web-App (PWA)
 
-Architektur und Begründung: [ADR 0003](docs/adr/0003-web-plattform.md). Bauen und Ausliefern: [`docs/pwa.md`](docs/pwa.md).
+Architektur und Begründung: [ADR 0005](docs/adr/0005-reine-pwa.md). Bauen und Ausliefern: [`docs/pwa.md`](docs/pwa.md).
 
-- Dieselbe App mit denselben Funktionen, installierbar auf Android, iPhone, Windows und Mac. Widget, Live Activity und Notification (Abschnitt 11) gibt es im Browser nicht.
-- **Daten** liegen im Browser auf dem Gerät und überstehen Neuladen und Neustart. Die App bittet nach der ersten Änderung um dauerhaften Speicher. Kann ein Browser nichts speichern (z. B. privates Fenster), steht das deutlich über allen Tabs.
-- **Ein Tab arbeitet:** Ist die App schon in einem anderen Tab oder Fenster offen, zeigt der neue „Schon woanders offen“ und den Knopf „Hier weitermachen“. Der andere Tab schreibt dann fertig und gibt ab. Wird er geschlossen, macht der wartende von selbst weiter.
+- Installierbar auf Android, iPhone, Windows und Mac.
+- **Daten** liegen im Browser auf dem Gerät und überstehen Neuladen und Neustart. Die App bittet beim Start um dauerhaften Speicher. Kann ein Browser nichts speichern (z. B. privates Fenster), steht das deutlich über allen Tabs.
+- **Ein Tab arbeitet:** Ist die App schon in einem anderen Tab oder Fenster offen, zeigt der neue das an und bietet „Hier weitermachen“. Der andere Tab schreibt dann fertig und gibt ab.
 - **Offline:** Nach dem ersten Laden braucht die App kein Netz. Sie lädt nichts von fremden Servern.
 - **Neue Versionen** werden im Hintergrund geladen. Die App zeigt dann „Neu laden“, sonst kommt die neue Version beim nächsten Öffnen. Eine laufende Messung läuft in jedem Fall weiter.
 - **App installieren** in den Einstellungen: ein Knopf, wo der Browser ihn anbietet, sonst eine kurze Anleitung. In der installierten App fehlt der Bereich.

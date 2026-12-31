@@ -39,7 +39,7 @@ Installiert bekommt die App ein eigenes Symbol und ein eigenes Fenster und funkt
 
 **Richtig einrichten**, das dauert etwa fünf Minuten:
 
-1. **Kette anlegen:** Öffne unten (am Computer links) „Ketten“ und tippe auf „Neue Kette“. Gib ihr einen Namen, etwa „Arbeitstag“, und eine Farbe. Nach dem Speichern öffnet sich die Kette.
+1. **Kette anlegen:** Öffne unten (am Computer links) „Ketten“ und tippe auf „Neue Kette“. Gib ihr einen Namen, etwa „Arbeitstag“, und eine Farbe, entweder eine der sechs vorgegebenen oder mit „Eigene Farbe“ jede andere. Nach dem Speichern öffnet sich die Kette.
 2. **Schritte hinzufügen:** Tippe auf „Schritt hinzufügen“ und gib den Namen ein, etwa „Aufstehen“. Gibt es das Ereignis noch nicht, legst du es hier gleich an. Wiederhole das für jeden Schritt. Am Griff links sortierst du um: ziehen oder antippen.
 3. **Wochenregel setzen:** Gehe mit dem Pfeil oben links zurück. Öffne „Kalender“ → „Wochenregel“ und wähle für jeden Wochentag eine Kette, zum Beispiel Montag bis Freitag „Arbeitstag“. Speichern.
 4. **Messen:** Unter „Heute“ steht jetzt der erste Schritt. Ein Klick auf den großen Knopf startet, der nächste stoppt, dann ist der nächste Schritt dran. Hat heute keine Kette, etwa am Wochenende, tippe auf „Kette wählen“. Das gilt nur für heute.
@@ -80,7 +80,7 @@ Aus demselben Code lässt sich eine zweite Fassung bauen, die Geräte untereinan
 - Wer den **Zugangscode** kennt, sieht und ändert alles. Er gehört in einen Passwortmanager und in keinen Chat.
 - Jedes Gerät behält eine vollständige Kopie und funktioniert auch offline.
 
-Einrichten: [Anleitung für Cloudflare](https://github.com/HAJ-SPG/StoppApp/blob/claude/abgleich/docs/cloudflare-einrichtung.md).
+Einrichten: [Anleitung für Cloudflare](docs/cloudflare-einrichtung.md).
 
 ## Häufige Fragen
 
@@ -88,46 +88,36 @@ Einrichten: [Anleitung für Cloudflare](https://github.com/HAJ-SPG/StoppApp/blob
 
 **Funktioniert sie ohne Internet?** Ja, nach dem ersten vollständigen Laden.
 
-**Warum steht da „Schon woanders offen“?** Die App ist in einem zweiten Tab oder Fenster offen. Damit nichts durcheinanderkommt, arbeitet immer nur eines. „Hier weitermachen“ holt sie her.
+**Warum steht da, dass die App in einem anderen Tab läuft?** Sie ist in einem zweiten Tab oder Fenster offen. Damit nichts durcheinanderkommt, arbeitet immer nur eines. „Hier weitermachen“ holt sie her.
 
 **Wie bekomme ich eine neue Version?** Von selbst. Es erscheint „Neu laden“, sonst kommt sie beim nächsten Öffnen. Deine Daten bleiben.
 
 **Warum ändert sich meine Kette heute nicht?** Änderungen an einer Kette, die heute schon läuft, gelten ab morgen, ebenso eine geänderte Wochenregel. Nur für heute wechselst du die Kette oben auf „Heute“ über ihren Namen.
 
-**Was heißt „Daten nicht erreichbar“?** Der Browser kann den Speicher gerade nicht öffnen. Gelöscht ist nichts. Prüfe die Verbindung, schließe andere Tabs der StoppApp und tippe auf „Erneut versuchen“ oder lade die Seite neu. Hilft das nicht, ist vielleicht auf dem Gerät kein Platz mehr frei.
-
-**Warum sehe ich Kästchen statt Buchstaben?** Die App bringt ihre Schriften selbst mit: lateinische, kyrillische und griechische Buchstaben, Emojis und Symbole. Andere, etwa arabische oder chinesische, fehlen noch. Gespeichert werden sie richtig.
+**Was heißt „konnte die gespeicherten Daten nicht öffnen“?** Der Browser kommt gerade nicht an den Speicher. Gelöscht ist nichts. Schließe andere Tabs der StoppApp und lade die Seite neu. Hilft das nicht, ist vielleicht auf dem Gerät kein Platz mehr frei.
 
 **Erinnert mich die App?** Nein. Die Web-App schickt keine Benachrichtigungen.
 
-**Was ist noch nicht geprüft?** Die Web-App ist automatisch in Chromium getestet, aber noch nicht auf echten Geräten und nicht in Safari oder Firefox.
+**Was ist noch nicht geprüft?** Die Web-App ist automatisch in Chromium und in der Safari-Engine WebKit getestet, aber noch nicht auf echten Handys.
 
 ## Für Entwickler
 
-Flutter-App (Dart) für Web, Android und iOS. Riverpod für den Zustand, SQLite über drift, im Browser als WebAssembly.
+Reine Web-App aus HTML, CSS und JavaScript, ohne Framework und ohne Übersetzen ([warum](docs/adr/0005-reine-pwa.md)). Der Abgleich läuft auf einem Cloudflare Worker mit D1.
 
-**Voraussetzungen:** Flutter 3.47.9. Der App-Code liegt auf dem Branch [`claude/pwa`](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa), der Abgleich (`lib/abgleich/`, `server/`) bis zum Zusammenführen auf [`claude/abgleich`](https://github.com/HAJ-SPG/StoppApp/tree/claude/abgleich).
+**Voraussetzung:** Node.js ab Version 22.
 
 ```sh
-git clone -b claude/pwa https://github.com/HAJ-SPG/StoppApp.git
-cd StoppApp
-flutter pub get
-flutter run -d chrome          # starten
-flutter analyze && TZ=Europe/Vienna flutter test   # prüfen
-dart run tool/pwa_bauen.dart --base-href /StoppApp/   # Web-Build nach build/web
+(cd pwa && npm test)                          # Fachlogik prüfen
+node tool/pwa_bauen.mjs                       # nach build/web, mit --abgleich für Cloudflare
+node tool/abnahme/server.mjs                  # starten: http://127.0.0.1:8080/StoppApp/
 ```
-
-Für Offline-Betrieb und Installation immer `tool/pwa_bauen.dart` verwenden, nicht `flutter build web` allein. Mehr dazu, auch zur Abnahme im Browser, in [`docs/pwa.md`](https://github.com/HAJ-SPG/StoppApp/blob/claude/pwa/docs/pwa.md).
 
 | Ordner | Inhalt |
 |---|---|
-| `lib/domain/` | Fachlogik in reinem Dart |
-| `lib/data/` | Datenbank (drift) |
-| `lib/state/` | Riverpod-Provider |
-| `lib/ui/` | Oberfläche |
-| `lib/abgleich/`, `server/` | Abgleich zwischen Geräten: App-Seite, Cloudflare Worker mit D1 |
-| `lib/plattform/`, `web/` | Browser: Speicher, Tab-Sperre, Service Worker, Manifest |
-| `lib/aussen/`, `android/`, `ios/` | Widget, Notification und Live Activity |
-| `tool/` | Web-Build, Abnahme mit Playwright, Beispieldaten |
+| `pwa/web/` | Die App: Seite, Gestaltung, Service Worker, Schriften, Logo |
+| `pwa/web/js/` | Fachlogik (`dienst`, `tageslauf`, `auswertung`, `zeit`), Abgleich, Speicher und Oberfläche |
+| `pwa/test/` | Tests der Fachlogik und des Abgleichs |
+| `server/` | Cloudflare Worker mit D1: Anmeldung und Abgleich |
+| `tool/` | Bauskript, Abnahme im Browser, Logo |
 
-Weiterlesen: [Spezifikation](https://github.com/HAJ-SPG/StoppApp/blob/claude/pwa/SPEC.md) · [Glossar](https://github.com/HAJ-SPG/StoppApp/blob/claude/pwa/GLOSSARY.md) · [Gestaltung](https://github.com/HAJ-SPG/StoppApp/blob/claude/pwa/docs/design.md) · [Architekturentscheidungen](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa/docs/adr) · [alle Dokumente](https://github.com/HAJ-SPG/StoppApp/tree/claude/pwa/docs)
+Weiterlesen: [Bauen und Ausliefern](docs/pwa.md) · [Spezifikation](SPEC.md) · [Glossar](GLOSSARY.md) · [Gestaltung](docs/design.md) · [Architekturentscheidungen](docs/adr)

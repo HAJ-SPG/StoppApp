@@ -16,7 +16,7 @@ function eigenschaft(el, name, neu, alt) {
   } else if (name.startsWith('on')) el[name] = neu ?? null;
   else if (name === 'value') { if (el.value !== String(neu ?? '')) el.value = neu ?? ''; }
   else if (name === 'checked') el.checked = !!neu;
-  else if (name === 'ref') { /* siehe anpassen() */ }
+  else if (name === 'ref' || name === 'key') { /* nur für diese Datei */ }
   else if (neu === null || neu === undefined || neu === false) el.removeAttribute(name);
   else el.setAttribute(name, neu === true ? '' : neu);
 }
@@ -101,17 +101,19 @@ export function sheet(bau, { art = '', stil = null } = {}) {
     const el = document.createElement('dialog');
     el.className = `sheet ${art}`;
     for (const [k, v] of Object.entries(stil ?? {})) el.style.setProperty(k, v);
-    let wert;
-    const zu = (w) => { wert = w; el.close(); };
+    // Gleich weitermachen: Das Ereignis „close“ kommt je nach Browser später.
+    const zu = (w) => { el.close(); fertig(w); };
     const s = { zeichnen: () => abgleichen(el, bau(zu)) };
     offene.add(s);
     const seit = performance.now();
     // Der zweite Klick eines Doppelklicks trifft schon den Hintergrund.
     el.addEventListener('click', (e) => { if (e.target === el && performance.now() - seit > 350) el.close(); });
-    el.addEventListener('close', () => { offene.delete(s); el.remove(); tastatur(); fertig(wert); });
+    el.addEventListener('close', () => { offene.delete(s); el.remove(); tastatur(); fertig(undefined); });
     s.zeichnen();
     document.body.append(el);
     el.showModal();
+    // Sonst bekäme die Überschrift den Fokus.
+    el.querySelector('input[autofocus]')?.focus();
   });
 }
 /** Schließt alles Offene, zum Beispiel wenn die Seite darunter wechselt. */
@@ -134,7 +136,7 @@ export function hinweis(text, zurueck = null, fehler = false) {
   const el = hinweisEl(), weg = () => { clearTimeout(uhr); el.hidden = true; };
   const los = (ms) => { clearTimeout(uhr); uhr = setTimeout(weg, ms); };
   el.className = fehler ? 'fehler' : '';
-  abgleichen(el, h('span', null, text), zurueck && h('button', { onclick: () => { weg(); zurueck(); } }, 'Rückgängig'));
+  abgleichen(el, h('span', { onclick: weg }, text), zurueck && h('button', { onclick: () => { weg(); zurueck(); } }, 'Rückgängig'));
   el.hidden = false;
   if (el.showPopover) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }
   el.onpointerenter = el.onfocusin = () => clearTimeout(uhr);

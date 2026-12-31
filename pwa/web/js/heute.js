@@ -3,7 +3,7 @@ import { ansagen, h, sheet } from './dom.js';
 import { dauer } from './auswertung.js';
 import { ereignisName } from './modell.js';
 import { tageskette, waehlbar } from './tageslauf.js';
-import { MIN, datumKopf, dauerText, laufzeitText, uhrzeitText } from './zeit.js';
+import { MIN, datumKopf, datumSchmal, dauerText, laufzeitText, uhrzeitText } from './zeit.js';
 import {
   aktion, bandReihe, bandZeile, einpassen, ereignisSheet, kettenChip, kettenSheet, leer, sheetKopf, symbolKnopf, zeichen, zeile,
 } from './teile.js';
@@ -92,14 +92,14 @@ async function zeitKorrigieren() {
 
 export function heute(breite, hoehe) {
   const z = app.dienst.zustand, beide = breite >= 680, fokus = app.ansicht === 'fokus';
-  return h('div', { class: `heute${beide ? ' beide' : ''}` }, kopf(z, beide),
+  return h('div', { class: `heute${beide ? ' beide' : ''}` }, kopf(z, beide, breite),
     (beide || fokus) && fokusAnsicht(z, beide ? breite * 6 / 11 : breite, hoehe - 64, beide),
     (beide || !fokus) && zeitleiste(z, !beide));
 }
 
-function kopf(z, beide) {
+function kopf(z, beide, breite) {
   const d = app.dienst.daten, k = d.ketten.get(z.lauf?.ketteId), fokus = app.ansicht === 'fokus';
-  return h('header', { class: 'kopf' }, h('h1', null, datumKopf(z.tag)),
+  return h('header', { class: 'kopf' }, h('h1', null, breite < 480 ? datumSchmal(z.tag) : datumKopf(z.tag)),
     kettenChip({ name: z.lauf?.ketteName ?? null, farbe: k?.farbe ?? null, warnung: z.modus === 'keineKette' && !ohneKetten(d), onclick: ketteWaehlen }),
     !beide && symbolKnopf(fokus ? 'leiste' : 'fokus', fokus ? 'Zeitleiste' : 'Fokus', () => ansichtSetzen(fokus ? 'zeitleiste' : 'fokus')),
     symbolKnopf('zahnrad', 'Einstellungen', () => geheZu('einstellungen')));

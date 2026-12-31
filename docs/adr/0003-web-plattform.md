@@ -1,5 +1,7 @@
 # Web als dritte Plattform: installierbare PWA mit SQLite im Browser
 
+**Ersetzt durch [ADR 0005](0005-reine-pwa.md).**
+
 Die StoppApp läuft zusätzlich als **installierbare Web-App (PWA)**, gebaut aus demselben Flutter-Code. So lässt sie sich ohne Store und ohne Mac auf Android, iPhone, Windows und Mac installieren. Das hebt den Ausschluss von Web in der ursprünglichen Spec auf.
 
 ## Entscheidungen

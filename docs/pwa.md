@@ -1,24 +1,21 @@
 # StoppApp als PWA bauen und ausliefern
 
-Die App liegt unter <https://haj-spg.github.io/StoppApp/>. Jeder Push auf `claude/pwa` prüft, baut und veröffentlicht sie (`.github/workflows/pages.yml`), außer der Commit beginnt mit `WIP:`.
+Im Einsatz ist die Fassung mit Abgleich bei Cloudflare. GitHub Pages (`.github/workflows/pages.yml`) wird nur noch von Hand gestartet, siehe [ADR 0005](adr/0005-reine-pwa.md).
 
-**Nicht mehr ändern**, weil sonst vorhandene Daten verloren gehen oder die App doppelt installiert wird: die Adresse, der Datenbankname `stoppapp` (`lib/plattform/umgebung_web.dart`) und die `id` im Manifest. Schemaänderungen nur mit getesteter Migration.
+**Nicht mehr ändern**, weil sonst vorhandene Daten verloren gehen oder die App doppelt installiert wird: die Adresse, der Datenbankname `stoppapp-pwa` (`pwa/web/js/speicher.js`) und die `id` im Manifest.
 
 ## Bauen
 
 ```sh
-flutter pub get
-dart run tool/pwa_bauen.dart --base-href /StoppApp/
+node tool/pwa_bauen.mjs
 ```
 
-- `--base-href` ist das Verzeichnis, unter dem die App liegt, mit `/` am Anfang und Ende. Liegt sie direkt auf der Domain, weglassen.
-- Das Ergebnis liegt in `build/web`. Nicht `flutter build web` allein verwenden: Dann fehlt dem Service Worker die Dateiliste.
-- Fertig gebaut für `/StoppApp/` gibt es sie auch bei GitHub unter „Actions“ → „Web“ → „Artifacts“ → `stoppapp-pwa`.
+Das Ergebnis liegt in `build/web` und läuft in jedem Verzeichnis.
 
-**Fassung mit Abgleich** (für Cloudflare, liegt unter `/`):
+**Fassung mit Abgleich** (für Cloudflare):
 
 ```sh
-dart run tool/pwa_bauen.dart --dart-define=ABGLEICH=true
+node tool/pwa_bauen.mjs --abgleich
 (cd server && npm ci --ignore-scripts && npm test)
 node tool/abnahme/abgleich.mjs   # zwei Geräte gegen den Worker auf diesem Rechner
 ```
@@ -43,7 +40,7 @@ Jeder statische Webspace genügt. Nötig sind nur:
 
 Besondere Header (COOP/COEP) braucht die App nicht. **Die Adresse sollte dauerhaft sein:** Der Browser bindet die Daten daran. Auf einer neuen Adresse beginnt die App leer.
 
-**Zurück auf eine ältere Fassung:** den Commit mit `git revert` zurücknehmen und pushen. Das Datenbankschema (seit dem Abgleich Version 2) darf dabei nicht zurückgehen, sonst öffnet die ältere Fassung vorhandene Daten nicht. Einen alten Lauf erneut zu starten genügt nicht, er überschreibt keinen neueren.
+**Zurück auf eine ältere Fassung:** den Commit mit `git revert` zurücknehmen und pushen. Einen alten Lauf erneut zu starten genügt nicht, er überschreibt keinen neueren.
 
 ## Ausprobieren
 
@@ -55,7 +52,7 @@ Danach `http://127.0.0.1:8080/StoppApp/` öffnen.
 
 ## Sicherheit
 
-- Beim Bauen setzt `tool/pwa_bauen.dart` eine Content-Security-Policy ein: nur eigene Dateien, keine fremden Server.
+- Beim Bauen setzt `tool/pwa_bauen.mjs` eine Content-Security-Policy ein: nur eigene Dateien, keine fremden Server.
 - Der Service Worker nimmt in eine neue Fassung nur Dateien auf, deren Prüfsumme passt, egal ob aus dem Netz oder aus der vorigen Fassung. `index.html` und `pwa.js` prüft er bei jedem Aufruf, weil ohne sie auch die Reparatur nicht liefe.
 - **Unter `haj-spg.github.io` keine Seiten mit fremdem Code veröffentlichen.** Jede Seite derselben Herkunft kann die Daten der StoppApp lesen, ändern und löschen und ihre zwischengespeicherten Dateien austauschen.
 - Der Datenbank-Worker hält eine Sperre `stoppapp-worker:<Adresse>`, solange er lebt. Daran erkennt die App einen, der nur hängt, und startet keinen zweiten daneben.
@@ -74,9 +71,11 @@ Danach `http://127.0.0.1:8080/StoppApp/` öffnen.
 ## Prüfen
 
 ```sh
+(cd pwa && npm test)
 export NODE_PATH="$(npm root -g)"   # Playwright global installiert
-node tool/abnahme/pwa.mjs           # Messung, Neuladen, zwei Tabs, Neustart, offline
+node tool/abnahme/pwa.mjs           # alle Bereiche, zwei Tabs, Neustart, offline; auch mit „webkit“
 node tool/abnahme/update.mjs        # neue und unvollständige Versionen
+node tool/abnahme/tempo.mjs         # Klickzeiten mit zwei Jahren Daten und gebremstem Prozessor
 node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/   # veröffentlichte App
 ```
 
@@ -84,13 +83,9 @@ node tool/abnahme/live.mjs https://haj-spg.github.io/StoppApp/   # veröffentlic
 
 | Datei | Herkunft |
 |---|---|
-| `web/sqlite3.wasm` | [sqlite3.dart](https://github.com/simolus3/sqlite3.dart), Release `sqlite3-3.9.0`, SHA-256 `e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9` |
-| `web/drift_worker.js` | aus `tool/drift_worker.dart` übersetzt, drift 2.35.3 und sqlite3 3.9.0 |
-| `web/schriften/` | Noto Color Emoji, Noto Sans Symbols und Noto Sans (Kyrillisch, Griechisch) von Google Fonts (OFL), Pfade wie in Flutter 3.47.9. Arabisch, Hebräisch, Chinesisch, Japanisch, Koreanisch und andere Schriften fehlen und erscheinen als Kästchen. Fehlt nach einem Flutter-Update eine Schrift, erscheinen seltene Zeichen als Kästchen. |
-| `web/icons/`, `web/favicon.png` | gezeichnet von `tool/icons/icons.mjs`, dort entstehen auch alle Icons und Startbilder für Android und iOS |
-
-Nach einem Update von drift oder sqlite3: `sh tool/web_datenbank.sh`.
+| `pwa/web/schriften/` | Bricolage Grotesque, Atkinson Hyperlegible und IBM Plex Mono (OFL, Lizenzen daneben), auf lateinische Zeichen verkleinert |
+| `pwa/web/icons/`, `pwa/web/favicon.png` | gezeichnet von `tool/icons/icons.mjs` |
 
 ## Ungetestet
 
-Auf echten Geräten wurde noch nichts geprüft, auch nicht in Safari und Firefox.
+Auf echten Handys wurde noch nichts geprüft.

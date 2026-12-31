@@ -93,6 +93,9 @@ const format = (o) => {
   return (tag) => f.format(utc(tag));
 };
 export const datumKopf = format({ weekday: 'short', day: 'numeric', month: 'long' });
+const MONAT_KURZ = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+/** Für schmale Bildschirme: „Do., 31. Dez.“ */
+export const datumSchmal = (tag) => { const [, m, t] = teile(tag); return `${WOCHENTAG_KURZ[wochentag(tag) - 1]}., ${t}. ${MONAT_KURZ[m - 1]}`; };
 export const datumLang = format({ weekday: 'long', day: 'numeric', month: 'long' });
 export const monatJahr = format({ month: 'long', year: 'numeric' });
 export const datumKurz = (tag) => { const [, m, t] = teile(tag); return `${t}. ${m}.`; };

@@ -23,11 +23,11 @@ if (erwartet) {
 const herkunft = new URL(adresse).origin;
 const fehler = [];
 const fremd = [];
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch();
 const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna' });
 c.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(herkunft)) fremd.push(r.url()); });
 const p = await c.newPage();
-p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message')) fehler.push(`${m.type()}: ${m.text()}`); });
+p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) fehler.push(`${m.type()}: ${m.text()}`); });
 p.on('pageerror', (e) => fehler.push('Ausnahme: ' + e.message));
 const knopf = (name) => p.getByRole('button', { name });
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
@@ -45,7 +45,6 @@ try {
   console.log('ok  installierbar');
   await knopf('Erste Messung').click();
   await da(p.getByRole('textbox'));
-  await p.waitForTimeout(400); // KlickPause der App
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');
   await p.getByText('als neues Ereignis anlegen').click();

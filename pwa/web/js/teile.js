@@ -154,7 +154,7 @@ export function nameSheet({ titel, knopf = 'Speichern', name = '', speichern, me
     };
     return h('form', { onsubmit: fertig, novalidate: true }, sheetKopf(titel, zu), h('div', { class: 'rand' },
       h('label', { class: 'feld' }, 'Name', h('input', {
-        type: 'text', name: 'name', value: name, autofocus: true, autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', maxlength: MAX_NAME * 2, 'aria-invalid': fehler ? 'true' : null, 'aria-describedby': 'feldfehler',
+        type: 'text', name: 'name', value: name, autofocus: !(mehr && name), autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', maxlength: MAX_NAME * 2, 'aria-invalid': fehler ? 'true' : null, 'aria-describedby': 'feldfehler',
         oninput: (e) => { wert = e.target.value; if (fehler) { fehler = null; zeichne(); } },
       })), h('p', { id: 'feldfehler', class: 'fehlertext' }, fehler), mehr?.(), h('button', { class: 'voll breit' }, knopf)));
   });

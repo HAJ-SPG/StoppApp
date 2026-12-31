@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const arten = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png',
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2',
 };

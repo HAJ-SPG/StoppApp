@@ -12,7 +12,7 @@ Platzhalter in dieser Anleitung: `DEIN-NAME` steht für den Namen deiner workers
 
 **Regeln für Claude Code:** Den Zugangscode nie selbst erzeugen, anzeigen oder erfragen. Das macht die Eigentümerin in Teil B in ihrem eigenen Terminal. Keine Zahlungsdaten eingeben. Meldet wrangler, dass die Anmeldung fehlt, `npx wrangler login` wiederholen. Nie ein API-Token, `--temporary` oder das Programm `cf` verwenden, auch wenn wrangler es vorschlägt. Schlägt ein Schritt fehl, nicht weitermachen. `delete`, `d1 delete` und `time-travel restore` nie selbst ausführen: Ohne Terminal fragt wrangler nicht nach. Das macht nur die Eigentümerin.
 
-Voraussetzungen: Node.js ab Version 22, Git und die GitHub-CLI (`gh auth status` muss angemeldet sein). Flutter ist nicht nötig. Im Konto gibt es schon den Worker `stoppapp` und die leere Datenbank `stoppapp-db`.
+Voraussetzungen: Node.js ab Version 22, Git und die GitHub-CLI (`gh auth status` muss angemeldet sein). Im Konto gibt es schon den Worker `stoppapp` und die leere Datenbank `stoppapp-db`.
 
 Die Befehle sind in PowerShell, Git Bash, Mac und Linux gleich, jeder steht für sich in einer Zeile.
 

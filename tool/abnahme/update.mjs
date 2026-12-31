@@ -12,27 +12,27 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const build = path.resolve('build/web');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppapp-'));
 
-/// Kopie des Builds mit geänderter version.json, als wäre neu gebaut worden.
+/// Kopie des Builds mit geänderter js/fassung.js, als wäre neu gebaut worden.
 function fassung(name, { kaputt = false, veraltet = false } = {}) {
   const ziel = path.join(tmp, name);
   fs.cpSync(build, ziel, { recursive: true });
-  const inhalt = JSON.stringify({ app_name: 'stoppapp', version: name, build_number: '1', package_name: 'stoppapp' });
-  fs.writeFileSync(path.join(ziel, 'version.json'), inhalt);
+  const datei = path.join(ziel, 'js/fassung.js');
+  const inhalt = fs.readFileSync(datei, 'utf8').replace(/VERSION = '[^']*'/, `VERSION = '${name}'`);
+  fs.writeFileSync(datei, inhalt);
   const summe = crypto.createHash('sha256').update(inhalt).digest('hex').slice(0, 16);
   const sw = path.join(ziel, 'sw.js');
   fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
     .replace(/VERSION = '[^']*'/, `VERSION = '${name}'`)
-    .replace(/"version\.json":"[^"]*"/, `"version.json":"${summe}"`));
+    .replace(/"js\/fassung\.js":"[^"]*"/, `"js/fassung.js":"${summe}"`));
   // Der Zwischenspeicher liefert noch die alte Datei zur neuen Prüfsumme.
-  if (veraltet) fs.copyFileSync(path.join(build, 'version.json'), path.join(ziel, 'version.json'));
-  if (kaputt) fs.rmSync(path.join(ziel, 'version.json'));
+  if (veraltet) fs.copyFileSync(path.join(build, 'js/fassung.js'), datei);
+  if (kaputt) fs.rmSync(datei);
   return ziel;
 }
 
 const server = await serverStarten({ ordner: fassung('1.0.1'), basis: '/StoppApp/' });
 const c = await chromium.launchPersistentContext(path.join(tmp, 'profil'), {
   viewport: { width: 390, height: 844 }, locale: 'de-AT', timezoneId: 'Europe/Vienna',
-  args: ['--enable-unsafe-swiftshader'],
 });
 const p = c.pages()[0] ?? await c.newPage();
 const meldungen = [];
@@ -40,7 +40,7 @@ c.on('console', (m) => meldungen.push(`${m.type()}: ${m.text().slice(0, 300)}`))
 c.on('weberror', (e) => meldungen.push('Ausnahme: ' + e.error().message));
 c.on('requestfailed', (r) => meldungen.push(`Anfrage: ${r.url()} ${r.failure()?.errorText}`));
 const da = (l) => l.first().waitFor({ state: 'visible', timeout: 30000 });
-const version = (q) => q.evaluate(async () => (await (await fetch('version.json')).json()).version);
+const version = (q) => q.evaluate(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1]);
 const nachsehen = (q) => q.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
 const ok = (t) => console.log('ok ', t);
 let code = 0;
@@ -49,7 +49,6 @@ try {
   await da(p.getByRole('button', { name: 'Erste Messung' }));
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.getByRole('button', { name: 'Erste Messung' }).click();
-  await p.waitForTimeout(400); // KlickPause der App
   await p.getByRole('textbox').click();
   await p.keyboard.type('Lesen');
   await p.getByText('als neues Ereignis anlegen').click();
@@ -78,11 +77,11 @@ try {
   await da(p.getByRole('button', { name: 'Neu laden' }));
   await da(p.getByRole('button', { name: /Stopp/ }));
   assert.equal(await version(p), '1.0.1');
-  assert.ok(!server.anfragen.some((a) => a.endsWith('canvaskit.wasm')), 'Unverändertes neu geladen');
+  assert.ok(!server.anfragen.some((a) => a.endsWith('app.js')), 'Unverändertes neu geladen');
   ok('neue Fassung meldet sich, Messung läuft ungestört weiter, nur Geändertes geladen');
 
   await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
-  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.3');
+  await p.waitForFunction(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1] === '1.0.3');
   await da(p.getByRole('button', { name: /Stopp/ }));
   await p.waitForFunction(async () => (await caches.keys()).length === 1);
   ok('nach „Neu laden“ neue Fassung, Messung läuft noch, alter Cache weg');
@@ -91,7 +90,7 @@ try {
   await nachsehen(p);
   await da(p.getByRole('button', { name: 'Neu laden' }));
   await p.reload();
-  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.4');
+  await p.waitForFunction(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1] === '1.0.4');
   await da(p.getByRole('button', { name: /Stopp/ }));
   await p.waitForTimeout(500);
   // Dauert die Übernahme auf einem langsamen Rechner über 3 s, startet die App
@@ -107,22 +106,22 @@ try {
   server.ordner = fassung('1.0.5');
   const q = await c.newPage();
   await q.goto(server.url);
-  await da(q.getByText('Schon woanders offen'));
+  await da(q.getByText('in einem anderen Tab'));
   await da(p.getByRole('button', { name: 'Neu laden' }));
   assert.equal(await version(p), '1.0.4');
   await q.reload();
-  await da(q.getByText('Schon woanders offen'));
+  await da(q.getByText('in einem anderen Tab'));
   assert.equal(await version(p), '1.0.4');
   ok('bei zwei offenen Tabs wird keinem die Fassung ausgetauscht');
 
   const qLaedt = q.waitForEvent('load', { timeout: 20000 });
   await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
-  await p.waitForFunction(async () => (await (await fetch('version.json')).json()).version === '1.0.5');
+  await p.waitForFunction(async () => (await (await fetch('js/fassung.js')).text()).match(/VERSION = '([^']*)'/)[1] === '1.0.5');
   await da(p.getByRole('button', { name: /Stopp/ }));
   await qLaedt;
-  await da(q.getByText('Schon woanders offen'));
+  await da(q.getByText('in einem anderen Tab'));
   await da(p.getByRole('button', { name: /Stopp/ }));
-  assert.equal(await p.getByText('Schon woanders offen').count(), 0);
+  assert.equal(await p.getByText('in einem anderen Tab').count(), 0);
   ok('„Neu laden“ behält die App im selben Tab, der wartende lädt danach neu');
   await q.close();
 
@@ -130,7 +129,7 @@ try {
   await nachsehen(p);
   await da(p.getByRole('button', { name: 'Neu laden' }));
   server.ordner = fassung('1.0.7');
-  server.verzoegern = { 'version.json': 4000 };
+  server.verzoegern = { 'fassung.js': 4000 };
   p.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).update(); });
   await p.waitForTimeout(1000);
   await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Neu laden' }).click()]);
@@ -159,7 +158,7 @@ try {
   assert.equal(await version(p), '1.0.8');
   ok('nach hartem Neuladen wirkt „Neu laden“ auch');
 
-  for (const [name, was] of [['1.0.9', 'main.dart.js'], ['1.0.10', '__pruefsummen']]) {
+  for (const [name, was] of [['1.0.9', 'js/app.js'], ['1.0.10', '__pruefsummen']]) {
     await p.evaluate(async (datei) => {
       const [cache] = await caches.keys();
       await (await caches.open(cache)).put(new URL(datei, location.href).href, new Response('{kaputt'));
@@ -188,7 +187,7 @@ try {
   console.error('FEHLGESCHLAGEN:', e.message);
   console.error('Konsole:', meldungen);
   console.error('Seite:', await p.evaluate(() => document.body.innerText + ' | ' + [...document.querySelectorAll('[role]')].map((e) => e.getAttribute('aria-label') ?? e.textContent).join(' | ')).catch(String));
-  await p.screenshot({ path: '/tmp/update.png' }).catch(() => {});
+  await p.screenshot({ path: path.join(os.tmpdir(), 'update.png') }).catch(() => {});
 } finally {
   await c.close();
   await server.schliessen();

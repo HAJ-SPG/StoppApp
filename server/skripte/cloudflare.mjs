@@ -11,12 +11,9 @@ await ausfuehren(() => {
   if (argumente[0] === 'deploy') {
     const seite = path.join(SERVER, '..', 'build', 'web', 'index.html');
     if (!existsSync(seite)) throw new Abbruch('In build/web liegt keine fertige App.');
-    if (!readFileSync(seite, 'utf8').includes('<base href="/">')) {
-      throw new Abbruch('In build/web liegt die Fassung für GitHub Pages, nicht die für Cloudflare.');
-    }
-    // Diese Adresse kommt nur in der Fassung mit Abgleich vor.
-    if (!readFileSync(path.join(path.dirname(seite), 'main.dart.js'), 'utf8').includes('api/abmelden')) {
-      throw new Abbruch('In build/web liegt eine Fassung ohne Abgleich.');
+    const fassung = path.join(path.dirname(seite), 'js', 'fassung.js');
+    if (!existsSync(fassung) || !readFileSync(fassung, 'utf8').includes('MIT_ABGLEICH = true')) {
+      throw new Abbruch('In build/web liegt eine Fassung ohne Abgleich. Vorher: node tool/pwa_bauen.mjs --abgleich');
     }
   }
   wrangler(argumente);
